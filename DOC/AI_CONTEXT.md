@@ -1419,6 +1419,10 @@ subcategory filter drops them).
 `numeric(14,2)` throughout. All arithmetic goes through `src/lib/utils/money.ts`. Installment
 rounding remainder always applied to the first installment.
 
+**"Hoje" é sempre o dia no Brasil** (`APP_TIME_ZONE = "America/Sao_Paulo"`): `todayIso()`
+(`src/lib/utils/date.ts`) — nunca `new Date().toISOString()`, que é UTC e virava o dia seguinte
+das 21h às 23h59. Fuso fixo, não o local do runtime, pra server (UTC) e browser concordarem.
+
 ---
 
 # LGPD (basic hygiene)

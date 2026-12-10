@@ -222,7 +222,7 @@ export async function registerYield(accountId: string, realBalance: number): Pro
     type: "INCOME",
     destination_account_id: accountId,
     amount: Math.abs(delta),
-    date: new Date().toISOString().slice(0, 10),
+    date: todayIso(),
     category_id: categoryId,
     description: `Informar Rendimento — ${account?.name ?? ""}`.trim(),
   });
@@ -249,7 +249,7 @@ export async function reconcileAccountBalance(accountId: string, realBalance: nu
     type,
     ...(type === "INCOME" ? { destination_account_id: accountId } : { origin_account_id: accountId }),
     amount: Math.abs(delta),
-    date: new Date().toISOString().slice(0, 10),
+    date: todayIso(),
     category_id: categoryId,
     description: `Ajustar Saldo — ${account?.name ?? ""}`.trim(),
   });

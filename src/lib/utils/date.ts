@@ -12,9 +12,13 @@ const MONTH_LABELS_SHORT_PT = [
   "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez",
 ];
 
+// Accepts "YYYY-MM-DD" or a bare month key "YYYY-MM" (read as the 1st). Callers pass both: e.g.
+// the dashboard's "Despesas de {mês}" card hands PayFixedExpenseDialog "YYYY-MM" while /budgets
+// hands it "YYYY-MM-01" — without the default, startOfMonth("2026-12") was an Invalid Date and
+// toISOString() threw.
 function toUtcDate(isoDate: string): Date {
   const [year, month, day] = isoDate.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
+  return new Date(Date.UTC(year, month - 1, day ?? 1));
 }
 
 function toIsoDate(date: Date): string {
@@ -72,8 +76,19 @@ export function formatMonthLabel(monthKeyOrDate: string, short = false): string 
   return `${labels[month - 1]}/${year}`;
 }
 
+/**
+ * "Today" is always the calendar day in Brazil (America/Sao_Paulo), never UTC. `toISOString()`
+ * is UTC, so from 21:00 to 23:59 in Brazil (GMT-3) it already reported tomorrow — every form's
+ * default date and every "current month" was a day/month ahead at night. A fixed zone (not the
+ * runtime's local one) keeps the server (UTC on Vercel) and the browser in agreement, so a server
+ * render and its hydration never disagree. The app's users are all in Brazil.
+ */
+export const APP_TIME_ZONE = "America/Sao_Paulo";
+
+const todayFormatter = new Intl.DateTimeFormat("en-CA", { timeZone: APP_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+
 export function todayIso(): string {
-  return toIsoDate(new Date());
+  return todayFormatter.format(new Date()); // en-CA formats as "YYYY-MM-DD"
 }
 
 /**
