@@ -339,6 +339,9 @@ CREATE TABLE public.transactions (
   recurring_income_id uuid, -- NOVO (0038): setado na transação INCOME criada por registerReceipt —
                             -- liga o recebimento real à Receita Programada. ON DELETE SET NULL,
                             -- mesma ideia de fixed_expense_id/goal_id. Ver AI_CONTEXT.md "Receitas Programadas".
+  is_exempt boolean NOT NULL DEFAULT false, -- NOVO (0043): "Isento este mês" de uma despesa programada —
+                                            -- EXPENSE de valor 0 vinculada via fixed_expense_id. A ÚNICA
+                                            -- linha que pode ter amount = 0.
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT transactions_pkey PRIMARY KEY (id),
   CONSTRAINT transactions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id),
@@ -349,7 +352,10 @@ CREATE TABLE public.transactions (
   CONSTRAINT transactions_fixed_expense_id_fkey FOREIGN KEY (fixed_expense_id) REFERENCES public.fixed_expenses(id) ON DELETE SET NULL,
   CONSTRAINT transactions_refund_of_transaction_id_fkey FOREIGN KEY (refund_of_transaction_id) REFERENCES public.transactions(id) ON DELETE SET NULL,
   CONSTRAINT transactions_goal_id_fkey FOREIGN KEY (goal_id) REFERENCES public.goals(id) ON DELETE SET NULL,
-  CONSTRAINT transactions_recurring_income_id_fkey FOREIGN KEY (recurring_income_id) REFERENCES public.recurring_incomes(id) ON DELETE SET NULL
+  CONSTRAINT transactions_recurring_income_id_fkey FOREIGN KEY (recurring_income_id) REFERENCES public.recurring_incomes(id) ON DELETE SET NULL,
+  -- NOVO (0043): valor zero/negativo continua proibido; só uma isenção (is_exempt) pode ter amount = 0.
+  CONSTRAINT transactions_amount_positive_or_exempt_check CHECK (amount > 0 OR (is_exempt AND amount = 0)),
+  CONSTRAINT transactions_exempt_shape_check CHECK (NOT is_exempt OR (type = 'EXPENSE' AND amount = 0))
 );
 
 -- ============================================================

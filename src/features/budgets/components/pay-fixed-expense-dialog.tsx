@@ -6,7 +6,8 @@ import { Dialog, DialogContent, DialogTitle, DialogActions, DialogTrigger, Dialo
 import { AccountSelect, AccountBalanceHint } from "@/components/ui/account-select";
 import { Button } from "@/components/ui/button";
 import { Field, Label, Input, FieldError } from "@/components/ui/input";
-import { payFixedExpenseAction, cancelFixedExpensePaymentAction, getUnlinkedExpenseCandidatesAction, linkExistingTransactionAction } from "../actions";
+import { Switch } from "@/components/ui/switch";
+import { payFixedExpenseAction, exemptFixedExpenseAction, cancelFixedExpensePaymentAction, getUnlinkedExpenseCandidatesAction, linkExistingTransactionAction } from "../actions";
 import { todayIso, formatDate } from "@/lib/utils/date";
 import { formatCurrency } from "@/lib/utils/currency";
 import { textIncludes } from "@/lib/utils/normalize";
@@ -20,6 +21,10 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
   const [accountId, setAccountId] = useState(expense.defaultAccountId ?? accounts[0]?.id ?? "");
   const [amount, setAmount] = useState(String(expense.plannedAmount));
   const [date, setDate] = useState(todayIso());
+  // "Isento este mês" (migration 0043) — settles the month with a zero-amount transaction instead
+  // of a payment; the reason is optional free text (isenções reais não viram regra).
+  const [exempt, setExempt] = useState(false);
+  const [exemptReason, setExemptReason] = useState("");
   const selectedAccount = accounts.find((a) => a.id === accountId);
   const isCreditCard = selectedAccount?.type === "CREDIT_CARD";
 
@@ -44,6 +49,8 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
       setAccountId(expense.defaultAccountId ?? accounts[0]?.id ?? "");
       setAmount(String(expense.plannedAmount));
       setDate(todayIso());
+      setExempt(false);
+      setExemptReason("");
       setMode("new");
       setCandidates(null);
       setSearch("");
@@ -80,6 +87,18 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
 
   function handleSubmit() {
     setError(null);
+    if (exempt) {
+      startTransition(async () => {
+        try {
+          await exemptFixedExpenseAction({ fixedExpenseId: expense.id, month, reason: exemptReason });
+          router.refresh();
+          setOpen(false);
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "Erro ao registrar isenção");
+        }
+      });
+      return;
+    }
     const value = Number(amount);
     if (!accountId || !Number.isFinite(value) || value <= 0) {
       setError("Preencha conta e valor corretamente");
@@ -122,15 +141,22 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>{trigger}</DialogTrigger>
         <DialogContent>
-          <DialogTitle>Pagamento — {expense.name}</DialogTitle>
-          <p className="text-sm">
-            {expense.name} pago no valor de {formatCurrency(expense.actualAmount)}
-            {expense.paidDate ? ` no dia ${formatDate(expense.paidDate)}` : ""}.
-          </p>
+          <DialogTitle>{expense.isExemptThisMonth ? "Isenção" : "Pagamento"} — {expense.name}</DialogTitle>
+          {expense.isExemptThisMonth ? (
+            <p className="text-sm">
+              {expense.name} isento este mês{expense.paidDate ? ` (registrado em ${formatDate(expense.paidDate)})` : ""}.
+              {expense.exemptReason ? <span className="mt-1 block text-xs opacity-70">{expense.exemptReason}</span> : null}
+            </p>
+          ) : (
+            <p className="text-sm">
+              {expense.name} pago no valor de {formatCurrency(expense.actualAmount)}
+              {expense.paidDate ? ` no dia ${formatDate(expense.paidDate)}` : ""}.
+            </p>
+          )}
           <FieldError>{error}</FieldError>
           <DialogActions>
             <Button variant="danger" size="sm" disabled={pending} onClick={handleCancelPayment}>
-              {pending ? "Cancelando..." : "Cancelar pagamento"}
+              {pending ? "Cancelando..." : expense.isExemptThisMonth ? "Cancelar isenção" : "Cancelar pagamento"}
             </Button>
             <DialogClose asChild><Button size="sm">OK</Button></DialogClose>
           </DialogActions>
@@ -191,6 +217,25 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent>
         <DialogTitle>Registrar pagamento — {expense.name}</DialogTitle>
+        <label className="flex cursor-pointer items-start justify-between gap-3">
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm">Isento este mês</span>
+            <span className="text-xs opacity-60">Registra uma movimentação de R$ 0,00 vinculada — o mês conta como resolvido, sem sair dinheiro de nenhuma conta.</span>
+          </span>
+          <Switch checked={exempt} onCheckedChange={setExempt} />
+        </label>
+        {exempt ? (
+          <Field>
+            <Label>Motivo da isenção (opcional)</Label>
+            <Input
+              value={exemptReason}
+              maxLength={200}
+              onChange={(e) => setExemptReason(e.target.value)}
+              placeholder="Ex: bônus por pagar em dia, gasto mínimo atingido"
+            />
+          </Field>
+        ) : (
+        <>
         <Field>
           <Label>Conta</Label>
           <AccountSelect accounts={accounts} value={accountId} onChange={setAccountId} />
@@ -211,9 +256,11 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
             Lançado como uma compra de 1x no cartão — a competência segue o fechamento da fatura (pode cair no mês seguinte).
           </p>
         )}
+        </>
+        )}
         <FieldError>{error}</FieldError>
         <DialogActions>
-          <button type="button" className="mr-auto text-xs text-accent underline underline-offset-2" onClick={openLinkMode}>
+          <button type="button" className={`mr-auto ${exempt ? "invisible" : ""} text-xs text-accent underline underline-offset-2`} onClick={openLinkMode}>
             Já lancei isso manualmente
           </button>
           <DialogClose asChild><Button variant="secondary" size="sm">Cancelar</Button></DialogClose>

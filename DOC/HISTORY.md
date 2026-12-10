@@ -694,3 +694,16 @@ Mesmo dia: a lista de lançamentos por caixa em `/budgets` (e o Explorer) passou
 subcategoria (senão a categoria) quando o lançamento não tem descrição, em vez de "Sem
 descrição", e o selo "parcela N/total" igual ao relatório. Helpers compartilhados em
 `src/lib/utils/transaction-labels.ts`.
+
+## 2026-12-09 — "Isento este mês" em Despesas Programadas (migration 0043)
+
+Pedido do usuário: marcar um mês de uma mensalidade programada como isento, com motivo opcional,
+porque as isenções reais não viram regra (Unimed isenta uma fatura a cada X meses pagando em dia;
+anuidade do cartão isenta acima de um gasto X). Ele pediu explicitamente que a isenção seja uma
+movimentação vinculada de valor zerado (o sistema barrava zero), mantendo zero/negativo barrado em
+qualquer outro caso. Até então a trava de valor > 0 existia só no zod/UI; com a isenção ela foi
+para o banco (`CHECK (amount > 0 OR (is_exempt AND amount = 0))`) — nenhuma linha existente tinha
+amount <= 0. A transação isenta não tem conta (nenhum dinheiro saiu). Primeira versão do CHECK
+exigia `fixed_expense_id IS NOT NULL`, removido antes de aplicar porque o FK é `ON DELETE SET NULL`
+e travaria a exclusão da despesa programada.
+

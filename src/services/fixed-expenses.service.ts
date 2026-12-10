@@ -71,7 +71,7 @@ export async function getFixedExpenses(month: string): Promise<FixedExpenseDTO[]
     (fixedExpenses ?? []).map(async (row) => {
       const plannedAmount = plannedAmounts.get(row.id) ?? row.amount;
       const [{ data: linked, error: linkedError }, { data: cardPurchases, error: purchaseError }] = await Promise.all([
-        supabase.from("transactions").select("amount, date").eq("fixed_expense_id", row.id).gte("date", monthStart).lte("date", monthEnd),
+        supabase.from("transactions").select("amount, date, is_exempt, description").eq("fixed_expense_id", row.id).gte("date", monthStart).lte("date", monthEnd),
         supabase.from("card_purchases").select("id, purchase_date").eq("fixed_expense_id", row.id),
       ]);
       if (linkedError) throw new Error(linkedError.message);
@@ -95,7 +95,12 @@ export async function getFixedExpenses(month: string): Promise<FixedExpenseDTO[]
       }
 
       const actualAmount = sumMoney([sumMoney((linked ?? []).map((t) => t.amount)), cardAmount]);
-      const isPaidThisMonth = actualAmount > 0;
+      // "Isento este mês" (migration 0043): a zero-amount `is_exempt` transaction settles the
+      // month without money moving — paid for every purpose (out of the unpaid list, no
+      // projection), with actualAmount/projectedAmount 0.
+      const exemptTx = (linked ?? []).find((t) => t.is_exempt);
+      const isExemptThisMonth = !!exemptTx;
+      const isPaidThisMonth = actualAmount > 0 || isExemptThisMonth;
       const projectedAmount = isPaidThisMonth ? actualAmount : plannedAmount;
       const paidDate = isPaidThisMonth
         ? [
@@ -120,6 +125,8 @@ export async function getFixedExpenses(month: string): Promise<FixedExpenseDTO[]
         projectedAmount,
         isPaidThisMonth,
         paidDate,
+        isExemptThisMonth,
+        exemptReason: exemptTx ? exemptTx.description ?? undefined : undefined,
         status: actualAmount > plannedAmount ? "EXCEEDED" : "OK",
       } satisfies FixedExpenseDTO;
     })
@@ -237,6 +244,7 @@ export async function payFixedExpense(input: {
   categoryId?: string | null;
   subcategoryId?: string | null;
 }): Promise<void> {
+  if (!(input.amount > 0)) throw new Error("Valor deve ser maior que zero");
   const supabase = await createClient();
   const [{ data: expense }, { data: account, error: accountError }] = await Promise.all([
     supabase.from("fixed_expenses").select("name").eq("id", input.fixedExpenseId).single(),
@@ -272,6 +280,47 @@ export async function payFixedExpense(input: {
 }
 
 /**
+ * "Isento este mês" (migration 0043, AI_CONTEXT.md "Despesas Programadas — isenção") — settles
+ * `month` for a fixed expense without money moving: a zero-amount EXPENSE with `is_exempt = true`,
+ * linked via `fixed_expense_id`, no account (nothing left any account). It's the ONLY way the
+ * system ever writes amount 0 — the DB CHECK allows 0 only with `is_exempt`. Dated on the expense's
+ * due day inside `month` (clamped to the month's last day), so it always lands in the month being
+ * exempted, whatever today is. The reason is optional and goes in `description`; blank defaults
+ * to "Isento — {nome}". Undone by `cancelFixedExpensePayment` like any payment.
+ */
+export async function exemptFixedExpense(input: { fixedExpenseId: string; month: string; reason?: string }): Promise<void> {
+  const supabase = await createClient();
+  const user = await getUser();
+  const { data: expense, error } = await supabase
+    .from("fixed_expenses")
+    .select("name, due_day, category_id, subcategory_id")
+    .eq("id", input.fixedExpenseId)
+    .single();
+  if (error) throw new Error(error.message);
+
+  const monthStart = startOfMonth(`${input.month}-01`);
+  const monthEnd = endOfMonth(monthStart);
+  const dueDate = `${input.month}-${String(expense.due_day).padStart(2, "0")}`;
+  const date = dueDate > monthEnd ? monthEnd : dueDate;
+  const reason = input.reason?.trim();
+
+  const { error: insertError } = await supabase.from("transactions").insert({
+    user_id: user.id,
+    type: "EXPENSE",
+    origin_account_id: null,
+    destination_account_id: null,
+    amount: 0,
+    date,
+    description: reason ? `Isento — ${expense.name}: ${reason}` : `Isento — ${expense.name}`,
+    category_id: expense.category_id,
+    subcategory_id: expense.subcategory_id,
+    fixed_expense_id: input.fixedExpenseId,
+    is_exempt: true,
+  });
+  if (insertError) throw new Error(insertError.message);
+}
+
+/**
  * Candidatas pra "Vincular lançamento existente" (AI_CONTEXT.md "Despesas fixas — vincular
  * pagamento já lançado") — despesas do usuário ainda sem fixed_expense_id nenhum, filtradas pela
  * categoria da despesa fixa quando ela tem uma (o caso comum: um pagamento lançado manualmente
@@ -295,6 +344,7 @@ export async function getUnlinkedExpenseCandidates(
     .select("id, date, description, amount")
     .eq("user_id", user.id)
     .eq("type", "EXPENSE")
+    .eq("is_exempt", false)
     .is("fixed_expense_id", null)
     .order("date", { ascending: false })
     .limit(50);

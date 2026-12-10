@@ -119,6 +119,7 @@ export interface TransactionRow {
   goal_id: string | null; // migration 0035 — set only on RESERVE/REDEEM
   refund_of_transaction_id: string | null; // migration 0019 — traceability only, ON DELETE SET NULL; set on the INCOME row created by refundTransaction
   recurring_income_id: string | null; // migration 0038 — set on the INCOME row created by registerReceipt; ON DELETE SET NULL
+  is_exempt: boolean; // migration 0043 — "Isento este mês": a zero-amount EXPENSE linked to a fixed expense; the ONLY row allowed amount = 0
   created_at: string;
 }
 

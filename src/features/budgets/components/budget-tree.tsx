@@ -49,7 +49,7 @@ function FixedExpenseRow({ f, actions }: { f: FixedExpenseDTO; actions?: ReactNo
     <ProgressRow
       indent
       label={`↳ ${f.name}`}
-      meta={`${f.isPaidThisMonth ? "pago" : `vence dia ${f.dueDay}`}${f.endCompetence ? ` · até ${formatMonthLabel(f.endCompetence)}` : ""}`}
+      meta={`${f.isExemptThisMonth ? "isento" : f.isPaidThisMonth ? "pago" : `vence dia ${f.dueDay}`}${f.endCompetence ? ` · até ${formatMonthLabel(f.endCompetence)}` : ""}`}
       planned={f.plannedAmount}
       actual={f.actualAmount}
       status={f.status}

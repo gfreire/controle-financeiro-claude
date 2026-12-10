@@ -328,8 +328,10 @@ export type FixedExpenseDTO = {
   endCompetence?: string; // "YYYY-MM" — opcional; ausente = ainda vigente. Ver AI_CONTEXT.md "Despesas Programadas — janela de competência"
   actualAmount: number;
   projectedAmount: number;
-  isPaidThisMonth: boolean;
+  isPaidThisMonth: boolean; // a linked transaction/installment exists this month — true also when the month is exempt (isExemptThisMonth)
   paidDate?: string; // set only when isPaidThisMonth — date of the linked transaction/card purchase that paid it this month
+  isExemptThisMonth: boolean; // migration 0043 — the month was settled by a zero-amount `is_exempt` transaction ("Isento este mês"), not a payment
+  exemptReason?: string; // set only when isExemptThisMonth — the exempt transaction's description (the reason, or the default "Isento — {nome}")
   status: "OK" | "EXCEEDED";
 };
 

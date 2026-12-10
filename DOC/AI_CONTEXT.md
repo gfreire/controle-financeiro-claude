@@ -1228,6 +1228,28 @@ re-link (via `getUnlinkedExpenseCandidates`/`linkExistingTransaction`).
 expense's floor and must stay recoverable; different from `reservoirs`' hard delete, which
 happened for a different reason.)
 
+## "Isento este mês" (migration `0043`)
+
+Some fixed expenses are waived in a given month for reasons that can't become a rule (Unimed
+waives a boleto every X months for on-time payers; a card's annual fee is waived above a spend
+threshold). `PayFixedExpenseDialog` has an **"Isento este mês"** switch (same switch pattern as
+the report's "Incluir despesas previstas") + an **optional** free-text reason.
+
+- `exemptFixedExpense` inserts a **real `transactions` row with `amount = 0`**, `type = EXPENSE`,
+  `is_exempt = true`, linked via `fixed_expense_id`, **no account** (no money moved), category of
+  the fixed expense, dated on its due day inside the exempted month. Description `"Isento —
+  {nome}"` or `"Isento — {nome}: {motivo}"`.
+- The month counts as settled: `isPaidThisMonth = true`, `isExemptThisMonth = true`,
+  `actualAmount = 0` → out of "Despesas de {mês}" and of the dashboard projection. The budget tree
+  shows "isento". "Cancelar isenção" = `cancelFixedExpensePayment` (same delete).
+- **Zero/negative amounts stay forbidden everywhere else — now enforced in the DB**:
+  `CHECK (amount > 0 OR (is_exempt AND amount = 0))`. An exemption is the only zero-value row the
+  system ever writes (the user explicitly wanted a linked zero movement as the record, not just a
+  flag on the fixed expense). `fixed_expense_id` is deliberately not in the CHECK (it's `ON DELETE
+  SET NULL`).
+- In the Explorer a zero `EXPENSE` row is the exemption: shown unsigned/neutral, no edit/refund,
+  only delete. Excluded from "Já lancei isso manualmente" candidates.
+
 ## Link an already-registered payment
 
 `PayFixedExpenseDialog`, in the "not yet paid" state, has a "Já lancei isso manualmente" mode:

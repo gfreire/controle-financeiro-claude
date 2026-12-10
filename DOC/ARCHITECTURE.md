@@ -243,6 +243,7 @@ Applied in order; each additive (a new file corrects an old one, never a rewrite
 | 0040 | `card_credits` | `card_refunds.card_purchase_id` nullable (NULL = standalone credit, "Lançar crédito") + `card_refunds.description`; `is_system` INCOME "Crédito no Cartão"; reloads the schema cache |
 | 0041 | `card_refund_competence` | `card_refunds.competence` (`NOT NULL`, 1st of month, backfilled = invoice open at `refund_date`) — the user-editable invoice a credit lands on; replaces `refund_date` in every card figure and the dashboard income month |
 | 0042 | `reports` | `reports` (saved report filters: `period_preset`/`period_start`/`period_end`, `card_basis`, `include_projections`, `category_ids`/`subcategory_ids`/`account_ids` `uuid[]` without FK, `description_search`); RLS `auth.uid() = user_id`; reloads the schema cache |
+| 0043 | `fixed_expense_exemption` | `transactions.is_exempt` + `CHECK (amount > 0 OR (is_exempt AND amount = 0))` + `CHECK (NOT is_exempt OR (type = 'EXPENSE' AND amount = 0))` — "Isento este mês" numa despesa programada; reloads the schema cache |
 
 ---
 
@@ -369,7 +370,8 @@ src
  │  │   progress-row, clone-budget-button, deactivate-budget-button [hidden + blocked when
  │  │   fixed expenses depend on the row], delete-fixed-expense-button [hard delete],
  │  │   pay-fixed-expense-dialog [branches on isPaidThisMonth: pay form / summary +
- │  │   "Cancelar pagamento"; also a "Já lancei isso manualmente" link-existing mode])
+ │  │   "Cancelar pagamento"/"Cancelar isenção"; "Isento este mês" switch + optional reason;
+ │  │   also a "Já lancei isso manualmente" link-existing mode])
  │  ├ reports/components (report-form-dialog [create+edit — every filter; custom period opens two
  │  │   date fields; card-basis segmented toggle; projections switch], delete-report-button,
  │  │   report-summary-cards, report-charts [client — Mês/Trimestre/Ano toggle over MonthlyChart +
@@ -815,6 +817,10 @@ linkExistingTransaction(fixedExpenseId, transactionId)   -- only UPDATE transact
 payFixedExpense(data)   -- branches on the DB-read account type: CASH/BANK → EXPENSE
   -- transaction (fixedExpenseId); CREDIT_CARD → 1x card_purchases (fixedExpenseId,
   -- installments: 1), competence derived normally. description default "Pagamento — {nome}".
+exemptFixedExpense({ fixedExpenseId, month, reason? })   -- "Isento este mês" (0043): inserts a zero-amount
+  -- EXPENSE with is_exempt = true, fixed_expense_id set, NO account, dated on the due day inside
+  -- `month` (clamped), description "Isento — {nome}[: motivo]". Counts as isPaidThisMonth
+  -- (isExemptThisMonth = true, actualAmount 0). Undone by cancelFixedExpensePayment.
 cancelFixedExpensePayment(fixedExpenseId, month)   -- deletes the record(s) that make
   -- getFixedExpenses() compute isPaidThisMonth = true for that ONE month (linked transactions
   -- in the month's range, and/or linked card_purchases whose installments have competence in
@@ -1073,8 +1079,10 @@ type FixedExpenseDTO = {
   endCompetence?: string        // "YYYY-MM", optional; absent = still active
   actualAmount: number          // Σ linked transactions (by date) + Σ linked card_installments (by competence)
   projectedAmount: number       // dashboard: actualAmount > 0 ? actualAmount : plannedAmount
-  isPaidThisMonth: boolean      // actualAmount > 0
+  isPaidThisMonth: boolean      // actualAmount > 0 OR isExemptThisMonth
   paidDate?: string             // set only when isPaidThisMonth — for the "já pago" summary text
+  isExemptThisMonth: boolean    // 0043 — settled by a zero-amount is_exempt transaction ("Isento este mês")
+  exemptReason?: string         // the exempt transaction's description
   status: "OK" | "EXCEEDED"
 }
 type RecurringIncomeDTO = {     // migration 0038 — mirror of FixedExpenseDTO for predictable income; NEVER projected into analytics

@@ -79,6 +79,15 @@ export async function payFixedExpenseAction(input: {
   revalidatePath("/cards");
 }
 
+export async function exemptFixedExpenseAction(input: { fixedExpenseId: string; month: string; reason?: string }) {
+  const month = input.month.slice(0, 7); // accepts "YYYY-MM" or "YYYY-MM-DD"
+  if (!/^\d{4}-\d{2}$/.test(month)) throw new Error("Mês inválido");
+  await fixedExpensesService.exemptFixedExpense({ fixedExpenseId: input.fixedExpenseId, month, reason: input.reason?.slice(0, 200) });
+  revalidatePath("/budgets");
+  revalidatePath("/dashboard");
+  revalidatePath("/transactions");
+}
+
 export async function cancelFixedExpensePaymentAction(fixedExpenseId: string, month: string) {
   await fixedExpensesService.cancelFixedExpensePayment(fixedExpenseId, month);
   revalidatePath("/budgets");

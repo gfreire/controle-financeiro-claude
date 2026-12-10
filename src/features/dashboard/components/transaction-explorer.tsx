@@ -22,7 +22,15 @@ import type { AccountDTO, CategoryDTO, TransactionViewDTO } from "@/types/dto";
  *  money set aside — unsigned in the Metas blue (--color-accent-500), same as every other
  *  "guardado em metas" figure. A CREDIT_CARD_PAYMENT stays red "-" on purpose: user's call,
  *  it's real money leaving the account. */
+/** "Isento este mês" de uma Despesa Programada (migration 0043): the DB only accepts amount 0 on an
+ *  `is_exempt` EXPENSE, so a zero EXPENSE row IS an exemption. Shown unsigned/neutral; no edit or
+ *  refund (there's nothing to edit or refund) — only delete, which undoes the exemption. */
+function isExemptRow(t: TransactionViewDTO): boolean {
+  return t.source === "transaction" && t.type === "EXPENSE" && t.amount === 0;
+}
+
 function amountDisplay(t: TransactionViewDTO): { sign: string; className: string } {
+  if (isExemptRow(t)) return { sign: "", className: "text-text/60" };
   if (t.type === "TRANSFER") return { sign: "", className: "text-text" };
   if (t.type === "RESERVE") return { sign: "", className: "text-accent-500" };
   if (t.type === "INCOME" || t.type === "REDEEM") return { sign: "+", className: "text-success-600" };
@@ -82,10 +90,10 @@ export function TransactionExplorer({
           const actions =
             t.source === "transaction" && !isGoalMovement ? (
               <div className="flex shrink-0 items-center gap-1">
-                {accounts && t.type !== "CREDIT_CARD_PAYMENT" && (
+                {accounts && t.type !== "CREDIT_CARD_PAYMENT" && !isExemptRow(t) && (
                   <TransactionFormDialog accounts={accounts} categories={categories} transaction={t} />
                 )}
-                {t.type === "EXPENSE" && t.category !== "Estorno" && (
+                {t.type === "EXPENSE" && t.category !== "Estorno" && !isExemptRow(t) && (
                   <RefundTransactionDialog transactionId={t.id} description={t.description} amount={t.amount} />
                 )}
                 <DeleteTransactionButton transactionId={t.id} description={t.description} />
@@ -161,10 +169,10 @@ export function TransactionExplorer({
                 <TableCell>
                   {t.source === "transaction" && t.type !== "RESERVE" && t.type !== "REDEEM" ? (
                     <div className="flex items-center gap-1">
-                      {accounts && t.type !== "CREDIT_CARD_PAYMENT" && (
+                      {accounts && t.type !== "CREDIT_CARD_PAYMENT" && !isExemptRow(t) && (
                         <TransactionFormDialog accounts={accounts} categories={categories} transaction={t} />
                       )}
-                      {t.type === "EXPENSE" && t.category !== "Estorno" && (
+                      {t.type === "EXPENSE" && t.category !== "Estorno" && !isExemptRow(t) && (
                         <RefundTransactionDialog transactionId={t.id} description={t.description} amount={t.amount} />
                       )}
                       <DeleteTransactionButton transactionId={t.id} description={t.description} />
