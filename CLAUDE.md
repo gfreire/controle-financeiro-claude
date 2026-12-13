@@ -25,6 +25,15 @@ No test suite exists yet — `DOC/AI_GENERATION_RULES.md`'s "Testing & Migration
 - The local checkout is linked to a Supabase project (`supabase/.temp/linked-project.json`); apply migrations via the Supabase CLI (`supabase db push`) or by pasting the SQL into the project's SQL Editor.
 - `DOC/schema.sql` / `DOC/seed.sql` mirror the current *merged* schema state (not migration 0001 alone). Any schema change must update these alongside the new migration file, in the same turn — see "Documentation Maintenance" at the top of `DOC/AI_GENERATION_RULES.md`.
 
+## Git workflow — work directly on `main`
+
+The owner's standing instruction (2026-12-13), which counts as explicit permission to push to `main`:
+
+- **Commit and push straight to `main`.** Work is done, tested, and shipped the same day; no feature branches, no pull requests. Before pushing, run `npx tsc --noEmit`, `npm run lint` on the touched files and, for anything non-trivial, `npm run build`; test in the browser with the test account when the change is visible.
+- **If the session starts on another branch** (cloud sessions are created on a `claude/...` branch automatically), switch to `main` (`git fetch origin main && git checkout -B main origin/main`) before committing. Never push that session branch — leaving it unpushed is what keeps GitHub free of stray branches.
+- **Create a branch only when the owner explicitly asks for one**, e.g. for a large, months-long feature that must stay out of `main` until it's finished. When that branch is merged, tell the owner it can be deleted (this environment can't delete remote branches; the owner does it on GitHub → Branches).
+- Production deploys from `main`, so a push to `main` goes live. Schema changes still follow the migration rules below and must be applied to Supabase before (or together with) the code that needs them.
+
 ## Architecture
 
 Personal financial control app (Next.js 16 App Router + React 19 + TypeScript + Supabase/Postgres) for the owner and a closed group of friends, each with fully RLS-isolated data. Visual design follows the "Industry" blueprint aesthetic (steel-blue, square-cornered, Tailwind v4 CSS-first theme).
