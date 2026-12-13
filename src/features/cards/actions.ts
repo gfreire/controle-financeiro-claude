@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import * as cardsService from "@/services/cards.service";
-import { cardPurchaseSchema, updateCardPurchaseSchema, cardPaymentSchema, refundCardPurchaseSchema, advancePurchaseInstallmentsSchema, cardCreditSchema, type CardCreditInput, type CardPurchaseInput, type CardPaymentInput } from "@/lib/validations/cards";
+import { cardPurchaseSchema, updateCardPurchaseSchema, cardPaymentSchema, refundCardPurchaseSchema, advancePurchaseInstallmentsSchema, purchaseInstallmentCompetencesSchema, cardCreditSchema, type CardCreditInput, type CardPurchaseInput, type CardPaymentInput } from "@/lib/validations/cards";
 
 export async function createCardPurchaseAction(input: CardPurchaseInput) {
   const parsed = cardPurchaseSchema.parse(input);
@@ -44,6 +44,18 @@ export async function advancePurchaseInstallmentsAction(input: { purchaseId: str
   const parsed = advancePurchaseInstallmentsSchema.parse(input);
   await cardsService.advancePurchaseInstallments(parsed.purchaseId, parsed.count);
   revalidatePath("/cards");
+  revalidatePath("/dashboard");
+}
+
+export async function getPurchaseInstallmentScheduleAction(purchaseId: string) {
+  return cardsService.getPurchaseInstallmentSchedule(purchaseId);
+}
+
+export async function updatePurchaseInstallmentCompetencesAction(input: { purchaseId: string; items: { id: string; competenceMonth: string }[] }) {
+  const parsed = purchaseInstallmentCompetencesSchema.parse(input);
+  await cardsService.updatePurchaseInstallmentCompetences(parsed.purchaseId, parsed.items);
+  revalidatePath("/cards");
+  revalidatePath("/accounts");
   revalidatePath("/dashboard");
 }
 

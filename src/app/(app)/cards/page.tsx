@@ -14,6 +14,7 @@ import { InvoiceMenu } from "@/features/cards/components/invoice-menu";
 import { DeletePurchaseButton } from "@/features/cards/components/delete-purchase-button";
 import { RefundPurchaseDialog } from "@/features/cards/components/refund-purchase-dialog";
 import { AdvanceInstallmentsDialog } from "@/features/cards/components/advance-installments-dialog";
+import { InstallmentScheduleDialog } from "@/features/cards/components/installment-schedule-dialog";
 import { MonthNav } from "@/features/cards/components/month-nav";
 import { CardFilters } from "@/features/cards/components/card-filters";
 import { CardEvolutionChart } from "@/features/cards/components/card-evolution-chart";
@@ -229,6 +230,9 @@ export default async function CardsPage({
                             />
                             {!purchase.refundedAt && purchase.remainingUnbilledAmount > 0 && (
                               <AdvanceInstallmentsDialog purchase={purchase} />
+                            )}
+                            {!purchase.refundedAt && purchase.installmentsCount > 1 && (
+                              <InstallmentScheduleDialog purchase={purchase} />
                             )}
                             {!purchase.refundedAt && <RefundPurchaseDialog purchase={purchase} />}
                             <DeletePurchaseButton purchaseId={purchase.id} description={purchase.description} />

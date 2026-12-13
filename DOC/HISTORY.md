@@ -707,3 +707,20 @@ amount <= 0. A transação isenta não tem conta (nenhum dinheiro saiu). Primeir
 exigia `fixed_expense_id IS NOT NULL`, removido antes de aplicar porque o FK é `ON DELETE SET NULL`
 e travaria a exclusão da despesa programada.
 
+
+## 2026-12-13 — "Vigência das parcelas" (sem migration)
+
+Pedido do usuário: uma compra de teste 18x R$ 5,55 caiu no dia de fechamento; aquele banco não
+cobrou a parcela no mês (não aceita duas parcelas da mesma compra na mesma fatura) e empurrou o
+parcelamento inteiro um mês. Outro cartão poderia aceitar. Como a regra varia por emissor, em vez
+de modelar "política do cartão" foi feito um editor manual por parcela
+(`updatePurchaseInstallmentCompetences`), com "mover as seguintes junto" ligado por padrão.
+
+Achado no caminho: `updateCardPurchase` regenerava todas as parcelas a cada edição, porque o
+formulário completo sempre envia valor/data/parcelas/mês — então editar só a descrição de uma
+compra antecipada ou **estornada** desfazia a antecipação/o adiantamento do estorno. Corrigido:
+agora compara com o que está gravado e só regenera se algo que molda o cronograma mudou.
+
+Testado no browser (conta de teste): ajuste da parcela 2 com cascata; edição só de descrição
+preservando o ajuste; "Antecipar parcelas" sobre o cronograma ajustado (contíguo, correto);
+validação de ordem; estorno (todas pra fatura aberta, botão de vigência some).

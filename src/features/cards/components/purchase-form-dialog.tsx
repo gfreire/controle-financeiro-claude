@@ -234,7 +234,7 @@ export function PurchaseForm({
   return (
     <>
         {isEdit && (
-          <p className="text-xs opacity-60">Editar refaz o parcelamento inteiro a partir dos novos valores — as parcelas atuais são substituídas.</p>
+          <p className="text-xs opacity-60">Mudar valor, data, parcelas, cartão, mês da 1ª parcela ou &quot;pago até&quot; refaz o parcelamento inteiro (desfaz ajustes de vigência/antecipação). Mudar só descrição ou categoria mantém as parcelas como estão.</p>
         )}
 
         <Field>

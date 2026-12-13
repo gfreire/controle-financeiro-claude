@@ -303,6 +303,15 @@ export type CardInstallmentDTO = {
   paidBeforeSystem: boolean; // backfilled/retroactive purchase installment already paid outside the system — excluded from the card's outstanding/committed balance, see AI_CONTEXT.md "Compras retroativas"
 };
 
+/** One row of the "Vigência das parcelas" editor — a purchase's full schedule (getPurchaseInstallmentSchedule). */
+export type PurchaseInstallmentScheduleDTO = {
+  id: string;
+  number: number; // position ordered by competence (ties by id) — same derivation as installmentNumber
+  amount: number;
+  competenceMonth: string; // "YYYY-MM"
+  paidBeforeSystem: boolean; // locked in the editor
+};
+
 export type BudgetDTO = {
   id: string;
   categoryId: string;

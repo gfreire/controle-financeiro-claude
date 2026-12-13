@@ -46,6 +46,15 @@ export const advancePurchaseInstallmentsSchema = z.object({
 });
 export type AdvancePurchaseInstallmentsInput = z.infer<typeof advancePurchaseInstallmentsSchema>;
 
+// "Vigência das parcelas" — every installment of the purchase, in schedule order, with its invoice month.
+export const purchaseInstallmentCompetencesSchema = z.object({
+  purchaseId: z.string().uuid(),
+  items: z
+    .array(z.object({ id: z.string().uuid(), competenceMonth: z.string().regex(/^\d{4}-\d{2}$/, "Mês inválido") }))
+    .min(1),
+});
+export type PurchaseInstallmentCompetencesInput = z.infer<typeof purchaseInstallmentCompetencesSchema>;
+
 export const cardCreditSchema = z.object({
   creditCardId: z.string().uuid(),
   amount: z.number().positive("Valor deve ser maior que zero"),

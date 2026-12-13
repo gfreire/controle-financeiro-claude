@@ -86,6 +86,7 @@ not to rediscover whether a feature exists.
   refund/overpayment); a purchase can be backfilled as retroactive ("compra antiga" +
   "pago até" → `paid_before_system` prefix); "Antecipar parcelas" and "Estornar compra" per
   purchase; `getDefaultCardsMonth` auto-advances to next month when every card is settled;
+  "Vigência das parcelas" per purchase (edit each installment's invoice month);
   "Evolução mensal do cartão" chart (`CardEvolutionChart`, 6-month window: 2 back + viewed + 3 forward, green/red paid split
   or stacked-by-category under a filter).
 - **Receita Programada** (`/reservoirs`) — accrual/withdrawal entries, gross/net split,
@@ -340,7 +341,8 @@ src
  │  │   warning], payment-form-dialog, card-credit-dialog ["Lançar crédito"],
  │  │   card-movement-dialog ["Nova movimentação" type picker over PurchaseForm/InterestForm/
  │  │   CardCreditForm/PaymentForm], delete-card-credit-button, invoice-menu, refund-purchase-dialog.tsx [full refund only],
- │  │   advance-installments-dialog.tsx ["Antecipar parcelas"], delete-purchase-button,
+ │  │   advance-installments-dialog.tsx ["Antecipar parcelas"],
+ │  │   installment-schedule-dialog.tsx ["Vigência das parcelas"], delete-purchase-button,
  │  │   month-nav, card-filters.tsx, card-expense-donut.tsx, card-evolution-chart
  │  │   [6-month window (2 back + viewed + 3 forward) by competence, own local multi-select category filter via
  │  │   use-evolution-category-filter.ts; same value-labels-above-bars + "Exibir lista"
@@ -690,6 +692,13 @@ advancePurchaseInstallments(purchaseId, count)
   -- "Antecipar parcelas". The `count` nearest not-yet-billed installments → the open-invoice
   -- competence; the rest renumbered contiguously right after, shortening the plan by `count`
   -- months. NEVER creates a payment/transaction — pure UPDATE card_installments.competence.
+getPurchaseInstallmentSchedule(purchaseId) → PurchaseInstallmentScheduleDTO[]
+  -- every installment of the purchase ordered by competence, ties by id; number = position.
+updatePurchaseInstallmentCompetences(purchaseId, items: { id, competenceMonth }[])
+  -- "Vigência das parcelas". items = the full schedule in order; months non-decreasing;
+  -- paid_before_system locked; refunded purchase rejected. Pure UPDATE competence, no payment.
+  -- updateCardPurchase only regenerates when a schedule-shaping value actually changed, so a
+  -- description/category edit keeps a manual schedule.
 getCardMonthlyEvolution(cardIds, referenceMonth, categoryIds?) → CardMonthlyEvolutionDTO[]
   -- 2 months before + referenceMonth + 3 after (6 bars, same window as the dashboard's monthly
   -- chart — shrunk from 13 on 2026-10-04 for mobile readability), card_installments.amount by competence.
@@ -1051,6 +1060,11 @@ type CardInstallmentDTO = {
   amount: number; competenceMonth: string; description: string
   purchaseDate: string         // real purchase date (not the competence)
   paidBeforeSystem: boolean
+}
+type PurchaseInstallmentScheduleDTO = {   // "Vigência das parcelas" editor row
+  id: string; number: number; amount: number
+  competenceMonth: string     // "YYYY-MM"
+  paidBeforeSystem: boolean   // locked in the editor
 }
 type CardSummaryDTO = {
   accountId: string; creditLimit: number | null

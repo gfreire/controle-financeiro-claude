@@ -4,7 +4,7 @@ import { splitInstallments, sumMoney, subtractMoney, addMoney } from "@/lib/util
 import { calculateInstallmentCompetences, calculateInstallmentCompetencesFromAnchorMonth } from "@/lib/utils/date";
 import { monthKey, startOfMonth, endOfMonth, todayIso, addMonthsToIsoDate, formatMonthLabel } from "@/lib/utils/date";
 import type { CardPurchaseInput, CardPaymentInput, CardCreditInput } from "@/lib/validations/cards";
-import type { CardCreditDTO, CardInstallmentDTO, CardMonthlyEvolutionDTO, CardPurchaseDTO, CardSummaryDTO } from "@/types/dto";
+import type { CardCreditDTO, CardInstallmentDTO, CardMonthlyEvolutionDTO, CardPurchaseDTO, CardSummaryDTO, PurchaseInstallmentScheduleDTO } from "@/types/dto";
 
 async function getCardCycle(supabase: Awaited<ReturnType<typeof createClient>>, creditCardId: string) {
   const { data, error } = await supabase.from("credit_cards").select("closing_day, due_day").eq("account_id", creditCardId).single();
@@ -129,13 +129,25 @@ export async function updateCardPurchase(id: string, input: Partial<CardPurchase
     .eq("id", id);
   if (error) throw new Error(error.message);
 
+  // Regenerate only when a value that shapes the schedule ACTUALLY changed — the full edit form
+  // always sends every field, and regenerating on a description/category-only edit would wipe any
+  // manual schedule (per-installment "Vigência das parcelas", "Antecipar parcelas", the refund's
+  // advance). Compared against what's stored; the first competence against the current 1st installment.
+  const { data: firstInstallment } = await supabase
+    .from("card_installments")
+    .select("competence")
+    .eq("purchase_id", id)
+    .order("competence", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  const currentPaidThrough = current.paid_through_competence ? monthKey(current.paid_through_competence) : null;
   const needsRegeneration =
-    input.amount !== undefined ||
-    input.purchaseDate !== undefined ||
-    input.installments !== undefined ||
-    input.creditCardId !== undefined ||
-    input.firstCompetenceMonth !== undefined ||
-    input.paidThroughCompetence !== undefined;
+    Number(merged.amount) !== Number(current.amount) ||
+    merged.purchaseDate !== current.purchase_date ||
+    merged.installments !== current.installments ||
+    merged.creditCardId !== current.credit_card_id ||
+    (input.firstCompetenceMonth !== undefined && input.firstCompetenceMonth !== (firstInstallment ? monthKey(firstInstallment.competence) : null)) ||
+    (merged.paidThroughCompetence ?? null) !== currentPaidThrough;
   if (!needsRegeneration) return;
 
   const cycle = await getCardCycle(supabase, merged.creditCardId);
@@ -421,7 +433,9 @@ export async function getCardInstallments(cardId: string, filters: { periodStart
 
   const numbered = new Map<string, number>();
   for (const [, rows] of byPurchase) {
-    const sorted = [...rows].sort((a, b) => (a.competence < b.competence ? -1 : 1));
+    // Ties (several installments in one invoice — refund, "Antecipar", "Vigência das parcelas")
+    // break by id, the same order getPurchaseInstallmentSchedule lists them in.
+    const sorted = [...rows].sort((a, b) => (a.competence !== b.competence ? (a.competence < b.competence ? -1 : 1) : a.id < b.id ? -1 : 1));
     sorted.forEach((row, index) => numbered.set(row.id, index + 1));
   }
 
@@ -754,6 +768,85 @@ export async function advancePurchaseInstallments(purchaseId: string, count: num
   for (let i = 0; i < toReschedule.length; i++) {
     const newCompetence = addMonthsToIsoDate(openCompetence, i + 1);
     const { error } = await supabase.from("card_installments").update({ competence: newCompetence }).eq("id", toReschedule[i].id);
+    if (error) throw new Error(error.message);
+  }
+}
+
+/**
+ * "Vigência das parcelas" — the full installment schedule of one purchase, for the per-installment
+ * competence editor. Ordered by competence (ties by id, so a refund/advance that piled several
+ * installments into one month still lists in a stable order); `number` is that position, the same
+ * derivation every other "parcela N/total" label uses.
+ */
+export async function getPurchaseInstallmentSchedule(purchaseId: string): Promise<PurchaseInstallmentScheduleDTO[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("card_installments")
+    .select("id, competence, amount, paid_before_system")
+    .eq("purchase_id", purchaseId)
+    .order("competence", { ascending: true })
+    .order("id", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row, index) => ({
+    id: row.id,
+    number: index + 1,
+    amount: Number(row.amount),
+    competenceMonth: monthKey(row.competence),
+    paidBeforeSystem: row.paid_before_system,
+  }));
+}
+
+/**
+ * "Vigência das parcelas" (AI_CONTEXT.md) — the user moves individual installments to another
+ * invoice month. Exists because issuers treat a purchase that lands on the closing day
+ * differently (one skips a month and never bills two installments of the same purchase in one
+ * invoice; another allows it) — no rule can be inferred, so the user mirrors the real invoice.
+ *
+ * Pure `UPDATE card_installments SET competence`, like `advancePurchaseInstallments` /
+ * `refundCardPurchase`: never creates a payment, never changes amounts. Guards:
+ *  - `items` must be exactly the purchase's installments, in schedule order (installment 1 first);
+ *  - months must be non-decreasing in that order (two in the same month is allowed — some cards
+ *    do it), so the derived "N/total" numbering never reshuffles;
+ *  - a `paid_before_system` installment can't move (its flag comes from `paid_through_competence`
+ *    as a contiguous prefix — moving it would break that invariant);
+ *  - a refunded purchase can't be edited (the refund already settled its schedule).
+ */
+export async function updatePurchaseInstallmentCompetences(
+  purchaseId: string,
+  items: { id: string; competenceMonth: string }[]
+): Promise<void> {
+  const supabase = await createClient();
+
+  const { data: purchase, error: purchaseError } = await supabase.from("card_purchases").select("credit_card_id").eq("id", purchaseId).single();
+  if (purchaseError) throw new Error(purchaseError.message);
+
+  const { data: refund } = await supabase.from("card_refunds").select("id").eq("card_purchase_id", purchaseId).maybeSingle();
+  if (refund) throw new Error("Compra estornada — a vigência das parcelas não pode mais ser alterada.");
+
+  const current = await getPurchaseInstallmentSchedule(purchaseId);
+  if (items.length !== current.length || items.some((item, index) => item.id !== current[index].id)) {
+    throw new Error("A lista de parcelas mudou — feche e abra de novo.");
+  }
+  for (let i = 1; i < items.length; i++) {
+    if (items[i].competenceMonth < items[i - 1].competenceMonth) {
+      throw new Error(`A parcela ${i + 1} não pode faturar antes da parcela ${i}.`);
+    }
+  }
+  current.forEach((installment, index) => {
+    if (installment.paidBeforeSystem && items[index].competenceMonth !== installment.competenceMonth) {
+      throw new Error(`A parcela ${installment.number} foi paga antes do sistema e não pode mudar de fatura.`);
+    }
+  });
+
+  const cycle = await getCardCycle(supabase, purchase.credit_card_id);
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].competenceMonth === current[i].competenceMonth) continue;
+    const competence = calculateInstallmentCompetencesFromAnchorMonth(items[i].competenceMonth, cycle.due_day, 1)[0];
+    const { error } = await supabase
+      .from("card_installments")
+      .update({ competence })
+      .eq("id", items[i].id)
+      .eq("purchase_id", purchaseId);
     if (error) throw new Error(error.message);
   }
 }

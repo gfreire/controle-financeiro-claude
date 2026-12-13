@@ -154,7 +154,12 @@ installment" and rounding still apply
 - `card_purchases` is **metadata only**, never a direct analytics source.
 - **Editing a purchase rolls back and re-registers**: every installment is deleted and
   regenerated from the new values, never patched installment-by-installment (this keeps the
-  rounding rule correct after an edit). Deleting a purchase cascades its installments.
+  rounding rule correct after an edit). **Only when a schedule-shaping value actually changed**
+  (amount, purchase date, installment count, card, first-competence month vs. the current 1st
+  installment, `paid_through_competence`) — compared against what's stored, because the full
+  edit form always sends every field. A description/category-only edit keeps the installments
+  untouched, so a manual "Vigência das parcelas", an "Antecipar parcelas" or a refund's advance
+  survives it. Deleting a purchase cascades its installments.
 - **`installment_number`/`total_installments` are not stored columns** — derive by ordering
   the purchase's installments by `competence` (total count is `card_purchases.installments`).
   Number first over **all** the purchase's installments, filter for display second — filtering
@@ -277,6 +282,27 @@ the now-current installments, the user still uses "Pagar fatura" afterward. Does
 `totalCommitted` (sums by competence regardless). Button (⏩) appears per purchase when
 `remainingInstallmentsCount > 0` and the purchase isn't refunded; the "how many" field
 accepts 1..`remainingInstallmentsCount`.
+
+## Vigência das parcelas (per-installment competence)
+
+Issuers disagree on a purchase that lands on/near the closing day: one bank skips a month and
+never bills two installments of the same purchase in one invoice (the whole plan ends a month
+later); another allows two in the same invoice. No rule can be inferred, so the user mirrors the
+real invoice by hand. `cards.service.ts#updatePurchaseInstallmentCompetences(purchaseId, items)`
+(dialog `InstallmentScheduleDialog`, 📅 icon per purchase, only `installments > 1` and not
+refunded); the list comes from `getPurchaseInstallmentSchedule`.
+
+- Pure `UPDATE card_installments SET competence` (written as `YYYY-MM-{due_day}`), like
+  "Antecipar"/refund — never a payment, never touches amounts.
+- `items` = every installment, in schedule order (competence, ties by id — the same order every
+  "N/total" label uses). Months must be **non-decreasing** (two in one month is allowed), so the
+  derived numbering never reshuffles.
+- `paid_before_system` installments are locked (their flag is a contiguous prefix from
+  `paid_through_competence`). A refunded purchase can't be edited.
+- UI: "Mover as parcelas seguintes junto" (default on) shifts every later unlocked installment by
+  the same number of months — the common "the bank pushed it a month" case.
+- Regenerating the purchase (see "Editing a purchase" above) discards the manual schedule; the
+  edit form says so.
 
 ## Cards page list filters
 
