@@ -736,3 +736,15 @@ marcador parecido para a parcela da fatura atual. A conta de fatura paga, que vi
 atual (fatura aberta, a mesma do "Antecipar") fica editável, porque é justamente a que o banco
 costuma empurrar; e, coerente com "fatura paga não muda", também não se pode mover parcela PARA
 dentro de uma fatura paga.
+
+
+## 2026-12-13 — "Evolução mensal do cartão": verde só com crédito até aquele mês
+
+Achado testando a vigência: o split pago/falta pagar do gráfico somava **todos** os estornos/créditos
+até o fim da janela de 6 meses, enquanto `getCardSummary` (selo "Paga" / "Em atraso") só conta os
+com `competence` até o mês da fatura. Resultado: um "Lançar crédito" na fatura de março pintava de
+verde novembro–fevereiro, que o resumo mostrava em atraso — e a cor de um mês mudava conforme o mês
+navegado (a janela incluía ou não o crédito). Corrigido usando `computeInvoicePaidAmount` com o
+pool por mês. Estorno integral continua verde (o crédito cai na fatura aberta, a mesma para onde
+as parcelas vão); "Antecipar" continua só aumentando o vermelho. Junto: a lista da fatura em
+`/cards` desempata compras do mesmo dia por descrição e número da parcela (6/8, 7/8, 8/8).

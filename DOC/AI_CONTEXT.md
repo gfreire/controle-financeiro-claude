@@ -530,7 +530,9 @@ things together:
   "Paga" and drops off the dashboard's obligations list.
 - `currentMonthInvoice` stays the **gross** billed value (historical fact — only the "paid"
   part reflects the refund). `getCardMonthlyEvolution` also adds refunds to the green (paid)
-  part of the split.
+  part of the split — each month counts only refunds/credits whose `competence` is that month
+  or earlier (same pool as `currentMonthPaidAmount`, via `computeInvoicePaidAmount`), so a
+  credit on a future invoice never paints earlier months green.
 - `CardSummaryDTO.creditBalance` (>= 0) = `(Σ payments + Σ refunds) − Σ installments
   !paid_before_system`, floored at 0 — the "saldo a favor" when the credit exceeds everything
   billed. Shown in green on `/cards` and `AccountCard`. **Never withdrawable**, never enters

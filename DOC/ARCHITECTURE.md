@@ -644,7 +644,7 @@ markOnboardingCompleted()
 createCardPurchase(data)   -- computes installments from the card's closing_day/due_day.
   -- data.paidThroughCompetence marks the purchase retroactive — every installment with
   -- competence <= it is born paid_before_system = true (contiguous prefix).
-getCardPurchases(cardId) / getCardInstallments(cardId, filters?)
+getCardPurchases(cardId) / getCardInstallments(cardId, filters?)   -- newest purchase first; ties by description, then installment number
 updateCardPurchase(id, input) / deleteCardPurchase(id)
   -- updateCardPurchase = rollback-and-re-register (deletes and regenerates all installments).
   -- delete cascades. updateCardPurchaseAction runs updateCardPurchaseSchema.parse first.
@@ -707,7 +707,8 @@ getCardMonthlyEvolution(cardIds, referenceMonth, categoryIds?) → CardMonthlyEv
   -- 2 months before + referenceMonth + 3 after (6 bars, same window as the dashboard's monthly
   -- chart — shrunk from 13 on 2026-10-04 for mobile readability), card_installments.amount by competence.
   -- total = historical billed total (does NOT exclude paid_before_system). paid/unpaid split
-  -- that total (oldest-first allocation, same as currentMonthPaidAmount) — only != 0 when
+  -- that total (oldest-first allocation via computeInvoicePaidAmount, same pool as
+  -- currentMonthPaidAmount: payments + refunds with competence <= the bar's month) — only != 0 when
   -- categoryIds is NOT passed. byCategory[] breaks the total down per category — used to
   -- stack bars when a category filter is active.
 ```

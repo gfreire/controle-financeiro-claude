@@ -453,7 +453,14 @@ export async function getCardInstallments(cardId: string, filters: { periodStart
   }));
 
   // Compras mais recentes primeiro (data real da compra) — não separa mais à vista de parcelado.
-  rows.sort((a, b) => (a.purchaseDate < b.purchaseDate ? 1 : a.purchaseDate > b.purchaseDate ? -1 : 0));
+  // Ties (same purchase date) by description, then by installment number — so several installments
+  // of one purchase in the same invoice (refund, "Antecipar", "Vigência") list as 6/8, 7/8, 8/8.
+  rows.sort(
+    (a, b) =>
+      (a.purchaseDate < b.purchaseDate ? 1 : a.purchaseDate > b.purchaseDate ? -1 : 0) ||
+      a.description.localeCompare(b.description, "pt-BR") ||
+      a.installmentNumber - b.installmentNumber
+  );
 
   return rows;
 }
@@ -1034,7 +1041,7 @@ export async function getCardMonthlyEvolution(
         .in("credit_card_id", cardIds)
         .lte("competence", periodEnd),
       supabase.from("card_payments").select("amount, credit_card_id").in("credit_card_id", cardIds),
-      supabase.from("card_refunds").select("amount, credit_card_id").in("credit_card_id", cardIds).lte("competence", periodEnd),
+      supabase.from("card_refunds").select("amount, credit_card_id, competence").in("credit_card_id", cardIds).lte("competence", periodEnd),
     ]);
     if (allInstError) throw new Error(allInstError.message);
     if (allPayError) throw new Error(allPayError.message);
@@ -1042,29 +1049,30 @@ export async function getCardMonthlyEvolution(
 
     for (const cardId of cardIds) {
       const cardInst = (allInst ?? []).filter((i) => i.credit_card_id === cardId);
-      // A refund credits the card like a payment (AI_CONTEXT.md "Estorno") — folded into the same
-      // oldest-first pool so an estornado invoice shows as covered (green), not still owed.
-      const totalPayments = sumMoney([
-        ...(allPay ?? []).filter((p) => p.credit_card_id === cardId).map((p) => p.amount),
-        ...(allRefunds ?? []).filter((r) => r.credit_card_id === cardId).map((r) => r.amount),
-      ]);
+      // A refund/credit pays the card like a payment (AI_CONTEXT.md "Estorno"), but only from the
+      // invoice it lands on (`competence`) onward — the same pool getCardSummary uses per month
+      // (computeInvoicePaidAmount). Counting every refund up to the window's end painted months
+      // before a future credit green, and changed with the month being browsed.
+      const cardPayments = sumMoney((allPay ?? []).filter((p) => p.credit_card_id === cardId).map((p) => Number(p.amount)));
+      const cardRefunds = (allRefunds ?? []).filter((r) => r.credit_card_id === cardId);
       for (const month of months) {
         const monthStart = startOfMonth(`${month}-01`);
         const inMonth = cardInst.filter((i) => monthKey(i.competence) === month);
         const totalInMonth = sumMoney(inMonth.map((i) => i.amount));
         if (totalInMonth === 0) continue;
-        const pbsInMonth = sumMoney(inMonth.filter((i) => i.paid_before_system).map((i) => i.amount));
-        const notBeforeThrough = sumMoney(
-          cardInst.filter((i) => !i.paid_before_system && monthKey(i.competence) <= month).map((i) => i.amount)
+        const paidInMonth = Math.min(
+          totalInMonth,
+          computeInvoicePaidAmount({
+            monthInstallments: inMonth,
+            billedNotBeforeSystemBeforeMonth: sumMoney(
+              cardInst.filter((i) => !i.paid_before_system && i.competence < monthStart).map((i) => i.amount)
+            ),
+            creditPoolThroughMonth: addMoney(
+              cardPayments,
+              sumMoney(cardRefunds.filter((r) => monthKey(r.competence) <= month).map((r) => Number(r.amount)))
+            ),
+          })
         );
-        const notBeforeBefore = sumMoney(
-          cardInst.filter((i) => !i.paid_before_system && i.competence < monthStart).map((i) => i.amount)
-        );
-        const paidViaPayments = subtractMoney(
-          Math.min(notBeforeThrough, totalPayments),
-          Math.min(notBeforeBefore, totalPayments)
-        );
-        const paidInMonth = Math.min(totalInMonth, addMoney(pbsInMonth, paidViaPayments));
         paidByMonth.set(month, addMoney(paidByMonth.get(month) ?? 0, paidInMonth));
         unpaidByMonth.set(month, addMoney(unpaidByMonth.get(month) ?? 0, subtractMoney(totalInMonth, paidInMonth)));
       }
