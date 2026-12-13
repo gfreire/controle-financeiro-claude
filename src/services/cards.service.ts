@@ -3,8 +3,9 @@ import { getUser } from "@/lib/auth/getUser";
 import { splitInstallments, sumMoney, subtractMoney, addMoney } from "@/lib/utils/money";
 import { calculateInstallmentCompetences, calculateInstallmentCompetencesFromAnchorMonth } from "@/lib/utils/date";
 import { monthKey, startOfMonth, endOfMonth, todayIso, addMonthsToIsoDate, formatMonthLabel } from "@/lib/utils/date";
+import { computeInvoicePaidAmount, isInvoiceFullyPaid } from "@/lib/utils/invoice";
 import type { CardPurchaseInput, CardPaymentInput, CardCreditInput } from "@/lib/validations/cards";
-import type { CardCreditDTO, CardInstallmentDTO, CardMonthlyEvolutionDTO, CardPurchaseDTO, CardSummaryDTO, PurchaseInstallmentScheduleDTO } from "@/types/dto";
+import type { CardCreditDTO, CardInstallmentDTO, CardMonthlyEvolutionDTO, CardPurchaseDTO, CardSummaryDTO, PurchaseInstallmentScheduleDTO, PurchaseInstallmentScheduleResultDTO } from "@/types/dto";
 
 async function getCardCycle(supabase: Awaited<ReturnType<typeof createClient>>, creditCardId: string) {
   const { data, error } = await supabase.from("credit_cards").select("closing_day, due_day").eq("account_id", creditCardId).single();
@@ -584,12 +585,7 @@ export async function getCardSummary(creditCardId: string, viewedMonth: string, 
   const overdueAmount = Math.max(0, subtractMoney(usedThroughCurrentMonth, todayInvoice));
   const openInvoiceAmount = viewingOpenMonth ? currentMonthInvoice : sumMoney((openInstallmentsResult?.data ?? []).map((i) => i.amount));
 
-  const monthPaidBeforeSystemAmount = sumMoney((viewedInstallments ?? []).filter((i) => i.paid_before_system).map((i) => i.amount));
   const billedNotBeforeSystemBeforeViewedMonth = sumMoney((billedBeforeViewedRows ?? []).map((i) => i.amount));
-  const billedNotBeforeSystemThroughViewedMonth = addMoney(
-    sumMoney((viewedInstallments ?? []).filter((i) => !i.paid_before_system).map((i) => i.amount)),
-    billedNotBeforeSystemBeforeViewedMonth
-  );
   const totalPayments = sumMoney((paymentRows ?? []).map((p) => p.amount));
   // A `card_refunds` credit behaves like a payment for allocation: it pays down the oldest unpaid
   // competence first (AI_CONTEXT.md "Estorno") and any surplus carries forward to later invoices.
@@ -601,11 +597,11 @@ export async function getCardSummary(creditCardId: string, viewedMonth: string, 
   );
   const allRefunds = sumMoney((refundRows ?? []).map((r) => r.amount));
   const creditPoolThroughViewedMonth = addMoney(totalPayments, refundsThroughViewedMonth);
-  const monthPaidViaPayments = subtractMoney(
-    Math.min(billedNotBeforeSystemThroughViewedMonth, creditPoolThroughViewedMonth),
-    Math.min(billedNotBeforeSystemBeforeViewedMonth, creditPoolThroughViewedMonth)
-  );
-  const currentMonthPaidAmount = sumMoney([monthPaidBeforeSystemAmount, monthPaidViaPayments]);
+  const currentMonthPaidAmount = computeInvoicePaidAmount({
+    monthInstallments: viewedInstallments ?? [],
+    billedNotBeforeSystemBeforeMonth: billedNotBeforeSystemBeforeViewedMonth,
+    creditPoolThroughMonth: creditPoolThroughViewedMonth,
+  });
 
   // Surplus credit — payments + refunds beyond everything ever billed (excl. paid_before_system).
   // Shown as "saldo a favor"; consumed automatically by future invoices via the allocation above.
@@ -773,27 +769,84 @@ export async function advancePurchaseInstallments(purchaseId: string, count: num
 }
 
 /**
+ * Every invoice month ("YYYY-MM") of a card that counts as fully paid — the same derivation and the
+ * same "Paga" threshold as `getCardSummary.currentMonthPaidAmount` + `InvoicePaidBadge`
+ * (`computeInvoicePaidAmount`/`isInvoiceFullyPaid`), just evaluated for every month that has
+ * installments instead of only the viewed one.
+ */
+async function getCardPaidInvoiceMonths(supabase: Awaited<ReturnType<typeof createClient>>, creditCardId: string): Promise<Set<string>> {
+  const [{ data: installmentRows, error: installmentsError }, { data: paymentRows, error: paymentsError }, { data: refundRows, error: refundsError }] =
+    await Promise.all([
+      supabase.from("card_installments").select("competence, amount, paid_before_system").eq("credit_card_id", creditCardId),
+      supabase.from("card_payments").select("amount").eq("credit_card_id", creditCardId),
+      supabase.from("card_refunds").select("amount, competence").eq("credit_card_id", creditCardId),
+    ]);
+  if (installmentsError) throw new Error(installmentsError.message);
+  if (paymentsError) throw new Error(paymentsError.message);
+  if (refundsError) throw new Error(refundsError.message);
+
+  const totalPayments = sumMoney((paymentRows ?? []).map((p) => Number(p.amount)));
+  const installments = (installmentRows ?? []).map((i) => ({ month: monthKey(i.competence), amount: Number(i.amount), paid_before_system: i.paid_before_system }));
+  const months = [...new Set(installments.map((i) => i.month))];
+
+  const paid = new Set<string>();
+  for (const month of months) {
+    const monthInstallments = installments.filter((i) => i.month === month);
+    const invoiceAmount = sumMoney(monthInstallments.map((i) => i.amount));
+    const paidAmount = computeInvoicePaidAmount({
+      monthInstallments,
+      billedNotBeforeSystemBeforeMonth: sumMoney(installments.filter((i) => !i.paid_before_system && i.month < month).map((i) => i.amount)),
+      creditPoolThroughMonth: addMoney(
+        totalPayments,
+        sumMoney((refundRows ?? []).filter((r) => monthKey(r.competence) <= month).map((r) => Number(r.amount)))
+      ),
+    });
+    if (isInvoiceFullyPaid(invoiceAmount, paidAmount)) paid.add(month);
+  }
+  return paid;
+}
+
+/**
  * "Vigência das parcelas" — the full installment schedule of one purchase, for the per-installment
  * competence editor. Ordered by competence (ties by id, so a refund/advance that piled several
  * installments into one month still lists in a stable order); `number` is that position, the same
- * derivation every other "parcela N/total" label uses.
+ * derivation every other "parcela N/total" label uses. Also returns the card's open invoice
+ * ("fatura atual", same month "Antecipar parcelas" uses) and its paid invoice months, so the editor
+ * can mark/lock installments of a paid invoice and refuse moving one into it.
  */
-export async function getPurchaseInstallmentSchedule(purchaseId: string): Promise<PurchaseInstallmentScheduleDTO[]> {
+export async function getPurchaseInstallmentSchedule(purchaseId: string): Promise<PurchaseInstallmentScheduleResultDTO> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("card_installments")
-    .select("id, competence, amount, paid_before_system")
-    .eq("purchase_id", purchaseId)
-    .order("competence", { ascending: true })
-    .order("id", { ascending: true });
+  const { data: purchase, error: purchaseError } = await supabase.from("card_purchases").select("credit_card_id").eq("id", purchaseId).single();
+  if (purchaseError) throw new Error(purchaseError.message);
+
+  const [{ data, error }, cycle, paidInvoiceMonths] = await Promise.all([
+    supabase
+      .from("card_installments")
+      .select("id, competence, amount, paid_before_system")
+      .eq("purchase_id", purchaseId)
+      .order("competence", { ascending: true })
+      .order("id", { ascending: true }),
+    getCardCycle(supabase, purchase.credit_card_id),
+    getCardPaidInvoiceMonths(supabase, purchase.credit_card_id),
+  ]);
   if (error) throw new Error(error.message);
-  return (data ?? []).map((row, index) => ({
-    id: row.id,
-    number: index + 1,
-    amount: Number(row.amount),
-    competenceMonth: monthKey(row.competence),
-    paidBeforeSystem: row.paid_before_system,
-  }));
+
+  const installments: PurchaseInstallmentScheduleDTO[] = (data ?? []).map((row, index) => {
+    const competenceMonth = monthKey(row.competence);
+    return {
+      id: row.id,
+      number: index + 1,
+      amount: Number(row.amount),
+      competenceMonth,
+      paidBeforeSystem: row.paid_before_system,
+      invoicePaid: paidInvoiceMonths.has(competenceMonth),
+    };
+  });
+  return {
+    installments,
+    openInvoiceMonth: monthKey(calculateInstallmentCompetences(todayIso(), cycle.closing_day, cycle.due_day, 1)[0]),
+    paidInvoiceMonths: [...paidInvoiceMonths].sort(),
+  };
 }
 
 /**
@@ -809,6 +862,8 @@ export async function getPurchaseInstallmentSchedule(purchaseId: string): Promis
  *    do it), so the derived "N/total" numbering never reshuffles;
  *  - a `paid_before_system` installment can't move (its flag comes from `paid_through_competence`
  *    as a contiguous prefix — moving it would break that invariant);
+ *  - a paid invoice is never changed: an installment in a paid invoice can't move out of it, and no
+ *    installment can move into one (`getCardPaidInvoiceMonths`, same "Paga" rule as /cards);
  *  - a refunded purchase can't be edited (the refund already settled its schedule).
  */
 export async function updatePurchaseInstallmentCompetences(
@@ -823,7 +878,8 @@ export async function updatePurchaseInstallmentCompetences(
   const { data: refund } = await supabase.from("card_refunds").select("id").eq("card_purchase_id", purchaseId).maybeSingle();
   if (refund) throw new Error("Compra estornada — a vigência das parcelas não pode mais ser alterada.");
 
-  const current = await getPurchaseInstallmentSchedule(purchaseId);
+  const { installments: current, paidInvoiceMonths } = await getPurchaseInstallmentSchedule(purchaseId);
+  const paidMonths = new Set(paidInvoiceMonths);
   if (items.length !== current.length || items.some((item, index) => item.id !== current[index].id)) {
     throw new Error("A lista de parcelas mudou — feche e abra de novo.");
   }
@@ -835,6 +891,12 @@ export async function updatePurchaseInstallmentCompetences(
   current.forEach((installment, index) => {
     if (installment.paidBeforeSystem && items[index].competenceMonth !== installment.competenceMonth) {
       throw new Error(`A parcela ${installment.number} foi paga antes do sistema e não pode mudar de fatura.`);
+    }
+    if (installment.invoicePaid && items[index].competenceMonth !== installment.competenceMonth) {
+      throw new Error(`A parcela ${installment.number} está numa fatura já paga e não pode mudar de fatura.`);
+    }
+    if (items[index].competenceMonth !== installment.competenceMonth && paidMonths.has(items[index].competenceMonth)) {
+      throw new Error(`A fatura de ${formatMonthLabel(items[index].competenceMonth)} já está paga — a parcela ${installment.number} não pode entrar nela.`);
     }
   });
 

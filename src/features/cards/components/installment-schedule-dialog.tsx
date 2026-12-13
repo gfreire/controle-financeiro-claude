@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input, FieldError } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
+import { PaidInvoiceMark } from "@/components/ui/invoice-paid-badge";
 import { getPurchaseInstallmentScheduleAction, updatePurchaseInstallmentCompetencesAction } from "../actions";
 import { formatCurrency } from "@/lib/utils/currency";
-import { addMonthsToIsoDate, monthsBetween } from "@/lib/utils/date";
-import { CalendarRange } from "lucide-react";
+import { addMonthsToIsoDate, formatMonthLabel, monthsBetween } from "@/lib/utils/date";
+import { CalendarRange, Clock } from "lucide-react";
 import type { CardPurchaseDTO, PurchaseInstallmentScheduleDTO } from "@/types/dto";
 
 function shiftMonth(month: string, delta: number): string {
@@ -23,7 +24,16 @@ function shiftMonth(month: string, delta: number): string {
  * pushed a month, never billing two installments of the same purchase in one invoice). Only moves
  * competence; never creates a payment. "Mover as seguintes junto" (default on) shifts every later
  * installment by the same number of months — the common case.
+ *
+ * Markers per row: "paga antes do sistema" and "Paga" (its invoice is fully paid, same green mark
+ * as /cards) are locked and never shifted; "fatura atual" (the open invoice, follows the month
+ * picked) stays editable. No installment may move into a paid invoice.
  */
+/** Paid before the system, or in an invoice that's already fully paid — never moves. */
+function isLocked(installment: PurchaseInstallmentScheduleDTO | undefined): boolean {
+  return !!installment && (installment.paidBeforeSystem || installment.invoicePaid);
+}
+
 export function InstallmentScheduleDialog({ purchase }: { purchase: CardPurchaseDTO }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -32,6 +42,8 @@ export function InstallmentScheduleDialog({ purchase }: { purchase: CardPurchase
   const [error, setError] = useState<string | null>(null);
   const [original, setOriginal] = useState<PurchaseInstallmentScheduleDTO[]>([]);
   const [months, setMonths] = useState<string[]>([]);
+  const [openInvoiceMonth, setOpenInvoiceMonth] = useState<string | null>(null);
+  const [paidInvoiceMonths, setPaidInvoiceMonths] = useState<Set<string>>(new Set());
   const [shiftFollowing, setShiftFollowing] = useState(true);
 
   async function handleOpenChange(next: boolean) {
@@ -41,8 +53,10 @@ export function InstallmentScheduleDialog({ purchase }: { purchase: CardPurchase
     setLoading(true);
     try {
       const schedule = await getPurchaseInstallmentScheduleAction(purchase.id);
-      setOriginal(schedule);
-      setMonths(schedule.map((s) => s.competenceMonth));
+      setOriginal(schedule.installments);
+      setMonths(schedule.installments.map((s) => s.competenceMonth));
+      setOpenInvoiceMonth(schedule.openInvoiceMonth);
+      setPaidInvoiceMonths(new Set(schedule.paidInvoiceMonths));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao carregar parcelas");
     } finally {
@@ -56,19 +70,23 @@ export function InstallmentScheduleDialog({ purchase }: { purchase: CardPurchase
       const delta = monthsBetween(prev[index], value);
       return prev.map((m, j) => {
         if (j === index) return value;
-        if (shiftFollowing && j > index && !original[j]?.paidBeforeSystem) return shiftMonth(m, delta);
+        if (shiftFollowing && j > index && !isLocked(original[j])) return shiftMonth(m, delta);
         return m;
       });
     });
   }
 
   const orderError = months.findIndex((m, i) => i > 0 && m < months[i - 1]);
+  const intoPaidIndex = months.findIndex((m, i) => m !== original[i]?.competenceMonth && paidInvoiceMonths.has(m));
+  const intoPaidError =
+    intoPaidIndex >= 0 ? `A fatura de ${formatMonthLabel(months[intoPaidIndex])} já está paga — a parcela ${intoPaidIndex + 1} não pode entrar nela.` : null;
+  const orderMessage = orderError > 0 ? `A parcela ${orderError + 1} não pode faturar antes da parcela ${orderError}.` : null;
   const changed = months.some((m, i) => m !== original[i]?.competenceMonth);
 
   function handleSave() {
     setError(null);
-    if (orderError > 0) {
-      setError(`A parcela ${orderError + 1} não pode faturar antes da parcela ${orderError}.`);
+    if (orderMessage || intoPaidError) {
+      setError(orderMessage ?? intoPaidError);
       return;
     }
     startTransition(async () => {
@@ -110,12 +128,19 @@ export function InstallmentScheduleDialog({ purchase }: { purchase: CardPurchase
             {original.map((s, i) => {
               const sameAsPrevious = i > 0 && months[i] === months[i - 1];
               const isChanged = months[i] !== s.competenceMonth;
+              const isOpenInvoice = months[i] === openInvoiceMonth;
               return (
                 <div key={s.id} className="flex items-center gap-3 px-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                       Parcela {s.number}/{original.length}
-                      {s.paidBeforeSystem && <Badge variant="accent" className="ml-2">paga antes do sistema</Badge>}
+                      {s.paidBeforeSystem && <Badge variant="accent">paga antes do sistema</Badge>}
+                      {!s.paidBeforeSystem && s.invoicePaid && <PaidInvoiceMark />}
+                      {isOpenInvoice && (
+                        <Badge variant="warning">
+                          <Clock className="size-3" strokeWidth={2} /> Fatura atual
+                        </Badge>
+                      )}
                     </p>
                     <p className="text-xs tabular-nums opacity-60">
                       {formatCurrency(s.amount)}
@@ -127,8 +152,8 @@ export function InstallmentScheduleDialog({ purchase }: { purchase: CardPurchase
                     type="month"
                     className={isChanged ? "w-40 border-accent" : "w-40"}
                     value={months[i] ?? ""}
-                    disabled={s.paidBeforeSystem || pending}
-                    aria-invalid={orderError === i}
+                    disabled={isLocked(s) || pending}
+                    aria-invalid={orderError === i || intoPaidIndex === i}
                     onChange={(e) => handleMonthChange(i, e.target.value)}
                   />
                 </div>
@@ -137,10 +162,10 @@ export function InstallmentScheduleDialog({ purchase }: { purchase: CardPurchase
           </div>
         )}
 
-        <FieldError>{error ?? (orderError > 0 ? `A parcela ${orderError + 1} não pode faturar antes da parcela ${orderError}.` : null)}</FieldError>
+        <FieldError>{error ?? orderMessage ?? intoPaidError}</FieldError>
         <DialogActions>
           <DialogClose asChild><Button variant="secondary" size="sm">Cancelar</Button></DialogClose>
-          <Button size="sm" disabled={pending || loading || !changed || orderError > 0} onClick={handleSave}>
+          <Button size="sm" disabled={pending || loading || !changed || !!orderMessage || !!intoPaidError} onClick={handleSave}>
             {pending ? "Salvando..." : "Salvar"}
           </Button>
         </DialogActions>

@@ -310,6 +310,14 @@ export type PurchaseInstallmentScheduleDTO = {
   amount: number;
   competenceMonth: string; // "YYYY-MM"
   paidBeforeSystem: boolean; // locked in the editor
+  invoicePaid: boolean; // its invoice (competence month) is fully paid — "Paga" badge, locked in the editor
+};
+
+/** getPurchaseInstallmentSchedule result — the schedule plus what the editor needs to mark rows. */
+export type PurchaseInstallmentScheduleResultDTO = {
+  installments: PurchaseInstallmentScheduleDTO[];
+  openInvoiceMonth: string; // "YYYY-MM" — "fatura atual", the invoice a purchase made today lands in
+  paidInvoiceMonths: string[]; // "YYYY-MM" of every fully paid invoice of the card — no installment may move into one
 };
 
 export type BudgetDTO = {

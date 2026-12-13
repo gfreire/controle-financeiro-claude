@@ -431,7 +431,8 @@ src
 
 `src/lib/utils` is pure and framework-agnostic — no DB, no UI, deterministic, reusable
 server+client. Money: `numeric(14,2)`, all arithmetic through `src/lib/utils/money.ts`,
-installment rounding remainder → first installment. Validation cross-field rules (e.g. "income
+installment rounding remainder → first installment. Card invoice paid status:
+`src/lib/utils/invoice.ts` (`computeInvoicePaidAmount`, `isInvoiceFullyPaid`). Validation cross-field rules (e.g. "income
 category has no subcategory") live in `src/lib/validations` (Zod).
 
 ---
@@ -692,11 +693,14 @@ advancePurchaseInstallments(purchaseId, count)
   -- "Antecipar parcelas". The `count` nearest not-yet-billed installments → the open-invoice
   -- competence; the rest renumbered contiguously right after, shortening the plan by `count`
   -- months. NEVER creates a payment/transaction — pure UPDATE card_installments.competence.
-getPurchaseInstallmentSchedule(purchaseId) → PurchaseInstallmentScheduleDTO[]
-  -- every installment of the purchase ordered by competence, ties by id; number = position.
+getPurchaseInstallmentSchedule(purchaseId) → PurchaseInstallmentScheduleResultDTO
+  -- every installment of the purchase ordered by competence, ties by id; number = position;
+  -- + the card's open invoice month and its fully paid invoice months (getCardPaidInvoiceMonths,
+  -- same computeInvoicePaidAmount/isInvoiceFullyPaid as getCardSummary's "Paga").
 updatePurchaseInstallmentCompetences(purchaseId, items: { id, competenceMonth }[])
   -- "Vigência das parcelas". items = the full schedule in order; months non-decreasing;
-  -- paid_before_system locked; refunded purchase rejected. Pure UPDATE competence, no payment.
+  -- paid_before_system and paid-invoice installments locked; nothing may move into a paid
+  -- invoice; refunded purchase rejected. Pure UPDATE competence, no payment.
   -- updateCardPurchase only regenerates when a schedule-shaping value actually changed, so a
   -- description/category edit keeps a manual schedule.
 getCardMonthlyEvolution(cardIds, referenceMonth, categoryIds?) → CardMonthlyEvolutionDTO[]
@@ -1065,6 +1069,12 @@ type PurchaseInstallmentScheduleDTO = {   // "Vigência das parcelas" editor row
   id: string; number: number; amount: number
   competenceMonth: string     // "YYYY-MM"
   paidBeforeSystem: boolean   // locked in the editor
+  invoicePaid: boolean        // its invoice is fully paid — "Paga" mark, locked in the editor
+}
+type PurchaseInstallmentScheduleResultDTO = {
+  installments: PurchaseInstallmentScheduleDTO[]
+  openInvoiceMonth: string    // "YYYY-MM" — "Fatura atual" marker
+  paidInvoiceMonths: string[] // "YYYY-MM" — no installment may move into one
 }
 type CardSummaryDTO = {
   accountId: string; creditLimit: number | null

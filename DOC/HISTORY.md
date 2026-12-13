@@ -724,3 +724,15 @@ agora compara com o que está gravado e só regenera se algo que molda o cronogr
 Testado no browser (conta de teste): ajuste da parcela 2 com cascata; edição só de descrição
 preservando o ajuste; "Antecipar parcelas" sobre o cronograma ajustado (contíguo, correto);
 validação de ordem; estorno (todas pra fatura aberta, botão de vigência some).
+
+
+## 2026-12-13 — Marcadores na "Vigência das parcelas" (sem migration)
+
+Pedido do usuário: além de "paga antes do sistema", a tela deve mostrar o "Paga" verde que já
+existe para fatura paga, e travar essas parcelas ("fatura já paga não deveria ser alterada"), e um
+marcador parecido para a parcela da fatura atual. A conta de fatura paga, que vivia inline em
+`getCardSummary`, foi extraída para `src/lib/utils/invoice.ts` e passou a ser avaliada por mês
+(`getCardPaidInvoiceMonths`), para a tela e o badge nunca divergirem. Decisões: a parcela da fatura
+atual (fatura aberta, a mesma do "Antecipar") fica editável, porque é justamente a que o banco
+costuma empurrar; e, coerente com "fatura paga não muda", também não se pode mover parcela PARA
+dentro de uma fatura paga.

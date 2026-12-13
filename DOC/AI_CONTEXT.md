@@ -237,7 +237,9 @@ correctly.
 
 `src/components/ui/invoice-paid-badge.tsx` (shared by `/cards` and `AccountCard`): nothing
 when `currentMonthPaidAmount === 0`; green "Paga" when `>= currentMonthInvoice`; yellow
-"`{pago}` pago · faltam `{resto}`" when partial.
+"`{pago}` pago · faltam `{resto}`" when partial. The math and the "Paga" threshold live in
+`src/lib/utils/invoice.ts` (`computeInvoicePaidAmount`, `isInvoiceFullyPaid`), shared with
+"Vigência das parcelas" so a paid invoice is the same thing everywhere.
 
 ## Fatura aberta vs. fatura do mês visualizado
 
@@ -299,8 +301,16 @@ refunded); the list comes from `getPurchaseInstallmentSchedule`.
   derived numbering never reshuffles.
 - `paid_before_system` installments are locked (their flag is a contiguous prefix from
   `paid_through_competence`). A refunded purchase can't be edited.
+- **A paid invoice is never changed** (user's rule, 2026-12-13): an installment whose invoice is
+  fully paid (same "Paga" rule as /cards, evaluated per month by `getCardPaidInvoiceMonths`) shows
+  the green "Paga" mark and is locked; no installment may move INTO a paid invoice either. Both
+  checked in the UI and again in `updatePurchaseInstallmentCompetences`.
+- "Fatura atual" (yellow, clock icon) marks the installment(s) in the open invoice — the same
+  month "Antecipar parcelas" targets — and follows the month picked. It stays **editable**: fixing
+  the installment the bank pushed out of the current invoice is the reason the editor exists.
 - UI: "Mover as parcelas seguintes junto" (default on) shifts every later unlocked installment by
-  the same number of months — the common "the bank pushed it a month" case.
+  the same number of months — the common "the bank pushed it a month" case. Locked rows (before
+  the system or paid invoice) are never shifted.
 - Regenerating the purchase (see "Editing a purchase" above) discards the manual schedule; the
   edit form says so.
 
