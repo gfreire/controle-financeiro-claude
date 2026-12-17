@@ -295,6 +295,8 @@ CREATE TABLE public.reports (
     CHECK (period_preset IN ('month', 'lastMonth', 'last3', 'last6', 'last12', 'year', 'lastYear', 'all', 'custom')),
   period_start date,
   period_end date,
+  period_start_today boolean NOT NULL DEFAULT false, -- ponta "hoje" do custom (0044); a data fica NULL
+  period_end_today boolean NOT NULL DEFAULT false,
   card_basis text NOT NULL DEFAULT 'competence' CHECK (card_basis IN ('competence', 'purchase')),
   include_projections boolean NOT NULL DEFAULT true,
   category_ids uuid[] NOT NULL DEFAULT '{}',
@@ -306,7 +308,11 @@ CREATE TABLE public.reports (
   CONSTRAINT reports_pkey PRIMARY KEY (id),
   CONSTRAINT reports_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id),
   CONSTRAINT reports_custom_period CHECK (
-    period_preset <> 'custom' OR (period_start IS NOT NULL AND period_end IS NOT NULL AND period_end >= period_start)
+    period_preset <> 'custom' OR (
+      (period_start IS NOT NULL) <> period_start_today
+      AND (period_end IS NOT NULL) <> period_end_today
+      AND (period_start IS NULL OR period_end IS NULL OR period_end >= period_start)
+    )
   )
 );
 CREATE INDEX reports_user_id_idx ON public.reports (user_id);

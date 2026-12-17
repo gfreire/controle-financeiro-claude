@@ -245,6 +245,7 @@ Applied in order; each additive (a new file corrects an old one, never a rewrite
 | 0041 | `card_refund_competence` | `card_refunds.competence` (`NOT NULL`, 1st of month, backfilled = invoice open at `refund_date`) — the user-editable invoice a credit lands on; replaces `refund_date` in every card figure and the dashboard income month |
 | 0042 | `reports` | `reports` (saved report filters: `period_preset`/`period_start`/`period_end`, `card_basis`, `include_projections`, `category_ids`/`subcategory_ids`/`account_ids` `uuid[]` without FK, `description_search`); RLS `auth.uid() = user_id`; reloads the schema cache |
 | 0043 | `fixed_expense_exemption` | `transactions.is_exempt` + `CHECK (amount > 0 OR (is_exempt AND amount = 0))` + `CHECK (NOT is_exempt OR (type = 'EXPENSE' AND amount = 0))` — "Isento este mês" numa despesa programada; reloads the schema cache |
+| 0044 | `report_dynamic_today` | `reports.period_start_today`/`period_end_today` — each end of a custom period is a fixed date XOR "hoje" (`reports_custom_period` CHECK rewritten); reloads the schema cache |
 
 ---
 
@@ -869,7 +870,7 @@ cancelReceipt(recurringIncomeId, month)   -- deletes the linked INCOME transacti
 getReports() → ReportDTO[] / getReport(id) → ReportDTO | null
 createReport(input) → id / updateReport(id, input) / deleteReport(id)   -- hard delete
 resolveReportPeriod(report) → { periodStart, periodEnd }
-  -- relative presets re-resolved on every open (resolvePeriodPreset); "all" = earliest → latest
+  -- relative presets and a custom period's "hoje" ends re-resolved on every open; "all" = earliest → latest
   -- of transactions.date / card_purchases.purchase_date / card_installments.competence /
   -- card_refunds.competence, extended to at least the end of today's month and the last
   -- competence of every open INSTALLMENT_PLAN (getDebts).
@@ -1139,7 +1140,8 @@ type BudgetMonthWindowDTO = {
 type ReportPeriodPreset = "month" | "lastMonth" | "last3" | "last6" | "last12" | "year" | "lastYear" | "all" | "custom"
 type ReportDTO = {
   id: string; name: string; periodPreset: ReportPeriodPreset
-  periodStart?: string; periodEnd?: string      // "YYYY-MM-DD", only for "custom"
+  periodStart?: string; periodEnd?: string      // "YYYY-MM-DD", only for a fixed end of "custom"
+  periodStartToday: boolean; periodEndToday: boolean   // that end of "custom" is "hoje" (0044)
   cardBasis: "competence" | "purchase"; includeProjections: boolean
   categoryIds: string[]; subcategoryIds: string[]; accountIds: string[]   // [] = no restriction
   descriptionSearch?: string

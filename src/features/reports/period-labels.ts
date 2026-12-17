@@ -15,10 +15,15 @@ export const PERIOD_LABELS: Record<ReportPeriodPreset, string> = {
 
 export const PERIOD_OPTIONS = Object.entries(PERIOD_LABELS) as [ReportPeriodPreset, string][];
 
-/** "Este ano" / "10/01/2026 – 20/01/2026" — the period as the user picked it. */
-export function describeReportPeriod(report: Pick<ReportDTO, "periodPreset" | "periodStart" | "periodEnd">): string {
-  if (report.periodPreset === "custom" && report.periodStart && report.periodEnd) {
-    return `${formatDate(report.periodStart)} – ${formatDate(report.periodEnd)}`;
+/** "Este ano" / "10/01/2026 – 20/01/2026" / "10/01/2026 – hoje" — the period as the user picked it. */
+export function describeReportPeriod(
+  report: Pick<ReportDTO, "periodPreset" | "periodStart" | "periodEnd" | "periodStartToday" | "periodEndToday">
+): string {
+  if (report.periodPreset === "custom") {
+    if (report.periodStartToday && report.periodEndToday) return "Hoje";
+    const start = report.periodStartToday ? "Hoje" : report.periodStart && formatDate(report.periodStart);
+    const end = report.periodEndToday ? "hoje" : report.periodEnd && formatDate(report.periodEnd);
+    if (start && end) return `${start} – ${end}`;
   }
   return PERIOD_LABELS[report.periodPreset];
 }

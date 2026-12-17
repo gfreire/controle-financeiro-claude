@@ -30,6 +30,8 @@ function toDTO(row: ReportRow): ReportDTO {
     periodPreset: row.period_preset as ReportPeriodPreset,
     periodStart: row.period_start ?? undefined,
     periodEnd: row.period_end ?? undefined,
+    periodStartToday: row.period_start_today,
+    periodEndToday: row.period_end_today,
     cardBasis: row.card_basis,
     includeProjections: row.include_projections,
     categoryIds: row.category_ids ?? [],
@@ -44,8 +46,10 @@ function toRow(input: ReportInput) {
   return {
     name: input.name,
     period_preset: input.periodPreset,
-    period_start: custom ? input.periodStart : null,
-    period_end: custom ? input.periodEnd : null,
+    period_start: custom && !input.periodStartToday ? input.periodStart : null,
+    period_end: custom && !input.periodEndToday ? input.periodEnd : null,
+    period_start_today: custom && input.periodStartToday,
+    period_end_today: custom && input.periodEndToday,
     card_basis: input.cardBasis,
     include_projections: input.includeProjections,
     category_ids: input.categoryIds,
@@ -151,10 +155,22 @@ function installmentPlanLastMonth(debt: DebtDTO): string {
   return addMonthsToIsoDate(nextOpen, remaining - 1);
 }
 
-/** The concrete dates a report covers today — relative presets are re-resolved on every open. */
-export async function resolveReportPeriod(report: Pick<ReportDTO, "periodPreset" | "periodStart" | "periodEnd">) {
-  if (report.periodPreset === "custom" && report.periodStart && report.periodEnd) {
-    return { periodStart: report.periodStart, periodEnd: report.periodEnd };
+/**
+ * The concrete dates a report covers today — relative presets and a custom period's "hoje" ends
+ * are re-resolved on every open. A moving "hoje" can cross the fixed end as time passes (hoje →
+ * 31/12 opened in January); the period then collapses onto the fixed date instead of inverting.
+ */
+export async function resolveReportPeriod(
+  report: Pick<ReportDTO, "periodPreset" | "periodStart" | "periodEnd" | "periodStartToday" | "periodEndToday">
+) {
+  if (report.periodPreset === "custom") {
+    const start = report.periodStartToday ? todayIso() : report.periodStart;
+    const end = report.periodEndToday ? todayIso() : report.periodEnd;
+    if (start && end) {
+      if (start <= end) return { periodStart: start, periodEnd: end };
+      const fixed = report.periodStartToday ? end : start;
+      return { periodStart: fixed, periodEnd: fixed };
+    }
   }
   if (report.periodPreset === "all") return getAllTimeBounds();
   return resolvePeriodPreset(report.periodPreset);

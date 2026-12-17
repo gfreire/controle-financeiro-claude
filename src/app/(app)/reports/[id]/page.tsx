@@ -94,7 +94,7 @@ export default async function ReportPage({
           </div>
           <p className="text-sm text-text/70">
             {describeReportPeriod(report)}
-            {report.periodPreset !== "custom" && ` · ${formatDate(period.periodStart)} – ${formatDate(period.periodEnd)}`}
+            {(report.periodPreset !== "custom" || report.periodStartToday || report.periodEndToday) && ` · ${formatDate(period.periodStart)} – ${formatDate(period.periodEnd)}`}
           </p>
           <div className="flex flex-wrap gap-1">
             {chips.length === 0 && <Badge>Todas as categorias e contas</Badge>}

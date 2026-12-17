@@ -1366,7 +1366,10 @@ to the reservoirs feature (`/reservoirs`). All internal identifiers stay `recurr
   `all` (earliest analytic row → the latest of: last transaction / purchase / installment /
   card credit, the end of the current month, and the last competence of every open
   `INSTALLMENT_PLAN` — so a parcelled debt's remaining installments are inside the period),
-  `custom` (two dates).
+  `custom` (each end is either a fixed date or **"Sempre hoje"** — `period_start_today`/
+  `period_end_today`, migration `0044`, date column `NULL` — e.g. "01/03/2026 → hoje"). Saving
+  requires end >= start as of today; if a moving "hoje" later crosses the fixed end, the period
+  collapses onto the fixed date (never inverts).
   **Relative presets are re-resolved on every open** — "últimos 3 meses" keeps meaning that.
 - **Card basis — the user's call per report** (`card_basis`): `competence` (default; each
   installment in its invoice month — "o impacto mês a mês", same as the dashboard) or

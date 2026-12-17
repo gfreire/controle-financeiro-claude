@@ -6,9 +6,11 @@ import { Dialog, DialogContent, DialogTitle, DialogActions, DialogTrigger, Dialo
 import { Button } from "@/components/ui/button";
 import { Field, Label, Input, FieldError } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { CategoryCheckboxFilter } from "@/components/ui/category-checkbox-filter";
 import { cn } from "@/lib/utils/cn";
+import { todayIso } from "@/lib/utils/date";
 import { Plus, SlidersHorizontal } from "lucide-react";
 import { reportSchema } from "@/lib/validations/reports";
 import { createReportAction, updateReportAction } from "../actions";
@@ -26,6 +28,8 @@ type FormState = {
   periodPreset: ReportPeriodPreset;
   periodStart: string;
   periodEnd: string;
+  periodStartToday: boolean;
+  periodEndToday: boolean;
   cardBasis: ReportDTO["cardBasis"];
   includeProjections: boolean;
   categoryIds: string[];
@@ -40,6 +44,8 @@ function initialState(report?: ReportDTO): FormState {
     periodPreset: report?.periodPreset ?? "month",
     periodStart: report?.periodStart ?? "",
     periodEnd: report?.periodEnd ?? "",
+    periodStartToday: report?.periodStartToday ?? false,
+    periodEndToday: report?.periodEndToday ?? false,
     cardBasis: report?.cardBasis ?? "competence",
     includeProjections: report?.includeProjections ?? true,
     categoryIds: report?.categoryIds ?? [],
@@ -60,6 +66,41 @@ function setGroupIds(list: string[], ids: string[], checked: boolean): string[] 
     else next.delete(id);
   }
   return [...next];
+}
+
+/** One end of a custom period: a fixed date, or "hoje" (re-resolved every time the report opens). */
+function PeriodEndField({
+  label,
+  value,
+  min,
+  isToday,
+  onValueChange,
+  onTodayChange,
+}: {
+  label: string;
+  value: string;
+  min?: string;
+  isToday: boolean;
+  onValueChange: (value: string) => void;
+  onTodayChange: (isToday: boolean) => void;
+}) {
+  return (
+    <Field>
+      <Label>{label}</Label>
+      <Input
+        type="date"
+        aria-label={label}
+        value={isToday ? todayIso() : value}
+        min={isToday ? undefined : min}
+        disabled={isToday}
+        onChange={(e) => onValueChange(e.target.value)}
+      />
+      <label className="flex cursor-pointer items-center gap-2 text-sm">
+        <Checkbox checked={isToday} onCheckedChange={(v) => onTodayChange(v === true)} />
+        Sempre hoje
+      </label>
+    </Field>
+  );
 }
 
 /** Create / edit a saved report — every filter the dashboard has, plus period, description and card basis. */
@@ -124,8 +165,10 @@ export function ReportFormDialog({
     const parsed = reportSchema.safeParse({
       name: form.name,
       periodPreset: form.periodPreset,
-      periodStart: form.periodPreset === "custom" ? form.periodStart || null : null,
-      periodEnd: form.periodPreset === "custom" ? form.periodEnd || null : null,
+      periodStart: form.periodPreset === "custom" && !form.periodStartToday ? form.periodStart || null : null,
+      periodEnd: form.periodPreset === "custom" && !form.periodEndToday ? form.periodEnd || null : null,
+      periodStartToday: form.periodPreset === "custom" && form.periodStartToday,
+      periodEndToday: form.periodPreset === "custom" && form.periodEndToday,
       cardBasis: form.cardBasis,
       includeProjections: form.includeProjections,
       categoryIds: selectedCategoryIds,
@@ -187,15 +230,27 @@ export function ReportFormDialog({
           </Select>
         </Field>
         {form.periodPreset === "custom" && (
-          <div className="grid grid-cols-2 gap-2">
-            <Field>
-              <Label>De</Label>
-              <Input type="date" value={form.periodStart} onChange={(e) => update("periodStart", e.target.value)} />
-            </Field>
-            <Field>
-              <Label>Até</Label>
-              <Input type="date" value={form.periodEnd} min={form.periodStart || undefined} onChange={(e) => update("periodEnd", e.target.value)} />
-            </Field>
+          <div className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-2 gap-2">
+              <PeriodEndField
+                label="De"
+                value={form.periodStart}
+                isToday={form.periodStartToday}
+                onValueChange={(v) => update("periodStart", v)}
+                onTodayChange={(v) => update("periodStartToday", v)}
+              />
+              <PeriodEndField
+                label="Até"
+                value={form.periodEnd}
+                min={form.periodStartToday ? todayIso() : form.periodStart || undefined}
+                isToday={form.periodEndToday}
+                onValueChange={(v) => update("periodEnd", v)}
+                onTodayChange={(v) => update("periodEndToday", v)}
+              />
+            </div>
+            {(form.periodStartToday || form.periodEndToday) && (
+              <p className="text-xs opacity-60">“Sempre hoje” acompanha o dia em que você abrir o relatório.</p>
+            )}
           </div>
         )}
 

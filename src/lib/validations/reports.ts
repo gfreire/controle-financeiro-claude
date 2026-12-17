@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { todayIso } from "@/lib/utils/date";
 
 export const REPORT_PERIOD_PRESETS = [
   "month",
@@ -21,6 +22,8 @@ export const reportSchema = z
     periodPreset: z.enum(REPORT_PERIOD_PRESETS),
     periodStart: isoDate.optional().nullable(),
     periodEnd: isoDate.optional().nullable(),
+    periodStartToday: z.boolean(),
+    periodEndToday: z.boolean(),
     cardBasis: z.enum(["competence", "purchase"]),
     includeProjections: z.boolean(),
     categoryIds: z.array(z.string().uuid()),
@@ -30,9 +33,11 @@ export const reportSchema = z
   })
   .superRefine((data, ctx) => {
     if (data.periodPreset !== "custom") return;
-    if (!data.periodStart) ctx.addIssue({ code: "custom", path: ["periodStart"], message: "Informe a data inicial" });
-    if (!data.periodEnd) ctx.addIssue({ code: "custom", path: ["periodEnd"], message: "Informe a data final" });
-    if (data.periodStart && data.periodEnd && data.periodEnd < data.periodStart) {
+    const start = data.periodStartToday ? todayIso() : data.periodStart;
+    const end = data.periodEndToday ? todayIso() : data.periodEnd;
+    if (!start) ctx.addIssue({ code: "custom", path: ["periodStart"], message: "Informe a data inicial" });
+    if (!end) ctx.addIssue({ code: "custom", path: ["periodEnd"], message: "Informe a data final" });
+    if (start && end && end < start) {
       ctx.addIssue({ code: "custom", path: ["periodEnd"], message: "A data final não pode ser antes da inicial" });
     }
   });

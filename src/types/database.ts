@@ -284,6 +284,9 @@ export interface ReportRow {
   period_preset: string;
   period_start: string | null;
   period_end: string | null;
+  /** Migration 0044 — that end of a custom period is "hoje" (its date column is null). */
+  period_start_today: boolean;
+  period_end_today: boolean;
   card_basis: "competence" | "purchase";
   include_projections: boolean;
   category_ids: string[];

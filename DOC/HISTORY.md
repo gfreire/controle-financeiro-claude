@@ -748,3 +748,9 @@ navegado (a janela incluía ou não o crédito). Corrigido usando `computeInvoic
 pool por mês. Estorno integral continua verde (o crédito cai na fatura aberta, a mesma para onde
 as parcelas vão); "Antecipar" continua só aumentando o vermelho. Junto: a lista da fatura em
 `/cards` desempata compras do mesmo dia por descrição e número da parcela (6/8, 7/8, 8/8).
+
+## 2026-12-17 — "Sempre hoje" no período personalizado dos relatórios (migration 0044)
+
+Pedido do usuário: poder usar a data de hoje no início e/ou no fim do período personalizado, pra o
+relatório ficar dinâmico. Gravado como flag por ponta (não como a data do dia em que salvou, que
+congelaria o período) e resolvido a cada abertura em `resolveReportPeriod`.

@@ -484,8 +484,10 @@ export type ReportDTO = {
   id: string;
   name: string;
   periodPreset: ReportPeriodPreset;
-  periodStart?: string;          // "YYYY-MM-DD", only for "custom"
-  periodEnd?: string;            // "YYYY-MM-DD", only for "custom"
+  periodStart?: string;          // "YYYY-MM-DD", only for "custom" with a fixed start
+  periodEnd?: string;            // "YYYY-MM-DD", only for "custom" with a fixed end
+  periodStartToday: boolean;     // "custom" starting "hoje" — re-resolved on every open (0044)
+  periodEndToday: boolean;       // "custom" ending "hoje" — re-resolved on every open (0044)
   cardBasis: "competence" | "purchase";
   includeProjections: boolean;
   categoryIds: string[];
