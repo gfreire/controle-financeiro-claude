@@ -194,6 +194,9 @@ the dated reasoning is in `DOC/HISTORY.md`. Current state:
   migration could drop it.
 - **`percentage` range disagreement** — zod allows `0`, the DB `CHECK` requires `> 0`.
   Submitting exactly `0` fails with a raw Postgres error. Probably align zod to `> 0`.
+- **Mobile audit (2026-12-20)** — 12 bugs, 22 usability issues and 14 feature ideas from a full
+  phone-viewport test, each with file:line and a suggested fix: `DOC/AUDITORIA_MOBILE_2026-12.md`
+  (not auto-loaded; mark items ✅ there as they get fixed).
 
 ## Migrations changelog (`supabase/migrations/`)
 
