@@ -412,7 +412,12 @@ just confirm the wallet's real balance) → **categories** (`/onboarding` — on
 `QUICK_START_CATEGORY_NAMES` = Alimentação, Compras, Moradia, Transporte, Salário, an
 onboarding-screen-only list unrelated to `is_default`) → **budget** (`/onboarding/budget`,
 skippable) → dashboard. `signUp` and the `(app)` layout gate redirect to `/onboarding/account`.
-`completeOnboarding` goes to `/onboarding/budget` whenever `isFirstTime`.
+`completeOnboarding` goes to `/onboarding/budget` whenever `isFirstTime`. Once onboarding is
+completed, `/onboarding/account` redirects to `/dashboard` and `completeOnboardingAccount` refuses:
+it writes the Carteira's `initial_balance`, so reopening it from an old link or the back button
+would silently change the balance (use "Ajustar Saldo"). `/onboarding/budget` can't be gated on
+`onboarding_completed` (it's already true when the first-time flow gets there), so it redirects
+to `/budgets` once the current month has a budget instead.
 
 ## Per-screen help
 

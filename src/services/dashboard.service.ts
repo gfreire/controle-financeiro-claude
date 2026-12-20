@@ -726,9 +726,42 @@ export async function getCategoryDistribution(
     byCategory.set(key, bucket);
   }
 
-  return [...byCategory.values()]
+  const slices = [...byCategory.values()]
     .map((bucket) => ({ categoryId: bucket.categoryId, categoryName: bucket.categoryName, total: sumMoney(bucket.amounts), color: bucket.color, icon: bucket.icon }))
+    // A category whose month nets to zero (e.g. only an "Isento este mês" row) is no slice at all.
+    .filter((slice) => slice.total > 0)
     .sort((a, b) => b.total - a.total);
+  return groupSmallSlices(slices);
+}
+
+const MAX_DONUT_SLICES = 10;
+
+/**
+ * Past 10 slices, the smallest ones become a single "Outras N categorias" slice, so the donut stays readable on
+ * a phone and its legend always adds up to the total in the middle (before, the legend stopped at
+ * 8 and the rest was simply missing from it). "Sem categoria" is never folded in: the category
+ * filter can't combine it with real ids, so clicking "Outros" would come back empty.
+ */
+function groupSmallSlices(slices: CategoryDistributionDTO[]): CategoryDistributionDTO[] {
+  if (slices.length <= MAX_DONUT_SLICES) return slices;
+  const uncategorized = slices.find((s) => s.categoryId === "uncategorized");
+  const named = slices.filter((s) => s !== uncategorized);
+  const keep = MAX_DONUT_SLICES - 1 - (uncategorized ? 1 : 0);
+  const rest = named.slice(keep);
+  const kept = [...named.slice(0, keep), ...(uncategorized ? [uncategorized] : [])].sort((a, b) => b.total - a.total);
+  return [
+    ...kept,
+    {
+      categoryId: "others",
+      // Not just "Outros": the default starter pack has a real "📦 Outros" category, and the two
+      // side by side in the legend would read as the same thing.
+      categoryName: `Outras ${rest.length} categorias`,
+      total: sumMoney(rest.map((s) => s.total)),
+      color: "var(--color-neutral-400)",
+      icon: null,
+      groupedCategoryIds: rest.map((s) => s.categoryId),
+    },
+  ];
 }
 
 export async function getTransactionsFiltered(

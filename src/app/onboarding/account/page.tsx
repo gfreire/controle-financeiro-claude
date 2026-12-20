@@ -1,4 +1,5 @@
 import { getAccounts } from "@/services/accounts.service";
+import { getProfile } from "@/services/profile.service";
 import { OnboardingAccountForm } from "./onboarding-account-form";
 import { Wallet } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -14,7 +15,11 @@ import { redirect } from "next/navigation";
  * for edge cases), skip straight to category picking instead of erroring.
  */
 export default async function OnboardingAccountPage() {
-  const accounts = await getAccounts();
+  const [accounts, profile] = await Promise.all([getAccounts(), getProfile()]);
+  // First-time only: once onboarding is done, "Continuar" here would overwrite the wallet's
+  // initial balance with whatever is typed (default 0). Reachable later through an old link or
+  // the Android back button right after signup — send the user to the app instead.
+  if (profile.onboardingCompleted) redirect("/dashboard");
   const wallet = accounts.find((a) => a.type === "CASH") ?? accounts[0];
   if (!wallet) redirect("/onboarding");
 

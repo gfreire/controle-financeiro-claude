@@ -3,7 +3,7 @@
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card } from "@/components/ui/card";
 import { CardTitleWithHelp } from "@/components/ui/help-hint";
-import { formatCompactCurrency, formatCurrency } from "@/lib/utils/currency";
+import { formatCompactAmount, formatCurrency } from "@/lib/utils/currency";
 import { chartTooltipStyle } from "@/components/ui/chart-tooltip";
 import type { GoalAccumulationDTO } from "@/types/dto";
 
@@ -33,7 +33,7 @@ export function GoalAccumulationChart({ data }: { data: GoalAccumulationDTO }) {
             <CartesianGrid vertical={false} stroke="var(--color-divider)" />
             <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--color-text)" }} axisLine={{ stroke: "var(--color-divider)" }} tickLine={false} />
             <YAxis
-              tickFormatter={(v) => formatCompactCurrency(v)}
+              tickFormatter={(v) => formatCompactAmount(v)}
               tick={{ fontSize: 11, fill: "var(--color-text)" }}
               axisLine={false}
               tickLine={false}

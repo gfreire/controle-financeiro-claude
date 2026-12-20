@@ -773,3 +773,33 @@ da primeira escrita de cada operação, para que a recusa não deixe nada pela m
 confirmado refaça a operação inteira (ex.: `createGoal`/`createDebt` checam antes de criar a
 meta/dívida). Ficaram de fora: criar conta com saldo inicial negativo e o onboarding (o usuário
 digita o próprio saldo de partida ali).
+
+## 2026-12-20 — Correções da auditoria mobile: B1–B5, B7–B12 (sem migration)
+
+Pedido do usuário depois de ler a auditoria (`DOC/AUDITORIA_MOBILE_2026-12.md`): corrigir B1–B5 e
+B7–B12 e subir. Pontos que não saem do código:
+
+- **B9 do jeito do usuário**: além de tirar as categorias zeradas, ele pediu mais fatias (antes a
+  legenda cortava em 8) e "o resto junto" pra legenda sempre somar 100%. Ficou top 10 + uma fatia
+  "Outras N categorias" — não "Outros", porque o pacote inicial tem uma categoria real "📦 Outros"
+  e as duas ficariam iguais na legenda. "Sem categoria" nunca entra no grupo (o filtro não combina
+  `uncategorizedOnly` com ids de categoria).
+- **B6 ficou de fora por decisão dele**: em vez de remendar a árvore, os orçamentos vão virar
+  perpétuos, com início e fim de competência como as despesas programadas. Editar um orçamento em
+  dezembro fecha a linha antiga em novembro e abre uma nova de dezembro em diante, "isto é
+  importante pois n pode editar o passado". Ainda não implementado (ver "Open issues" no
+  ARCHITECTURE.md).
+- **B3**: o reset usa o fluxo PKCE padrão do Supabase, então o link só funciona no mesmo navegador
+  que pediu. No iPhone com o app instalado, o link do e-mail abre no Safari, que não divide cookies
+  com o app — por isso o callback também aceita `token_hash` (funciona em qualquer navegador, se o
+  template de e-mail do Supabase for trocado pra ele) e a tela de login explica o link inválido.
+  "Trocar senha" em Configurações reaproveita `/reset-password` (parte do F13).
+- **B7**: em vez de passar o rótulo à mão em cada `<SelectValue>` (dezenas de lugares), o `Select`
+  compartilhado acha o rótulo do item escolhido nos próprios filhos.
+- **Bug achado nos testes, anterior a estas mudanças**: `/reservoirs` caía em erro ("Primitive.button
+  failed to slot onto its children") — reproduzido com as mudanças guardadas no stash. A página
+  (Server Component) passa `trigger={<button>…</button>}` pro diálogo (client); o React manda esse
+  elemento como referência lazy, e o `Slot` do Radix só desembrulha um nível. Corrigido nos
+  wrappers compartilhados `DialogTrigger`/`PopoverTrigger`/`DropdownMenuTrigger`
+  (`useResolvedChild`, desembrulha todos os níveis antes), o que cobre qualquer tela que passe
+  `trigger` de um Server Component.

@@ -15,7 +15,8 @@ import type { CardPurchaseDTO } from "@/types/dto";
  * fatura aberta agora; as demais são renumeradas em sequência logo em seguida. Pra de fato pagar
  * as parcelas antecipadas (agora na fatura corrente), o fluxo normal é "Pagar fatura".
  */
-export function AdvanceInstallmentsDialog({ purchase }: { purchase: CardPurchaseDTO }) {
+/** `trigger` replaces the default icon button (e.g. a menu item — see PurchaseActions). */
+export function AdvanceInstallmentsDialog({ purchase, trigger }: { purchase: CardPurchaseDTO; trigger?: React.ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -43,9 +44,11 @@ export function AdvanceInstallmentsDialog({ purchase }: { purchase: CardPurchase
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Antecipar parcelas">
-          <FastForward className="size-3.5" strokeWidth={1.5} />
-        </button>
+        {trigger ?? (
+          <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Antecipar parcelas">
+            <FastForward className="size-3.5" strokeWidth={1.5} />
+          </button>
+        )}
       </DialogTrigger>
       <DialogContent>
         <DialogTitle>Antecipar parcelas</DialogTitle>

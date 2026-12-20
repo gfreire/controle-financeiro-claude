@@ -4,9 +4,15 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils/cn";
 import { CornerMarks } from "./corner-marks";
+import { useResolvedChild } from "./resolve-child";
 
 export const Dialog = DialogPrimitive.Root;
-export const DialogTrigger = DialogPrimitive.Trigger;
+
+/** Radix's trigger, with the child unwrapped first when a Server Component passed it (see useResolvedChild). */
+export function DialogTrigger({ children, ...props }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
+  const child = useResolvedChild(children);
+  return <DialogPrimitive.Trigger {...props}>{child}</DialogPrimitive.Trigger>;
+}
 export const DialogClose = DialogPrimitive.Close;
 
 // When the mobile software keyboard opens, a vertically-centered dialog can end up behind it.

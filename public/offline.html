@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2c455d">
+  <title>Sem conexão — Finanças</title>
+  <!--
+    Shown by public/sw.js when a page navigation fails for lack of internet. It is the only file
+    the service worker caches, so it must stand alone: inline styles, no app CSS/JS/fonts.
+    Colors mirror globals.css (light + dark).
+  -->
+  <style>
+    :root { --bg: #f2f2f3; --surface: #e9e9ea; --text: #1d1f20; --accent: #5980a6; --divider: rgba(29, 31, 32, 0.16); }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #17191b; --surface: #1f2225; --text: #eceef0; --accent: #7fa3c9; --divider: rgba(236, 238, 240, 0.16); }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100svh; display: flex; align-items: center; justify-content: center;
+      background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; padding: 16px; }
+    main { width: 100%; max-width: 24rem; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+    svg { color: var(--accent); }
+    h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+    p { margin: 0; font-size: 0.875rem; opacity: 0.75; line-height: 1.45; }
+    button { margin-top: 8px; width: 100%; min-height: 44px; border: 0; background: var(--accent); color: #fff;
+      font: inherit; font-weight: 600; font-size: 0.95rem; cursor: pointer; }
+    button:active { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <main>
+    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/>
+    </svg>
+    <h1>Sem conexão</h1>
+    <p>Não deu pra abrir o app agora. Confira o Wi-Fi ou os dados móveis e tente de novo.</p>
+    <p>Nada do que você já lançou se perdeu.</p>
+    <button type="button" onclick="location.reload()">Tentar de novo</button>
+  </main>
+  <script>
+    // Volta sozinho quando a conexão voltar.
+    window.addEventListener("online", function () { location.reload(); });
+  </script>
+</body>
+</html>

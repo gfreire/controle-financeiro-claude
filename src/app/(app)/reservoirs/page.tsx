@@ -93,7 +93,7 @@ export default async function ReservoirsPage() {
                               {formatDate(entry.date)} {entry.description && `· ${entry.description}`}
                             </span>
                             <span className="flex items-center gap-2">
-                              <span className={entry.amount >= 0 ? "text-success-600 tabular-nums" : "text-danger-600 tabular-nums"}>
+                              <span className={`whitespace-nowrap tabular-nums ${entry.amount >= 0 ? "text-success-600" : "text-danger-600"}`}>
                                 {formatCurrency(entry.amount)}
                               </span>
                               <span className="flex items-center gap-1">

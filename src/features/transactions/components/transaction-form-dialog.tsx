@@ -85,7 +85,10 @@ export function TransactionFormDialog({
             <Pencil className="size-3.5" strokeWidth={1.5} />
           </button>
         ) : (
-          <Button size="sm"><Plus className="size-3.5" strokeWidth={1.5} /> Nova movimentação</Button>
+          // Short label on phones: next to the month picker + "Hoje" the full one didn't fit in 375px.
+          <Button size="sm" aria-label="Nova movimentação">
+            <Plus className="size-3.5" strokeWidth={1.5} /> <span className="sm:hidden">Nova</span><span className="hidden sm:inline">Nova movimentação</span>
+          </Button>
         )}
       </DialogTrigger>
       <DialogContent>

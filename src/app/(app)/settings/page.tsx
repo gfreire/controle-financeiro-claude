@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CategoryFormDialog } from "@/features/categories/components/category-form-dialog";
 import { SubcategoryFormDialog } from "@/features/categories/components/subcategory-form-dialog";
 import { DeleteCategoryDialog } from "@/features/categories/components/delete-category-dialog";
-import { User, PackagePlus, Pencil } from "lucide-react";
+import { User, PackagePlus, Pencil, KeyRound } from "lucide-react";
 import { HelpButton } from "@/components/ui/help-button";
 import { ResetHelpHintsButton } from "@/features/settings/components/reset-help-hints-button";
 
@@ -30,6 +30,9 @@ export default async function SettingsPage() {
         <CardKicker className="flex items-center gap-1"><User className="size-3" strokeWidth={1.5} /> Perfil</CardKicker>
         <CardTitle>{profile.name ?? "Sem nome"}</CardTitle>
         <p className="text-sm opacity-70">{profile.email}</p>
+        <Button asChild variant="secondary" size="sm" className="self-start">
+          <Link href="/reset-password"><KeyRound className="size-3.5" strokeWidth={1.5} /> Trocar senha</Link>
+        </Button>
       </Card>
 
       <section className="flex flex-col gap-2">

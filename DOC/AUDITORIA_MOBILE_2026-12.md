@@ -45,22 +45,27 @@ mar/2027).
 
 ## Bugs
 
+**Status em 20/12/2026**: B1–B5 e B7–B12 corrigidos ✅. B6 espera o redesenho dos orçamentos (decisão
+registrada no próprio item).
+
 | ID | Sev. | Onde | Resumo |
 |---|---|---|---|
-| B1 | Alta | Onboarding | `/onboarding/account` abre depois de concluído; "Continuar" sobrescreve o saldo inicial da Carteira |
-| B2 | Alta | Global / PWA | Sem `error.tsx`, `global-error.tsx`, `not-found.tsx` nem página offline |
-| B3 | Alta | Login | Sem "Esqueci minha senha" (e sem trocar senha) |
-| B4 | Média | Movimentações, Cartões | Cabeçalho estoura e corta "Nova movimentação" quando aparece "Hoje" |
-| B5 | Média | Cartões | Ícones da linha da fatura por cima do valor e uns dos outros |
+| B1 ✅ | Alta | Onboarding | `/onboarding/account` abre depois de concluído; "Continuar" sobrescreve o saldo inicial da Carteira |
+| B2 ✅ | Alta | Global / PWA | Sem `error.tsx`, `global-error.tsx`, `not-found.tsx` nem página offline |
+| B3 ✅ | Alta | Login | Sem "Esqueci minha senha" (e sem trocar senha) |
+| B4 ✅ | Média | Movimentações, Cartões | Cabeçalho estoura e corta "Nova movimentação" quando aparece "Hoje" |
+| B5 ✅ | Média | Cartões | Ícones da linha da fatura por cima do valor e uns dos outros |
 | B6 | Média | Orçamentos | Despesa programada some no mês sem linha de orçamento da categoria |
-| B7 | Média | Selects | Campos de seleção em branco até a página hidratar |
-| B8 | Baixa | Gráficos | Eixo Y "R$ 2.6mil" (formato americano) e rótulos cortados |
-| B9 | Baixa | Dashboard | Categoria com R$ 0,00 no donut de despesas |
-| B10 | Baixa | Receita Programada | Sinal "-" quebra linha longe do valor |
-| B11 | Baixa | Cadastro / Login | Mensagem de sucesso em vermelho; erros do Supabase em inglês |
-| B12 | Baixa | Contas | "Total em contas" esconde conta com saldo negativo |
+| B7 ✅ | Média | Selects | Campos de seleção em branco até a página hidratar |
+| B8 ✅ | Baixa | Gráficos | Eixo Y "R$ 2.6mil" (formato americano) e rótulos cortados |
+| B9 ✅ | Baixa | Dashboard | Categoria com R$ 0,00 no donut de despesas |
+| B10 ✅ | Baixa | Receita Programada | Sinal "-" quebra linha longe do valor |
+| B11 ✅ | Baixa | Cadastro / Login | Mensagem de sucesso em vermelho; erros do Supabase em inglês |
+| B12 ✅ | Baixa | Contas | "Total em contas" esconde conta com saldo negativo |
 
 ### B1 — Onboarding abre de novo e sobrescreve a Carteira (Alta)
+
+✅ **Corrigido em 20/12/2026**: `/onboarding/account` manda pro Dashboard depois de concluído e a action recusa; `/onboarding/budget` manda pra `/budgets` quando o mês já tem orçamento (não dá pra usar `onboarding_completed` ali: ele já é `true` quando o cadastro novo chega nessa etapa).
 
 - **O que acontece**: `/onboarding/account` e `/onboarding/budget` continuam abrindo depois que o
   onboarding foi concluído. A tela da conta mostra "Saldo atual" = 0, e "Continuar" grava esse número
@@ -77,6 +82,8 @@ mar/2027).
 
 ### B2 — Nenhuma tela de erro, 404 ou offline (Alta)
 
+✅ **Corrigido em 20/12/2026**: `(app)/error.tsx` (dentro do app, com "Tentar de novo" e "Ir para o Dashboard"), `error.tsx`, `global-error.tsx` e `not-found.tsx` em pt-BR; `public/offline.html` em cache no service worker, servida quando a navegação falha sem internet.
+
 - **O que acontece**: não existe `error.tsx`, `global-error.tsx` nem `not-found.tsx` em `src/app`, e
   o `public/sw.js` não tem fallback offline. Um erro de servidor, uma rota errada ou a falta de
   internet mostram a tela padrão em inglês (do Next ou do navegador), sem nenhum link. No app
@@ -89,12 +96,16 @@ mar/2027).
 
 ### B3 — Sem "Esqueci minha senha" (Alta)
 
+✅ **Corrigido em 20/12/2026**: "Esqueci minha senha" no login → e-mail → `/auth/callback` → `/reset-password`; "Trocar senha" em Configurações (parte do F13). O link do e-mail só funciona no mesmo navegador que pediu, a não ser que o template do Supabase passe a usar `token_hash` (o callback já aceita).
+
 - **O que acontece**: o login não tem recuperação de senha, e Configurações não tem troca de senha.
   Quem esquecer fica preso e vai pedir ajuda pra você.
 - **Correção**: link "Esqueci minha senha" → `supabase.auth.resetPasswordForEmail` → rota de nova
   senha com `updateUser({ password })`. Ver também F13.
 
 ### B4 — Cabeçalho estoura a largura (Média)
+
+✅ **Corrigido em 20/12/2026**: `flex-wrap` no cabeçalho, e o botão vira "Nova" no celular ("Nova movimentação" a partir do `sm:`).
 
 - **O que acontece**: em `/transactions` e `/cards`, vendo um mês que não é o atual, aparece o botão
   "Hoje" e a linha "‹ mês › Hoje + Nova movimentação" passa da tela: medido até x=399 numa tela de
@@ -106,6 +117,8 @@ mar/2027).
   flutuante "+" (F1).
 
 ### B5 — Ícones da linha da fatura sobrepostos (Média)
+
+✅ **Corrigido em 20/12/2026**: no celular, um botão "⋯" de 44 px abre um menu com as ações por extenso (`PurchaseActions`); no desktop continuam os ícones, numa coluna mais larga.
 
 - **O que acontece**: no celular, cada compra da fatura tem até 5 ícones (editar, antecipar,
   vigência, estornar, excluir) numa caixa de 80 px. Cada ícone ocupa uns 26 px de área de toque, ~102
@@ -119,6 +132,8 @@ mar/2027).
   no projeto.
 
 ### B6 — Despesas programadas somem de Orçamentos (Média)
+
+⏸️ **Decisão do usuário (20/12/2026)**: não remendar a árvore. Os orçamentos vão ficar perpétuos, com início e fim de competência como as despesas programadas. Editar um orçamento em dezembro fecha a linha antiga em novembro e abre uma nova de dezembro em diante, porque o passado não pode ser editado. Ainda não implementado.
 
 - **O que acontece**: em dezembro/2026, `/budgets` mostrava só Saúde/Unimed. Aluguel e Streaming X,
   que o Dashboard lista como "Atrasada" em "Despesas de dezembro", não apareciam, e é em `/budgets`
@@ -134,6 +149,8 @@ mar/2027).
 
 ### B7 — Selects em branco até hidratar (Média)
 
+✅ **Corrigido em 20/12/2026**: o `Select` compartilhado acha o rótulo do item escolhido e o `SelectValue` já o renderiza no servidor, sem mexer em cada tela.
+
 - **O que acontece**: em `/transactions` os filtros e os seletores de categoria de cada linha
   aparecem vazios por ~2 s (no dev; em produção menos, mas visível no 4G) e a página "pula" quando o
   texto aparece.
@@ -143,6 +160,8 @@ mar/2027).
   vem no HTML do servidor.
 
 ### B8 — Eixo Y em formato americano e cortado (Baixa)
+
+✅ **Corrigido em 20/12/2026**: `formatCompactAmount` (pt-BR compacto, "2,6 mil", sem "R$") nos 4 gráficos.
 
 - **O que acontece**: os gráficos mostram "R$ 2.6mil", "R$ 1.0mil", "R$ 20.0mil"; em pt-BR o ponto
   é separador de milhar, então "2.6mil" confunde. Valores sem abreviação, como "R$ 800,00", não cabem
@@ -156,6 +175,8 @@ mar/2027).
 
 ### B9 — Categoria com R$ 0,00 no donut (Baixa)
 
+✅ **Corrigido em 20/12/2026**: sem categorias zeradas, e (pedido do usuário) até 10 fatias + uma "Outras N categorias" com o resto, pra legenda sempre somar o total. Clicar nela filtra por todas as categorias do grupo.
+
 - **O que acontece**: o donut de despesas do Dashboard lista "❤️ Saúde R$ 0,00" (a Unimed isenta no
   mês, que vira uma despesa de valor zero).
 - **Causa**: `getCategoryDistribution` não filtra total zero
@@ -164,12 +185,16 @@ mar/2027).
 
 ### B10 — "-" separado do valor (Baixa)
 
+✅ **Corrigido em 20/12/2026**: `formatCurrency` cola o "-" no "R$" (WORD JOINER), em todo o app, e os valores com sinal ganharam `whitespace-nowrap`.
+
 - **O que acontece**: em Receita Programada, o resgate quebra em duas linhas: "-" numa, "R$ 400,00"
   na outra.
 - **Causa**: o span do valor não tem `whitespace-nowrap` (`src/app/(app)/reservoirs/page.tsx:96-97`).
 - **Correção**: `whitespace-nowrap` (vale revisar todo valor com sinal no app).
 
 ### B11 — Sucesso em vermelho, erros em inglês (Baixa)
+
+✅ **Corrigido em 20/12/2026**: `{ success }` separado de `{ error }`, em verde; erros comuns do Supabase traduzidos (`authErrorMessage`).
 
 - **O que acontece**: depois do cadastro, "Conta criada! Confirme seu e-mail..." aparece em vermelho,
   como se fosse erro. E os erros do Supabase vêm crus, em inglês (ex.: "Invalid login credentials").
@@ -179,6 +204,8 @@ mar/2027).
   (credenciais inválidas, e-mail já cadastrado, senha fraca, e-mail não confirmado).
 
 ### B12 — "Total em contas" esconde saldo negativo (Baixa)
+
+✅ **Corrigido em 20/12/2026**: as contas negativas aparecem embaixo da legenda, em vermelho, e a soma fecha com o total.
 
 - **O que acontece**: em `/accounts` o total é R$ 6.422,50, mas a legenda só mostra BB R$ 6.755,00:
   a Carteira com −R$ 332,50 some, e a conta não fecha na tela.

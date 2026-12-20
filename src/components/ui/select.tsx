@@ -5,9 +5,59 @@ import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
-export const Select = SelectPrimitive.Root;
+/**
+ * Label of the selected item, found by walking `Select`'s own children. Radix only shows it after
+ * hydration (SelectItemText portals its text into SelectValue in a client effect), so every select
+ * rendered on the server came out blank and the page jumped when the text appeared (mobile audit,
+ * B7). With the label as SelectValue's children it is in the server HTML from the start.
+ */
+const SelectedLabelContext = React.createContext<React.ReactNode>(undefined);
+
+function findItemLabel(node: React.ReactNode, value: string): React.ReactNode {
+  let found: React.ReactNode;
+  React.Children.forEach(node, (child) => {
+    if (found !== undefined || !React.isValidElement(child)) return;
+    const props = child.props as { value?: unknown; children?: React.ReactNode };
+    if (child.type === SelectItem) {
+      if (props.value === value) found = props.children;
+      return;
+    }
+    found = findItemLabel(props.children, value);
+  });
+  return found;
+}
+
+export function Select({ children, value, defaultValue, onValueChange, ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  // Mirrors Radix's own state for uncontrolled selects, so the label follows the user's pick.
+  const [uncontrolledValue, setUncontrolledValue] = React.useState(defaultValue);
+  const current = value !== undefined ? value : uncontrolledValue;
+  // Items rendered by another component (not inline SelectItems) aren't found: those fall back
+  // to Radix's own client-side label, as before.
+  const label = current ? findItemLabel(children, current) : undefined;
+
+  return (
+    <SelectedLabelContext.Provider value={label}>
+      <SelectPrimitive.Root
+        value={value}
+        defaultValue={defaultValue}
+        onValueChange={(next) => {
+          setUncontrolledValue(next);
+          onValueChange?.(next);
+        }}
+        {...props}
+      >
+        {children}
+      </SelectPrimitive.Root>
+    </SelectedLabelContext.Provider>
+  );
+}
+
 export const SelectGroup = SelectPrimitive.Group;
-export const SelectValue = SelectPrimitive.Value;
+
+export function SelectValue({ children, ...props }: React.ComponentProps<typeof SelectPrimitive.Value>) {
+  const label = React.useContext(SelectedLabelContext);
+  return <SelectPrimitive.Value {...props}>{children ?? label}</SelectPrimitive.Value>;
+}
 
 export function SelectLabel({ className, ...props }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>) {
   return (

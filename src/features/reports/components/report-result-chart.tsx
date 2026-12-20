@@ -3,7 +3,7 @@
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card } from "@/components/ui/card";
 import { CardTitleWithHelp } from "@/components/ui/help-hint";
-import { formatCompactCurrency, formatCurrency } from "@/lib/utils/currency";
+import { formatCompactAmount, formatCurrency } from "@/lib/utils/currency";
 import { chartTooltipStyle } from "@/components/ui/chart-tooltip";
 import { useChartScroll } from "@/components/ui/chart-month-labels";
 import type { ReportChartPointDTO } from "@/types/dto";
@@ -31,7 +31,7 @@ export function ReportResultChart({ data, minBandWidth }: { data: ReportChartPoi
             <ComposedChart data={data} margin={{ top: 12, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--color-divider)" />
               <XAxis dataKey="month" interval={minBandWidth ? 0 : undefined} tick={{ fontSize: 11, fill: "var(--color-text)" }} axisLine={{ stroke: "var(--color-divider)" }} tickLine={false} />
-              <YAxis tickFormatter={(v) => formatCompactCurrency(v)} tick={{ fontSize: 11, fill: "var(--color-text)" }} axisLine={false} tickLine={false} width={52} />
+              <YAxis tickFormatter={(v) => formatCompactAmount(v)} tick={{ fontSize: 11, fill: "var(--color-text)" }} axisLine={false} tickLine={false} width={52} />
               <ReferenceLine y={0} stroke="var(--color-text)" strokeOpacity={0.3} />
               <Tooltip formatter={(value) => formatCurrency(Number(value))} {...chartTooltipStyle} />
               <Bar dataKey="result" name="Resultado" radius={[1, 1, 0, 0]}>

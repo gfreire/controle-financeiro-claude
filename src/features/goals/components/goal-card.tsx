@@ -139,7 +139,7 @@ export async function GoalCard({
                   {entry.kind === "YIELD" && <Badge variant="success" className="ml-1.5">rendimento</Badge>}
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className={positive ? "text-success-600 tabular-nums" : "text-danger-600 tabular-nums"}>
+                  <span className={`whitespace-nowrap tabular-nums ${positive ? "text-success-600" : "text-danger-600"}`}>
                     {positive ? "+" : "−"}
                     {formatCurrency(entry.amount)}
                   </span>

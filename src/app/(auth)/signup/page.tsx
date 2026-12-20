@@ -31,6 +31,7 @@ export default function SignupPage() {
           <Input id="password" name="password" type="password" autoComplete="new-password" minLength={6} required />
         </Field>
         <FieldError>{state?.error}</FieldError>
+        {state?.success && <p className="text-sm text-success-600">{state.success}</p>}
         <Button type="submit" disabled={pending} className="mt-1 w-full">
           {pending ? "Criando..." : "Criar conta"}
         </Button>

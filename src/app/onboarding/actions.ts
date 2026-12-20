@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { copyDefaultCategories } from "@/services/categories.service";
-import { markOnboardingCompleted } from "@/services/profile.service";
+import { getProfile, markOnboardingCompleted } from "@/services/profile.service";
 import { updateAccount } from "@/services/accounts.service";
 
 export async function completeOnboarding(formData: FormData) {
@@ -29,5 +29,11 @@ export async function completeOnboarding(formData: FormData) {
 }
 
 export async function completeOnboardingAccount(accountId: string, balance: number) {
+  // Same guard as the page: after onboarding this would silently rewrite the wallet's initial
+  // balance (and so its computed balance). A stale tab opened before finishing can still post here.
+  const profile = await getProfile();
+  if (profile.onboardingCompleted) {
+    throw new Error("Sua conta já está configurada. Para mudar o saldo da Carteira, use Contas → Ajustar Saldo.");
+  }
   await updateAccount(accountId, { type: "CASH", initialBalance: balance });
 }

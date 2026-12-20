@@ -4,6 +4,7 @@ import { getFixedExpenses } from "@/services/fixed-expenses.service";
 import { formatMonthLabel } from "@/lib/utils/date";
 import { OnboardingBudgetForm } from "./onboarding-budget-form";
 import { ListTree } from "lucide-react";
+import { redirect } from "next/navigation";
 
 /**
  * First-time-only step, reached right after picking starter categories (AI_CONTEXT.md
@@ -14,6 +15,9 @@ import { ListTree } from "lucide-react";
  */
 export default async function OnboardingBudgetPage() {
   const [categories, monthWindow] = await Promise.all([getCategories(), getBudgetMonthWindow()]);
+  // A brand-new user never has a budget yet. Someone who lands here later (old link, back
+  // button) and already planned this month belongs on /budgets, where the existing rows show.
+  if (monthWindow.hasCurrentMonthBudget) redirect("/budgets");
   const fixedExpenses = await getFixedExpenses(monthWindow.currentMonth);
 
   return (

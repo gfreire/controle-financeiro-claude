@@ -7,14 +7,10 @@ import { InvoicePaidBadge } from "@/components/ui/invoice-paid-badge";
 import { formatCurrency } from "@/lib/utils/currency";
 import { startOfMonth, endOfMonth, formatMonthLabel, formatDate, monthKey, todayIso } from "@/lib/utils/date";
 import { toPercentage } from "@/lib/utils/number";
-import { PurchaseFormDialog } from "@/features/cards/components/purchase-form-dialog";
 import { CardMovementDialog } from "@/features/cards/components/card-movement-dialog";
 import { DeleteCardCreditButton } from "@/features/cards/components/delete-card-credit-button";
 import { InvoiceMenu } from "@/features/cards/components/invoice-menu";
-import { DeletePurchaseButton } from "@/features/cards/components/delete-purchase-button";
-import { RefundPurchaseDialog } from "@/features/cards/components/refund-purchase-dialog";
-import { AdvanceInstallmentsDialog } from "@/features/cards/components/advance-installments-dialog";
-import { InstallmentScheduleDialog } from "@/features/cards/components/installment-schedule-dialog";
+import { PurchaseActions } from "@/features/cards/components/purchase-actions";
 import { MonthNav } from "@/features/cards/components/month-nav";
 import { CardFilters } from "@/features/cards/components/card-filters";
 import { CardEvolutionChart } from "@/features/cards/components/card-evolution-chart";
@@ -22,7 +18,7 @@ import { CardExpenseDonut } from "@/features/cards/components/card-expense-donut
 import { EditableCategoryCell } from "@/features/dashboard/components/editable-category-cell";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { CreditCard, Pencil } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import { textIncludes } from "@/lib/utils/normalize";
 import { HelpButton } from "@/components/ui/help-button";
 
@@ -85,7 +81,7 @@ export default async function CardsPage({
             <p>Cada parcela pode ser editada, estornada ou antecipada individualmente. &quot;Pagar fatura&quot; registra o pagamento numa conta de verdade.</p>
           </HelpButton>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <MonthNav month={month} />
           <CardMovementDialog cards={allCards} cardTotals={cardTotals} statementBalances={statementBalances} payerAccounts={payerAccounts} categories={categories} />
         </div>
@@ -202,11 +198,11 @@ export default async function CardsPage({
                             </p>
                             <p className="text-xs opacity-50">{c.categoryName || "Crédito"}</p>
                           </div>
-                          <div className="w-24 shrink-0 text-right text-sm font-medium tabular-nums text-success-600">
+                          <div className="w-24 shrink-0 whitespace-nowrap text-right text-sm font-medium tabular-nums text-success-600">
                             +{formatCurrency(c.amount)}
                           </div>
                           <div className="hidden w-40 shrink-0 sm:block" />
-                          <div className="flex w-20 shrink-0 items-center justify-end gap-2">
+                          <div className="flex w-8 shrink-0 items-center justify-end gap-2 sm:w-28">
                             {!c.purchaseId && <DeleteCardCreditButton creditId={c.id} description={c.description} />}
                           </div>
                         </div>
@@ -215,29 +211,6 @@ export default async function CardsPage({
                         const purchase = purchaseById.get(r.purchaseId);
                         const description =
                           r.description || purchase?.subcategoryName || purchase?.categoryName || "Gasto com cartão";
-                        const editActions = purchase && (
-                          <>
-                            <PurchaseFormDialog
-                              cards={cards}
-                              cardTotals={cardTotals}
-                              categories={categories}
-                              purchase={purchase}
-                              trigger={
-                                <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Editar compra">
-                                  <Pencil className="size-3.5" strokeWidth={1.5} />
-                                </button>
-                              }
-                            />
-                            {!purchase.refundedAt && purchase.remainingUnbilledAmount > 0 && (
-                              <AdvanceInstallmentsDialog purchase={purchase} />
-                            )}
-                            {!purchase.refundedAt && purchase.installmentsCount > 1 && (
-                              <InstallmentScheduleDialog purchase={purchase} />
-                            )}
-                            {!purchase.refundedAt && <RefundPurchaseDialog purchase={purchase} />}
-                            <DeletePurchaseButton purchaseId={purchase.id} description={purchase.description} />
-                          </>
-                        );
                         const categoryRow = {
                           id: r.id,
                           source: "installment" as const,
@@ -261,8 +234,10 @@ export default async function CardsPage({
                                     {purchase?.refundedAt && <Badge variant="accent" className="ml-2">estornada</Badge>}
                                   </p>
                                 </div>
-                                <span className="shrink-0 text-sm font-medium tabular-nums">{formatCurrency(r.amount)}</span>
-                                <div className="flex w-20 shrink-0 items-center justify-end gap-2">{editActions}</div>
+                                <span className="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums">{formatCurrency(r.amount)}</span>
+                                {purchase && (
+                                  <PurchaseActions purchase={purchase} cards={cards} cardTotals={cardTotals} categories={categories} variant="menu" />
+                                )}
                               </div>
                               <EditableCategoryCell row={categoryRow} categories={categories} layout="row" />
                             </div>
@@ -279,13 +254,17 @@ export default async function CardsPage({
                                   {purchase?.refundedAt && <Badge variant="accent" className="ml-2">estornada</Badge>}
                                 </p>
                               </div>
-                              <div className="w-24 shrink-0 text-right text-sm font-medium tabular-nums">
+                              <div className="w-24 shrink-0 whitespace-nowrap text-right text-sm font-medium tabular-nums">
                                 {formatCurrency(r.amount)}
                               </div>
                               <div className="w-40 shrink-0">
                                 <EditableCategoryCell row={categoryRow} categories={categories} />
                               </div>
-                              <div className="flex w-20 shrink-0 items-center justify-end gap-2">{editActions}</div>
+                              <div className="flex w-28 shrink-0 items-center justify-end gap-2.5">
+                                {purchase && (
+                                  <PurchaseActions purchase={purchase} cards={cards} cardTotals={cardTotals} categories={categories} variant="icons" />
+                                )}
+                              </div>
                             </div>
                           </div>
                         );

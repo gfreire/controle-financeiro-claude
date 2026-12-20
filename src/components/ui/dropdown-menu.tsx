@@ -3,9 +3,15 @@
 import * as React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { cn } from "@/lib/utils/cn";
+import { useResolvedChild } from "./resolve-child";
 
 export const DropdownMenu = DropdownMenuPrimitive.Root;
-export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
+
+/** Radix's trigger, with the child unwrapped first when a Server Component passed it (see useResolvedChild). */
+export function DropdownMenuTrigger({ children, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+  const child = useResolvedChild(children);
+  return <DropdownMenuPrimitive.Trigger {...props}>{child}</DropdownMenuPrimitive.Trigger>;
+}
 
 export function DropdownMenuContent({ className, ...props }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>) {
   return (

@@ -34,7 +34,8 @@ function isLocked(installment: PurchaseInstallmentScheduleDTO | undefined): bool
   return !!installment && (installment.paidBeforeSystem || installment.invoicePaid);
 }
 
-export function InstallmentScheduleDialog({ purchase }: { purchase: CardPurchaseDTO }) {
+/** `trigger` replaces the default icon button (e.g. a menu item — see PurchaseActions). */
+export function InstallmentScheduleDialog({ purchase, trigger }: { purchase: CardPurchaseDTO; trigger?: React.ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -106,9 +107,11 @@ export function InstallmentScheduleDialog({ purchase }: { purchase: CardPurchase
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Vigência das parcelas">
-          <CalendarRange className="size-3.5" strokeWidth={1.5} />
-        </button>
+        {trigger ?? (
+          <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Vigência das parcelas">
+            <CalendarRange className="size-3.5" strokeWidth={1.5} />
+          </button>
+        )}
       </DialogTrigger>
       <DialogContent>
         <DialogTitle>Vigência das parcelas</DialogTitle>

@@ -38,12 +38,29 @@ not to rediscover whether a feature exists.
 
 ## Built
 
-- **Auth** — signup/login/signout, email-confirmation-aware.
+- **Auth** — signup/login/signout, email-confirmation-aware. Supabase errors translated to pt-BR
+  (`authErrorMessage`); a positive outcome comes back as `AuthState.success` (green), never in
+  `error` (red). Password recovery: "Esqueci minha senha" (`/forgot-password` →
+  `requestPasswordReset`, same answer whether or not the e-mail has an account) → e-mail link →
+  `/auth/callback` (route handler: `?code=` PKCE exchange, which only works in the browser that
+  asked for the link, or `?token_hash=&type=` via `verifyOtp`, which works in any browser; a
+  recovery link always lands on `/reset-password`; any failure → `/login?link=invalido`, a notice)
+  → `/reset-password` (`updatePassword`; needs a session, so it is NOT a public route — also
+  reached from Settings → "Trocar senha"). The proxy forwards a `/` carrying
+  `code`/`token_hash`/`error_code` to `/auth/callback` — Supabase falls back to the Site URL when
+  the requested redirect isn't in its "Redirect URLs" list.
+- **Error / 404 / offline screens** — `src/app/(app)/error.tsx` (inside the app shell: "Tentar de
+  novo" + "Ir para o Dashboard"), `src/app/error.tsx`, `src/app/global-error.tsx` (own
+  `<html>`/`<body>`, imports `globals.css`), `src/app/not-found.tsx`, all on
+  `components/layout/full-page-message.tsx`; `public/offline.html` (see PWA below).
 - **Onboarding** — first-time order account → categories → budget (all outside the `(app)`
   layout). `/onboarding/account` confirms the auto-created "Carteira" balance;
   `/onboarding` is the category tree-picker (5 pre-checked, `QUICK_START_CATEGORY_NAMES`),
   re-openable from Settings showing the FULL `is_default` catalog with already-imported items
-  checked+disabled; `/onboarding/budget` is a skippable first-time budget step.
+  checked+disabled; `/onboarding/budget` is a skippable first-time budget step. Guards: once
+  `onboarding_completed`, `/onboarding/account` redirects to `/dashboard` (and
+  `completeOnboardingAccount` refuses — it rewrites the Carteira's `initial_balance`);
+  `/onboarding/budget` redirects to `/budgets` once the current month has a budget.
 - **Dashboard** — single month only (period presets removed), navigated by the shared
   `MonthPicker`. Filters: category (multi-select, grouped under Receitas/Despesas with a
   per-group select-all — this replaced the standalone "Tipo" dropdown) + account (with type
@@ -75,7 +92,8 @@ not to rediscover whether a feature exists.
   (CREDIT_CARD). Each `CREDIT_CARD` card shows the same `totalCommitted / creditLimit` figure
   as the Cards page + the paid/partial invoice badge + the open-invoice line. A red icon-only
   inconsistency warning (`getInconsistency`). Account-type icon (Banknote/Wallet/CreditCard)
-  everywhere.
+  everywhere. The "Total em contas" donut draws positive balances only; accounts below zero are
+  listed under it in red (`DonutWithTotal`'s `negativeEntries`), so the legend adds up to the total.
 - **Cards** — create/edit/delete a purchase (edit rolls back and regenerates every
   installment); competence month defaults from the card + overridable via a month picker;
   inline category/subcategory editing per installment row; a "Fatura ▾" menu ("Pagar fatura"
@@ -88,7 +106,8 @@ not to rediscover whether a feature exists.
   purchase; `getDefaultCardsMonth` auto-advances to next month when every card is settled;
   "Vigência das parcelas" per purchase (edit each installment's invoice month);
   "Evolução mensal do cartão" chart (`CardEvolutionChart`, 6-month window: 2 back + viewed + 3 forward, green/red paid split
-  or stacked-by-category under a filter).
+  or stacked-by-category under a filter). Each invoice row's purchase actions are a "⋯" menu on
+  mobile and an icon row from `sm:` up (`PurchaseActions`).
 - **Receita Programada** (`/reservoirs`) — accrual/withdrawal entries, gross/net split,
   reservoir-level defaults, hard delete.
 - **Metas** (`/goals`) — the mirror of Receita Programada; see `AI_CONTEXT.md` → "Metas".
@@ -129,8 +148,10 @@ not to rediscover whether a feature exists.
   "Rever dicas das telas" (resets the `HelpHint` first-visit flags).
 - **PWA / instalável** — `src/app/manifest.ts` (`MetadataRoute.Manifest`, served at
   `/manifest.webmanifest`, `start_url: /dashboard`, `display: standalone`, steel-blue
-  `#2c455d` theme), `public/sw.js` (deliberately no-op fetch handler — install criteria only,
-  never caches routes; this app is always-online and data-heavy), `src/components/pwa-register.tsx`
+  `#2c455d` theme), `public/sw.js` (never caches app routes — this app is always-online and
+  data-heavy; the one cached file is `public/offline.html`, "Sem conexão", served when a page
+  navigation fails offline, with navigation preload on; `src/proxy.ts`'s matcher skips
+  `sw.js`/`offline.html`/`manifest.webmanifest`), `src/components/pwa-register.tsx`
   (`"use client"`, mounted in the root layout, registers `/sw.js` **only in production**).
   Icons in `public/icons/` (192/512 `any` + `maskable`, `apple-touch-icon.png`). Install needs
   HTTPS (prod) or localhost.
@@ -196,7 +217,14 @@ the dated reasoning is in `DOC/HISTORY.md`. Current state:
   Submitting exactly `0` fails with a raw Postgres error. Probably align zod to `> 0`.
 - **Mobile audit (2026-12-20)** — 12 bugs, 22 usability issues and 14 feature ideas from a full
   phone-viewport test, each with file:line and a suggested fix: `DOC/AUDITORIA_MOBILE_2026-12.md`
-  (not auto-loaded; mark items ✅ there as they get fixed).
+  (not auto-loaded; mark items ✅ there as they get fixed). B1–B5 and B7–B12 fixed 2026-12-20.
+- **Audit B6 — a fixed expense can be missing from `/budgets`**: `getBudgetTree` builds the tree
+  only from that month's `budgets` rows, so in a month where the category has no budget row the
+  fixed expense (and its pay/edit/delete buttons) doesn't show there, while the dashboard still
+  lists it as due. `directFixedExpenses` ⇒ `budget !== null` only holds in the months the floor
+  auto-created. **Planned fix (user's decision 2026-12-20, not built)**: budgets become perpetual
+  with a start/end competence, like fixed expenses; editing a budget in month M closes the old row
+  at M−1 and opens a new one from M — "não pode editar o passado".
 
 ## Migrations changelog (`supabase/migrations/`)
 
@@ -311,7 +339,9 @@ src
  ├ lib
  │  ├ supabase (client.ts, server.ts, proxy.ts — session refresh, called from src/proxy.ts)
  │  ├ auth (getUser.ts — getUser() redirects, getOptionalUser() doesn't; both cached())
- │  ├ utils (cn, currency, transaction-labels [displayDescription / installmentBadgeLabel], date [incl. installment-competence math, daysUntilDueThisMonth,
+ │  ├ utils (cn, currency [formatCurrency glues a negative's "-" to "R$" with a WORD JOINER,
+ │  │        U+2060, so it never wraps alone; formatCompactAmount — chart axes, pt-BR compact
+ │  │        "2,6 mil", no "R$"], transaction-labels [displayDescription / installmentBadgeLabel], date [incl. installment-competence math, daysUntilDueThisMonth,
  │  │        month-preset resolution — resolvePeriodPreset unused, kept for a future reports
  │  │        tab], id, money [cents-safe arithmetic + calculateGrossNetSplit], normalize,
  │  │        number, string)
@@ -347,6 +377,8 @@ src
  │  │   CardCreditForm/PaymentForm], delete-card-credit-button, invoice-menu, refund-purchase-dialog.tsx [full refund only],
  │  │   advance-installments-dialog.tsx ["Antecipar parcelas"],
  │  │   installment-schedule-dialog.tsx ["Vigência das parcelas"], delete-purchase-button,
+ │  │   purchase-actions.tsx [PurchaseActions — the 5 per-purchase actions as an icon row
+ │  │   (desktop) or a "⋯" dropdown (mobile); each of those dialogs takes an optional `trigger`],
  │  │   month-nav, card-filters.tsx, card-expense-donut.tsx, card-evolution-chart
  │  │   [6-month window (2 back + viewed + 3 forward) by competence, own local multi-select category filter via
  │  │   use-evolution-category-filter.ts; same value-labels-above-bars + "Exibir lista"
@@ -396,7 +428,13 @@ src
  ├ components
  │  ├ ui (button, card, input/field/label/textarea, dialog [inner scroll div — CornerMarks
  │  │   bleed must not count as overflow], select [+ SelectGroup/SelectLabel; SelectTrigger
- │  │   truncates], tabs, checkbox [+ indeterminate glyph], switch, dropdown-menu, popover,
+ │  │   truncates; Select finds the chosen inline SelectItem's label and SelectValue renders it,
+ │  │   so it's in the server HTML — Radix alone fills it only after hydration], tabs, checkbox
+ │  │   [+ indeterminate glyph], switch, dropdown-menu, popover, resolve-child.ts
+ │  │   [useResolvedChild — DialogTrigger/PopoverTrigger/DropdownMenuTrigger unwrap every RSC
+ │  │   lazy level of their child first: a Server Component passing `trigger={<button/>}` to a
+ │  │   client dialog can hand over a lazy reference Radix's asChild Slot can't slot onto, and the
+ │  │   screen crashed — /reservoirs did],
  │  │   table, badge, icon-picker + icon-set, color-picker.tsx, account-type-icon,
  │  │   account-select [grouped CASH→BANK→CREDIT_CARD with type icon; also exports
   │   AccountBalanceHint — the "Saldo: R$ X" line rendered under every account picker
@@ -408,19 +446,24 @@ src
  │  │   the per-month value-labels-above-bars + responsive-font mechanics shared by the
  │  │   dashboard's monthly-chart and the Cards page's card-evolution-chart, so both read
  │  │   as one visual system], category-checkbox-filter [generic additive multi-select popover; optional
- │  │   onToggleGroup for the group select-all], donut-with-total.tsx, invoice-paid-badge.tsx,
+ │  │   onToggleGroup for the group select-all], donut-with-total.tsx [+ negativeEntries: red
+ │  │   legend rows for values the donut can't draw], invoice-paid-badge.tsx,
  │  │   help-button.tsx [static per-page "?" popover], help-hint.tsx [HelpHint + HelpTourProvider
  │  │   + CardTitleWithHelp + resetHelpHints — granular per-chart/per-field "?"; auto-opens once
  │  │   per screen visit (localStorage `help-seen:<id>`), auto-closes after a few seconds],
  │  │   confirm-delete-dialog, corner-marks)
- │  ├ layout (sidebar, header, bottom-navigation, nav-items)
+ │  ├ layout (sidebar, header, bottom-navigation, nav-items, full-page-message.tsx [the
+ │  │   error / 404 screens' shared layout])
  │  └ providers (navigation-progress.tsx — NavigationProgressProvider/useNavigationProgress,
  │     mounted once in (app)/layout.tsx; every filter/month-nav calls navigate() from this
  │     instead of router.push directly, so searchParams-only changes still show the overlay)
  ├ types (database.ts — raw row shapes; dto.ts — the DTOs below, source of truth)
  └ app
     ├ page.tsx (root — redirects into (auth) or (app) by session state)
-    ├ (auth)/login, (auth)/signup, (auth)/actions.ts
+    ├ (auth)/login, (auth)/signup, (auth)/forgot-password, (auth)/reset-password,
+    │   (auth)/actions.ts
+    ├ auth/callback/route.ts (route handler — turns an auth e-mail link into a session)
+    ├ error.tsx, global-error.tsx, not-found.tsx ((app)/error.tsx keeps the app shell)
     ├ onboarding/ (outside (app) — no nav chrome; reused for the Settings re-import too;
     │   first-time order account → categories → budget: onboarding/account/ [+
     │   onboarding-account-form.tsx], onboarding/page.tsx [categories], onboarding/budget/
@@ -444,7 +487,8 @@ category has no subcategory") live in `src/lib/validations` (Zod).
 # Routing
 
 ```
-(auth)/login, (auth)/signup
+(auth)/login, (auth)/signup, (auth)/forgot-password, (auth)/reset-password (needs a session)
+/auth/callback        (route handler — e-mail links: password reset, signup confirmation)
 
 (app)/dashboard
      /transactions
@@ -521,7 +565,11 @@ Layout:
    whole block is not rendered (gated so at least one donut with its "limpar filtro"
    affordance survives). The EXPENSE donut shows the viewed month's unpaid obligations as
    slices on their real category, unless the account filter or the liquid/cards toggle is
-   active.
+   active. Every category donut (dashboard and reports) drops zero-total categories and shows at
+   most the 10 biggest; the rest become one "Outras N categorias" slice (`categoryId: "others"`,
+   `groupedCategoryIds`), so the legend always adds up to the total. Clicking it toggles all of
+   those categories in the filter. "Sem categoria" is never grouped. ("Outras N categorias", not
+   "Outros": a real "Outros" category exists in the starter pack.)
 4. Budgets & Fixed Expenses panel (planned vs actual, alerts, fixed expenses nested).
 5. Transaction Explorer (table, reacts to all filters and chart clicks).
 
@@ -546,7 +594,8 @@ getMonthlyEvolution(filters, obligationsMonth?) → MonthlyEvolutionDTO[]
   -- obligations (not just that month), so all bars share one calculation.
 getCategoryDistribution(filters, obligationsMonth?) → CategoryDistributionDTO[]
   -- filters.source ("liquid"/"cards") narrows fetchPeriodEntries to one query — expense
-  -- donut's account-type toggle only.
+  -- donut's account-type toggle only. Drops total-0 categories; returns the 10 biggest + one
+  -- "Outras N categorias" slice (groupSmallSlices; "Sem categoria" is never grouped).
 getTransactionsFiltered(filters, { installmentDate?: "purchase" | "due" }) → TransactionViewDTO[]
   -- newest first by `date`. Card installments are SELECTED by competence. Their row `date` is the
   -- real `purchase_date` by default (dashboard, one month); reports pass installmentDate "due" →
@@ -960,7 +1009,11 @@ type MonthObligationsDTO = {
   total: number          // paidTotal + remainingTotal — big in the donut's center
 }
 
-type CategoryDistributionDTO = { categoryId: string; categoryName: string; total: number; color: string; icon: string | null }
+type CategoryDistributionDTO = {
+  categoryId: string     // a category id, "uncategorized", or "others" (the grouped slice)
+  categoryName: string; total: number; color: string; icon: string | null
+  groupedCategoryIds?: string[]   // only on "Outras N categorias": the ids it groups (never "uncategorized")
+}
 
 type TransactionViewDTO = {
   id: string; date: string; description: string; type: TransactionType
@@ -1136,7 +1189,7 @@ type BudgetTreeCategoryDTO = {
   categoryId: string; categoryName: string; icon: string | null
   budget: { id: string; plannedAmount: number; actualAmount: number; status: "OK" | "EXCEEDED" } | null   // null = no active category row (never a computed sum)
   subcategories: BudgetTreeSubcategoryDTO[]
-  directFixedExpenses: FixedExpenseDTO[]   // implies budget !== null, by construction
+  directFixedExpenses: FixedExpenseDTO[]   // implies budget !== null — only in months the floor created the row (audit B6)
 }
 type BudgetMonthWindowDTO = {
   currentMonth: string; nextMonth: string

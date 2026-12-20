@@ -118,7 +118,7 @@ export async function DebtCard({
             <li key={entry.id} className="flex items-center justify-between gap-2 border-b border-text/[0.06] py-1">
               <span className="opacity-70">{formatDate(entry.date)} {entry.description && `· ${entry.description}`}</span>
               <span className="flex items-center gap-2">
-                <span className={entry.amount >= 0 ? "text-danger-600 tabular-nums" : "text-success-600 tabular-nums"}>
+                <span className={`whitespace-nowrap tabular-nums ${entry.amount >= 0 ? "text-danger-600" : "text-success-600"}`}>
                   {formatCurrency(entry.amount)}
                 </span>
                 <span className="flex items-center gap-1">

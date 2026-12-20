@@ -94,11 +94,17 @@ export type MonthObligationsDTO = {
 };
 
 export type CategoryDistributionDTO = {
-  categoryId: string;
+  categoryId: string; // a category id, "uncategorized", or "others" for the grouped slice
   categoryName: string;
   total: number;
   color: string;
   icon: string | null;
+  /**
+   * Set only on the synthetic "Outras N categorias" slice (more than 10 categories with a value): the ids it
+   * groups. Clicking it filters by all of them. Never contains "uncategorized" — "Sem categoria"
+   * always keeps its own slice, since the filter can't combine it with real categories.
+   */
+  groupedCategoryIds?: string[];
 };
 
 export type TransactionViewDTO = {

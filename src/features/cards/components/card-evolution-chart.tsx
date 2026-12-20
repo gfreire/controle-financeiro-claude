@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardTitle } from "@/components/ui/card";
 import { HelpHint } from "@/components/ui/help-hint";
-import { formatCompactCurrency, formatCurrency } from "@/lib/utils/currency";
+import { formatCompactAmount, formatCurrency } from "@/lib/utils/currency";
 import { chartTooltipStyle } from "@/components/ui/chart-tooltip";
 import { CategoryCheckboxFilter } from "@/components/ui/category-checkbox-filter";
 import { compactMonth, MonthLabelsOverlay, useResponsiveLabelFont } from "@/components/ui/chart-month-labels";
@@ -124,7 +124,7 @@ export function CardEvolutionChart({ data, categories }: { data: CardMonthlyEvol
             <CartesianGrid vertical={false} stroke="var(--color-divider)" />
             <XAxis dataKey="month" tickFormatter={compactMonth} tick={{ fontSize: 11, fill: "var(--color-text)" }} axisLine={{ stroke: "var(--color-divider)" }} tickLine={false} />
             <YAxis
-              tickFormatter={(v) => formatCompactCurrency(v)}
+              tickFormatter={(v) => formatCompactAmount(v)}
               tick={{ fontSize: 11, fill: "var(--color-text)" }}
               axisLine={false}
               tickLine={false}

@@ -116,7 +116,7 @@ export function TransactionExplorer({
                     {t.type === "EXPENSE" && t.category === "Estorno" && <Badge variant="accent">estornado</Badge>}
                   </p>
                 </div>
-                <span className={`shrink-0 text-sm font-medium tabular-nums ${amount.className}`}>
+                <span className={`shrink-0 whitespace-nowrap text-sm font-medium tabular-nums ${amount.className}`}>
                   {amount.sign}
                   {formatCurrency(t.amount)}
                 </span>
@@ -162,7 +162,7 @@ export function TransactionExplorer({
                 <TableCell className="whitespace-nowrap text-xs opacity-70">
                   <AccountLabel t={t} />
                 </TableCell>
-                <TableCell className={`text-right tabular-nums font-medium ${amountDisplay(t).className}`}>
+                <TableCell className={`whitespace-nowrap text-right tabular-nums font-medium ${amountDisplay(t).className}`}>
                   {amountDisplay(t).sign}
                   {formatCurrency(t.amount)}
                 </TableCell>

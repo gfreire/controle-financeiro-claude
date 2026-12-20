@@ -10,8 +10,20 @@ import type { CategoryDistributionDTO } from "@/types/dto";
 import { useCategoryFilter } from "@/features/dashboard/use-category-filter";
 
 export function CategoryPie({ data, title = "Distribuição por categoria" }: { data: CategoryDistributionDTO[]; title?: string }) {
-  const { activeIds, toggle, clear } = useCategoryFilter();
+  const { activeIds, toggle, clear, setGroup } = useCategoryFilter();
   const total = data.reduce((sum, d) => sum + d.total, 0);
+
+  // "Outras N categorias" (groupedCategoryIds) selects/deselects every category it groups at once.
+  function isActive(entry: CategoryDistributionDTO) {
+    return entry.groupedCategoryIds
+      ? entry.groupedCategoryIds.some((id) => activeIds.includes(id))
+      : activeIds.includes(entry.categoryId);
+  }
+  function select(entry: CategoryDistributionDTO) {
+    if (!entry.groupedCategoryIds) return toggle(entry.categoryId);
+    const allActive = entry.groupedCategoryIds.every((id) => activeIds.includes(id));
+    setGroup(entry.groupedCategoryIds, !allActive);
+  }
 
   return (
     <Card elevation="sm" className={cn(data.length > 0 && "min-h-[320px]")}>
@@ -42,7 +54,7 @@ export function CategoryPie({ data, title = "Distribuição por categoria" }: { 
                   innerRadius="55%"
                   outerRadius="85%"
                   paddingAngle={1}
-                  onClick={(entry: unknown) => toggle((entry as CategoryDistributionDTO).categoryId)}
+                  onClick={(entry: unknown) => select(entry as CategoryDistributionDTO)}
                   cursor="pointer"
                 >
                   {data.map((entry) => (
@@ -51,7 +63,7 @@ export function CategoryPie({ data, title = "Distribuição por categoria" }: { 
                       fill={entry.color}
                       stroke="var(--color-bg)"
                       strokeWidth={1}
-                      opacity={activeIds.length === 0 || activeIds.includes(entry.categoryId) ? 1 : 0.35}
+                      opacity={activeIds.length === 0 || isActive(entry) ? 1 : 0.35}
                     />
                   ))}
                 </Pie>
@@ -64,13 +76,15 @@ export function CategoryPie({ data, title = "Distribuição por categoria" }: { 
             </div>
           </div>
           <ul className="flex flex-col gap-1.5 text-xs">
-            {data.slice(0, 8).map((entry) => {
-              const active = activeIds.includes(entry.categoryId);
+            {/* Every slice is listed (the service caps it at 10, "Outras N categorias" included), so the legend
+                always adds up to the total in the middle. */}
+            {data.map((entry) => {
+              const active = isActive(entry);
               return (
                 <li
                   key={entry.categoryId}
                   className={`flex cursor-pointer items-center gap-1.5 ${activeIds.length > 0 && !active ? "opacity-40" : ""}`}
-                  onClick={() => toggle(entry.categoryId)}
+                  onClick={() => select(entry)}
                 >
                   <span className="size-2.5 shrink-0" style={{ background: entry.color }} />
                   <span className="flex-1 truncate">{entry.icon} {entry.categoryName}</span>

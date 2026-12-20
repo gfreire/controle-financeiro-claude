@@ -13,12 +13,18 @@ export function DonutWithTotal({
   centerLabel,
   centerSubLabel,
   emptyMessage,
+  negativeEntries,
 }: {
   data: DonutEntry[];
   total: number;
   centerLabel: string;
   centerSubLabel?: string;
   emptyMessage: string;
+  /**
+   * Legend-only rows, in red, after the slices: values a ring can't draw (an overdrawn account)
+   * but that the center label still counts — so the legend adds up to what the middle says.
+   */
+  negativeEntries?: { id: string; name: string; value: number }[];
 }) {
   if (data.length === 0 || total <= 0) {
     return <p className="flex-1 text-sm opacity-60">{emptyMessage}</p>;
@@ -48,6 +54,13 @@ export function DonutWithTotal({
             <span className="size-2.5 shrink-0" style={{ background: entry.color }} />
             <span className="flex-1 truncate">{entry.name}</span>
             <span className="opacity-60 tabular-nums">{formatCurrency(entry.value)}</span>
+          </li>
+        ))}
+        {negativeEntries?.map((entry) => (
+          <li key={entry.id} className="flex items-center gap-1.5 text-danger-600">
+            <span className="size-2.5 shrink-0 border border-current" />
+            <span className="flex-1 truncate">{entry.name}</span>
+            <span className="whitespace-nowrap tabular-nums">{formatCurrency(entry.value)}</span>
           </li>
         ))}
       </ul>

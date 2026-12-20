@@ -51,7 +51,7 @@ export default async function TransactionsPage({
             <p>Categoria e descrição podem ser editadas direto na lista. Pagamentos de fatura de cartão aparecem aqui e podem ser lançados por Nova movimentação → Pagar Fatura.</p>
           </HelpButton>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <MonthNav />
           <TransactionFormDialog accounts={accounts} categories={categories} statementBalances={statementBalances} />
         </div>

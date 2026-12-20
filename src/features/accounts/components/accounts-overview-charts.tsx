@@ -166,6 +166,11 @@ export function AccountsOverviewCharts({
   // whenever an account was overdrawn, and hid the true total entirely once it went negative.
   const netTotal = liquidAccounts.reduce((sum, a) => sum + a.balance, 0);
   const pieTotal = balanceData.reduce((sum, entry) => sum + entry.value, 0);
+  // ...and the overdrawn ones are listed under the legend in red, so what's on screen adds up to
+  // that total (before, an account at -R$ 332,50 simply vanished from the card — mobile audit, B12).
+  const negativeEntries = liquidAccounts
+    .filter((a) => a.balance < 0)
+    .map((a) => ({ id: a.id, name: a.name, value: a.balance }));
 
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -187,6 +192,7 @@ export function AccountsOverviewCharts({
           total={pieTotal}
           centerLabel={formatCurrency(netTotal)}
           centerSubLabel="saldo total"
+          negativeEntries={negativeEntries}
           emptyMessage={netTotal !== 0 ? `Saldo total: ${formatCurrency(netTotal)} (nenhuma conta com saldo positivo para exibir no gráfico)` : "Sem saldo em contas."}
         />
       </Card>

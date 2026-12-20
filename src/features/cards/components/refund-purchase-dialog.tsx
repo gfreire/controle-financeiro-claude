@@ -16,7 +16,8 @@ import type { CardPurchaseDTO } from "@/types/dto";
  * never editable. Only the date is: the refund can genuinely happen months after the purchase,
  * so it defaults to today but the user picks whenever it actually occurred.
  */
-export function RefundPurchaseDialog({ purchase }: { purchase: CardPurchaseDTO }) {
+/** `trigger` replaces the default icon button (e.g. a menu item — see PurchaseActions). */
+export function RefundPurchaseDialog({ purchase, trigger }: { purchase: CardPurchaseDTO; trigger?: React.ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -39,9 +40,11 @@ export function RefundPurchaseDialog({ purchase }: { purchase: CardPurchaseDTO }
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Estornar compra">
-          <Undo2 className="size-3.5" strokeWidth={1.5} />
-        </button>
+        {trigger ?? (
+          <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Estornar compra">
+            <Undo2 className="size-3.5" strokeWidth={1.5} />
+          </button>
+        )}
       </DialogTrigger>
       <DialogContent>
         <DialogTitle>Estornar compra</DialogTitle>
