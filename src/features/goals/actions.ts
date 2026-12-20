@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { withNegativeBalanceGuard, isNegativeBalanceResult, type BalanceGuardOptions } from "@/lib/utils/negative-balance";
 import * as goalsService from "@/services/goals.service";
 import {
   goalSchema,
@@ -28,9 +29,10 @@ function revalidateGoalPaths() {
   revalidatePath("/transactions");
 }
 
-export async function createGoalAction(input: GoalInput) {
+export async function createGoalAction(input: GoalInput, options?: BalanceGuardOptions) {
   const parsed = goalSchema.parse(input);
-  await goalsService.createGoal(parsed);
+  const guarded = await withNegativeBalanceGuard(() => goalsService.createGoal(parsed, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidateGoalPaths();
 }
 
@@ -45,9 +47,10 @@ export async function deleteGoalAction(id: string) {
   revalidateGoalPaths();
 }
 
-export async function addReserveAction(input: GoalReserveInput) {
+export async function addReserveAction(input: GoalReserveInput, options?: BalanceGuardOptions) {
   const parsed = goalReserveSchema.parse(input);
-  await goalsService.addReserve(parsed);
+  const guarded = await withNegativeBalanceGuard(() => goalsService.addReserve(parsed, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidateGoalPaths();
 }
 
@@ -63,9 +66,10 @@ export async function registerGoalYieldAction(input: GoalYieldInput) {
   revalidateGoalPaths();
 }
 
-export async function updateGoalEntryAction(input: UpdateGoalEntryInput) {
+export async function updateGoalEntryAction(input: UpdateGoalEntryInput, options?: BalanceGuardOptions) {
   const parsed = updateGoalEntrySchema.parse(input);
-  await goalsService.updateGoalEntry(parsed);
+  const guarded = await withNegativeBalanceGuard(() => goalsService.updateGoalEntry(parsed, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidateGoalPaths();
 }
 
@@ -75,8 +79,9 @@ export async function updateGoalYieldAction(input: UpdateGoalYieldInput) {
   revalidateGoalPaths();
 }
 
-export async function deleteGoalEntryAction(id: string) {
-  await goalsService.deleteGoalEntry(id);
+export async function deleteGoalEntryAction(id: string, options?: BalanceGuardOptions) {
+  const guarded = await withNegativeBalanceGuard(() => goalsService.deleteGoalEntry(id, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidateGoalPaths();
 }
 

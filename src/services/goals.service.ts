@@ -13,6 +13,8 @@ import type {
   UpdateGoalYieldInput,
 } from "@/lib/validations/goals";
 import type { GoalDTO, GoalEntryDTO, GoalStatus, GoalsOverviewDTO, GoalAccumulationDTO } from "@/types/dto";
+import type { BalanceGuardOptions } from "@/lib/utils/negative-balance";
+import { assertMovementKeepsBalance, fetchMovementRows } from "./balance-guard";
 
 /**
  * Metas ("Goals"). Mirror-image of the Reservoir feature — money the user already has and is
@@ -225,7 +227,7 @@ async function insertReserve(
   if (error) throw new Error(error.message);
 }
 
-export async function createGoal(input: GoalInput): Promise<string> {
+export async function createGoal(input: GoalInput, options?: BalanceGuardOptions): Promise<string> {
   const supabase = await createClient();
   const user = await getUser();
 
@@ -238,6 +240,15 @@ export async function createGoal(input: GoalInput): Promise<string> {
     const months = Math.max(1, monthsBetween(monthKey(startFirst), monthKey(endFirst)));
     const computed = roundMoney(Math.max(0, subtractMoney(input.goalTarget, initialAmount)) / months);
     monthly = computed > 0 ? computed : null;
+  }
+
+  // Guarded before the goal row exists, so a refusal doesn't leave a goal without its initial
+  // reserve (and the confirmed retry doesn't create a second goal).
+  if (initialAmount > 0 && input.initialReserveAccountId) {
+    await assertMovementKeepsBalance(
+      { added: [{ origin_account_id: input.initialReserveAccountId, destination_account_id: null, amount: initialAmount }] },
+      options
+    );
   }
 
   const { data, error } = await supabase
@@ -322,9 +333,10 @@ export async function deleteGoal(id: string): Promise<void> {
 }
 
 /** Aporte — real money moves from a CASH/BANK account into the goal. */
-export async function addReserve(input: GoalReserveInput): Promise<void> {
+export async function addReserve(input: GoalReserveInput, options?: BalanceGuardOptions): Promise<void> {
   const supabase = await createClient();
   const user = await getUser();
+  await assertMovementKeepsBalance({ added: [{ origin_account_id: input.accountId, destination_account_id: null, amount: input.amount }] }, options);
   const { data: goal, error } = await supabase.from("goals").select("name").eq("id", input.goalId).single();
   if (error) throw new Error(error.message);
   await insertReserve(supabase, user.id, {
@@ -423,7 +435,7 @@ export async function registerGoalYield(input: GoalYieldInput): Promise<void> {
  * the same `transactions` row. The kind never changes. A recognized-yield `goal_yields` child of
  * an edited REDEEM is not recomputed — to change a redeem's amount meaningfully, delete and redo.
  */
-export async function updateGoalEntry(input: UpdateGoalEntryInput): Promise<void> {
+export async function updateGoalEntry(input: UpdateGoalEntryInput, options?: BalanceGuardOptions): Promise<void> {
   const supabase = await createClient();
 
   const { data: existing, error: fetchError } = await supabase
@@ -450,6 +462,15 @@ export async function updateGoalEntry(input: UpdateGoalEntryInput): Promise<void
     patch.destination_account_id = input.accountId;
   }
 
+  const [before] = await fetchMovementRows(supabase, [input.id]);
+  if (before) {
+    const after =
+      existing.type === "RESERVE"
+        ? { origin_account_id: input.accountId, destination_account_id: null, amount: input.amount }
+        : { origin_account_id: null, destination_account_id: input.accountId, amount: input.amount };
+    await assertMovementKeepsBalance({ removed: [before], added: [after] }, options);
+  }
+
   const { error } = await supabase.from("transactions").update(patch).eq("id", input.id);
   if (error) throw new Error(error.message);
 }
@@ -468,13 +489,19 @@ export async function updateGoalYield(input: UpdateGoalYieldInput): Promise<void
  * (origin_redeem_transaction_id ON DELETE CASCADE). Matches deleteReservoirTransaction /
  * deleteDebtTransaction.
  */
-export async function deleteGoalEntry(id: string): Promise<void> {
+export async function deleteGoalEntry(id: string, options?: BalanceGuardOptions): Promise<void> {
   const supabase = await createClient();
-  const { data: existing, error: fetchError } = await supabase.from("transactions").select("type").eq("id", id).single();
+  const { data: existing, error: fetchError } = await supabase
+    .from("transactions")
+    .select("type, origin_account_id, destination_account_id, amount")
+    .eq("id", id)
+    .single();
   if (fetchError) throw new Error(fetchError.message);
   if (existing.type !== "RESERVE" && existing.type !== "REDEEM") {
     throw new Error("Lançamento inválido para esta operação.");
   }
+  // Deleting a REDEEM takes back money that went into the account.
+  await assertMovementKeepsBalance({ removed: [existing] }, options);
   const { error } = await supabase.from("transactions").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }

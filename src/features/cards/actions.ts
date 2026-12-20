@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { withNegativeBalanceGuard, isNegativeBalanceResult, type BalanceGuardOptions } from "@/lib/utils/negative-balance";
 import * as cardsService from "@/services/cards.service";
-import { cardPurchaseSchema, updateCardPurchaseSchema, cardPaymentSchema, refundCardPurchaseSchema, advancePurchaseInstallmentsSchema, purchaseInstallmentCompetencesSchema, cardCreditSchema, type CardCreditInput, type CardPurchaseInput, type CardPaymentInput } from "@/lib/validations/cards";
+import { cardPurchaseSchema, updateCardPurchaseSchema, cardPaymentSchema, refundCardPurchaseSchema, advancePurchaseInstallmentsSchema, purchaseInstallmentCompetencesSchema, cardCreditSchema, updateCardPaymentSchema, type UpdateCardPaymentInput, type CardCreditInput, type CardPurchaseInput, type CardPaymentInput } from "@/lib/validations/cards";
 
 export async function createCardPurchaseAction(input: CardPurchaseInput) {
   const parsed = cardPurchaseSchema.parse(input);
@@ -24,12 +25,23 @@ export async function deleteCardPurchaseAction(id: string) {
   revalidatePath("/dashboard");
 }
 
-export async function registerCardPaymentAction(input: CardPaymentInput) {
+export async function registerCardPaymentAction(input: CardPaymentInput, options?: BalanceGuardOptions) {
   const parsed = cardPaymentSchema.parse(input);
-  await cardsService.registerCardPayment(parsed);
+  const guarded = await withNegativeBalanceGuard(() => cardsService.registerCardPayment(parsed, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidatePath("/cards");
   revalidatePath("/accounts");
   revalidatePath("/dashboard");
+}
+
+export async function updateCardPaymentAction(input: UpdateCardPaymentInput, options?: BalanceGuardOptions) {
+  const parsed = updateCardPaymentSchema.parse(input);
+  const guarded = await withNegativeBalanceGuard(() => cardsService.updateCardPayment(parsed, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
+  revalidatePath("/cards");
+  revalidatePath("/accounts");
+  revalidatePath("/dashboard");
+  revalidatePath("/transactions");
 }
 
 export async function refundCardPurchaseAction(input: { purchaseId: string; refundDate: string }) {

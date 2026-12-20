@@ -14,7 +14,9 @@ export function ConfirmDeleteDialog({
   trigger: React.ReactNode;
   title: string;
   description?: string;
-  onConfirm: () => Promise<void>;
+  /** Resolve `false` to keep the dialog open without an error (e.g. the user backed out of a
+   * follow-up confirmation, so nothing was deleted). */
+  onConfirm: () => Promise<void | false>;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -24,8 +26,8 @@ export function ConfirmDeleteDialog({
     setError(null);
     startTransition(async () => {
       try {
-        await onConfirm();
-        setOpen(false);
+        const result = await onConfirm();
+        if (result !== false) setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao excluir");
       }

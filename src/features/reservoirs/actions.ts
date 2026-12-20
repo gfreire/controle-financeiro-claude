@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { withNegativeBalanceGuard, isNegativeBalanceResult, type BalanceGuardOptions } from "@/lib/utils/negative-balance";
 import * as reservoirsService from "@/services/reservoirs.service";
 import {
   reservoirSchema,
@@ -47,8 +48,9 @@ export async function withdrawReservoirAction(input: ReservoirWithdrawalInput) {
   revalidatePath("/accounts");
 }
 
-export async function deleteReservoirTransactionAction(id: string) {
-  await reservoirsService.deleteReservoirTransaction(id);
+export async function deleteReservoirTransactionAction(id: string, options?: BalanceGuardOptions) {
+  const guarded = await withNegativeBalanceGuard(() => reservoirsService.deleteReservoirTransaction(id, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidatePath("/reservoirs");
   revalidatePath("/dashboard");
   revalidatePath("/accounts");

@@ -5,6 +5,8 @@ import { todayIso } from "@/lib/utils/date";
 import { createCardPurchase } from "./cards.service";
 import type { AccountDTO, FinancialInstitutionDTO } from "@/types/dto";
 import type { AccountInput } from "@/lib/validations/accounts";
+import type { BalanceGuardOptions } from "@/lib/utils/negative-balance";
+import { assertMovementKeepsBalance, assertNoNegativeBalance } from "./balance-guard";
 
 export async function getFinancialInstitutions(): Promise<FinancialInstitutionDTO[]> {
   const supabase = await createClient();
@@ -136,8 +138,25 @@ export async function createAccount(input: AccountInput): Promise<AccountDTO> {
   };
 }
 
-export async function updateAccount(id: string, input: Partial<AccountInput>): Promise<void> {
+export async function updateAccount(id: string, input: Partial<AccountInput>, options?: BalanceGuardOptions): Promise<void> {
   const supabase = await createClient();
+
+  // Lowering the initial balance shifts the whole balance down by the same amount — confirm
+  // first if that leaves a cash/bank account negative (checked before any write).
+  let accountType = input.type;
+  if (input.initialBalance !== undefined) {
+    if (!accountType) {
+      const { data: existing } = await supabase.from("accounts").select("type").eq("id", id).single();
+      accountType = existing?.type;
+    }
+    if (accountType === "CASH" || accountType === "BANK") {
+      const table = accountType === "BANK" ? "bank_accounts" : "cash_accounts";
+      const { data: ext } = await supabase.from(table).select("initial_balance").eq("account_id", id).single();
+      const delta = subtractMoney(input.initialBalance, Number(ext?.initial_balance ?? 0));
+      await assertNoNegativeBalance({ [id]: delta }, options);
+    }
+  }
+
   const { error } = await supabase
     .from("accounts")
     .update({
@@ -149,12 +168,7 @@ export async function updateAccount(id: string, input: Partial<AccountInput>): P
   if (error) throw new Error(error.message);
 
   if (input.initialBalance !== undefined) {
-    let type = input.type;
-    if (!type) {
-      const { data: existing } = await supabase.from("accounts").select("type").eq("id", id).single();
-      type = existing?.type;
-    }
-    const table = type === "BANK" ? "bank_accounts" : "cash_accounts";
+    const table = accountType === "BANK" ? "bank_accounts" : "cash_accounts";
     const { error: extError } = await supabase.from(table).update({ initial_balance: input.initialBalance }).eq("account_id", id);
     if (extError) throw new Error(extError.message);
   }
@@ -230,7 +244,7 @@ export async function registerYield(accountId: string, realBalance: number): Pro
 }
 
 /** "Ajustar Saldo": same delta calculation, tagged Ajuste (system category, INCOME or EXPENSE matching the sign) instead of Rendimentos. */
-export async function reconcileAccountBalance(accountId: string, realBalance: number): Promise<void> {
+export async function reconcileAccountBalance(accountId: string, realBalance: number, options?: BalanceGuardOptions): Promise<void> {
   const supabase = await createClient();
   const user = await getUser();
 
@@ -242,6 +256,8 @@ export async function reconcileAccountBalance(accountId: string, realBalance: nu
   if (delta === 0) return;
 
   const type = delta > 0 ? "INCOME" : "EXPENSE";
+  // A balance typed in below zero (e.g. a stray minus sign) needs the same confirmation.
+  await assertNoNegativeBalance({ [accountId]: delta }, options);
   const categoryId = await findOrCreateSystemCategory(supabase, "Ajuste", type);
 
   const { error } = await supabase.from("transactions").insert({
@@ -266,7 +282,7 @@ export async function reconcileAccountBalance(accountId: string, realBalance: nu
  *   normal card_purchases → card_installments pipeline with competence derived from closing/due day.
  * `Juros` is never pickable from a category dropdown — this is the only way to apply it.
  */
-export async function registerInterest(input: { accountId: string; amount: number; date?: string }): Promise<void> {
+export async function registerInterest(input: { accountId: string; amount: number; date?: string }, options?: BalanceGuardOptions): Promise<void> {
   const supabase = await createClient();
   const user = await getUser();
   if (input.amount <= 0) return;
@@ -290,6 +306,7 @@ export async function registerInterest(input: { accountId: string; amount: numbe
     return;
   }
 
+  await assertMovementKeepsBalance({ added: [{ origin_account_id: input.accountId, destination_account_id: null, amount: input.amount }] }, options);
   const { error: txError } = await supabase.from("transactions").insert({
     user_id: user.id,
     type: "EXPENSE",

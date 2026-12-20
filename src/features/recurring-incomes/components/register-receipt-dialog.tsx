@@ -10,6 +10,7 @@ import { registerReceiptAction, cancelReceiptAction } from "../actions";
 import { todayIso, formatDate } from "@/lib/utils/date";
 import { formatCurrency } from "@/lib/utils/currency";
 import type { AccountDTO, RecurringIncomeDTO } from "@/types/dto";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
 /**
  * Mirror of PayFixedExpenseDialog: branches on `income.receivedThisMonth`. Not received → an
@@ -28,6 +29,7 @@ export function RegisterReceiptDialog({
   trigger: React.ReactNode;
 }) {
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
   const liquidAccounts = accounts.filter((a) => a.type !== "CREDIT_CARD");
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -69,7 +71,8 @@ export function RegisterReceiptDialog({
     setError(null);
     startTransition(async () => {
       try {
-        await cancelReceiptAction(income.id, month);
+        const outcome = await guardNegative((confirmNegative) => cancelReceiptAction(income.id, month, { confirmNegative }));
+        if (!outcome.done) return;
         router.refresh();
         setOpen(false);
       } catch (e) {

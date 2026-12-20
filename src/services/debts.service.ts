@@ -4,6 +4,8 @@ import { addMoney, sumMoney } from "@/lib/utils/money";
 import { addMonthsToIsoDate, monthKey, monthsBetween, todayIso } from "@/lib/utils/date";
 import type { DebtInput, DebtTransactionInput, UpdateDebtTransactionInput } from "@/lib/validations/debts";
 import type { DebtDTO, DebtTransactionDTO } from "@/types/dto";
+import type { BalanceGuardOptions } from "@/lib/utils/negative-balance";
+import { assertMovementKeepsBalance, fetchMovementRows } from "./balance-guard";
 
 /** Whole-cent floor division — how many full `monthly` chunks fit in `total`, no float drift. */
 function centsFloorDiv(total: number, unit: number): number {
@@ -87,7 +89,7 @@ export async function getDebts(): Promise<DebtDTO[]> {
   return results;
 }
 
-export async function createDebt(input: DebtInput): Promise<string> {
+export async function createDebt(input: DebtInput, options?: BalanceGuardOptions): Promise<string> {
   const supabase = await createClient();
   const user = await getUser();
 
@@ -98,6 +100,15 @@ export async function createDebt(input: DebtInput): Promise<string> {
   // both would double-count it. `addDebtTransaction` reads the debt's `side` to post the linked
   // `transactions` row as INCOME (borrowed → money in) or EXPENSE (lent → money out).
   const movesMoney = !!input.openingAccountId && input.initialBalance > 0;
+
+  // Lending money out (RECEIVABLE opened with real money) leaves the account — confirm before
+  // the debt row exists, so a refusal leaves nothing half-created.
+  if (movesMoney && input.side === "RECEIVABLE") {
+    await assertMovementKeepsBalance(
+      { added: [{ origin_account_id: input.openingAccountId ?? null, destination_account_id: null, amount: input.initialBalance }] },
+      options
+    );
+  }
 
   const { data, error } = await supabase
     .from("debts")
@@ -124,7 +135,7 @@ export async function createDebt(input: DebtInput): Promise<string> {
       description: `Abertura da dívida ${input.agent}`,
       createLinkedTransaction: true,
       linkedAccountId: input.openingAccountId,
-    });
+    }, { confirmNegative: true }); // already checked above
   }
 
   return data.id;
@@ -189,7 +200,7 @@ export async function getDebtTransactions(debtId: string): Promise<DebtTransacti
  * but the actual deactivation is decided here, from the real post-insert balance, so it stays
  * correct even if the client's prediction and the database ever disagree.
  */
-export async function addDebtTransaction(input: DebtTransactionInput): Promise<{ settled: boolean }> {
+export async function addDebtTransaction(input: DebtTransactionInput, options?: BalanceGuardOptions): Promise<{ settled: boolean }> {
   const supabase = await createClient();
   const user = await getUser();
 
@@ -230,6 +241,13 @@ export async function addDebtTransaction(input: DebtTransactionInput): Promise<{
     // payment always is for this debt's side, see debt-form-dialog.tsx) — falling back to it
     // on an "increase" entry (opposite type) would silently attach a mismatched category.
     const categoryId = input.categoryId !== undefined ? input.categoryId : isReduction ? debt.default_category_id : null;
+
+    if (type === "EXPENSE") {
+      await assertMovementKeepsBalance(
+        { added: [{ origin_account_id: input.linkedAccountId, destination_account_id: null, amount: Math.abs(input.amount) }] },
+        options
+      );
+    }
 
     const { data: transaction, error: txError } = await supabase
       .from("transactions")
@@ -274,7 +292,7 @@ export async function addDebtTransaction(input: DebtTransactionInput): Promise<{
  * Recomputes and re-applies the same settle-to-zero auto-deactivation addDebtTransaction does,
  * since an edit can just as well bring the balance to zero as a new entry can.
  */
-export async function updateDebtTransaction(input: UpdateDebtTransactionInput): Promise<{ settled: boolean }> {
+export async function updateDebtTransaction(input: UpdateDebtTransactionInput, options?: BalanceGuardOptions): Promise<{ settled: boolean }> {
   const supabase = await createClient();
 
   const { data: existing, error: fetchError } = await supabase
@@ -298,6 +316,10 @@ export async function updateDebtTransaction(input: UpdateDebtTransactionInput): 
   const description = input.description ?? `Movimentação da dívida ${debt.agent}`;
 
   if (existing.linked_transaction_id) {
+    const [before] = await fetchMovementRows(supabase, [existing.linked_transaction_id]);
+    if (before) {
+      await assertMovementKeepsBalance({ removed: [before], added: [{ ...before, amount: Math.abs(input.amount) }] }, options);
+    }
     const { error: txError } = await supabase
       .from("transactions")
       .update({
@@ -327,7 +349,7 @@ export async function updateDebtTransaction(input: UpdateDebtTransactionInput): 
 /** Mirrors reservoirs.service.ts#deleteReservoirTransaction: a ledger entry's only reason to
  * exist, when linked, is to represent that specific movement — deleting it without its linked
  * `transactions` row would leave a dangling, purposeless transaction with no ledger trace. */
-export async function deleteDebtTransaction(id: string): Promise<void> {
+export async function deleteDebtTransaction(id: string, options?: BalanceGuardOptions): Promise<void> {
   const supabase = await createClient();
   const { data: existing, error: fetchError } = await supabase
     .from("debt_transactions")
@@ -335,6 +357,10 @@ export async function deleteDebtTransaction(id: string): Promise<void> {
     .eq("id", id)
     .single();
   if (fetchError) throw new Error(fetchError.message);
+
+  if (existing.linked_transaction_id) {
+    await assertMovementKeepsBalance({ removed: await fetchMovementRows(supabase, [existing.linked_transaction_id]) }, options);
+  }
 
   const { error } = await supabase.from("debt_transactions").delete().eq("id", id);
   if (error) throw new Error(error.message);

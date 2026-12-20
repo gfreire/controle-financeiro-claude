@@ -754,3 +754,22 @@ as parcelas vão); "Antecipar" continua só aumentando o vermelho. Junto: a list
 Pedido do usuário: poder usar a data de hoje no início e/ou no fim do período personalizado, pra o
 relatório ficar dinâmico. Gravado como flag por ponta (não como a data do dia em que salvou, que
 congelaria o período) e resolvido a cada abertura em `resolveReportPeriod`.
+
+## 2026-12-20 — Apagar/editar pagamento de fatura e confirmação de saldo negativo (sem migration)
+
+Bug: em 18/12 o usuário tentou apagar 3 vezes um "Pagamento de Cartão" em Lançamentos e deu
+erro `violates foreign key constraint "card_payments_transaction_id_fkey"` — `deleteTransaction`
+apagava só a linha de `transactions`, e `card_payments.transaction_id` não tem ON DELETE. O
+motivo de apagar: na correria ele escolheu a conta pagadora errada e acabou contornando com uma
+transferência entre contas. Pedido: poder apagar E editar o pagamento. Resolvido em código, sem
+migration: o delete apaga `card_payments` antes (e recoloca se o delete da transação falhar);
+a edição reaproveita o `PaymentForm` (`updateCardPayment`, conta/valor/data nas duas linhas).
+
+No mesmo pedido: ele mesmo tinha liberado contas ficarem negativas, mas o caso mostrou que um
+saldo negativo costuma ser erro de input — então negativo continua permitido, só que sempre com
+confirmação, e a pedido dele numa varredura do sistema todo (todas as operações que tiram
+dinheiro de uma conta). Escolhido um guard único no servidor (`balance-guard.ts`), chamado antes
+da primeira escrita de cada operação, para que a recusa não deixe nada pela metade e o reenvio
+confirmado refaça a operação inteira (ex.: `createGoal`/`createDebt` checam antes de criar a
+meta/dívida). Ficaram de fora: criar conta com saldo inicial negativo e o onboarding (o usuário
+digita o próprio saldo de partida ali).

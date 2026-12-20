@@ -9,6 +9,7 @@ import { registerYieldAction, reconcileBalanceAction } from "../actions";
 import { formatCurrency } from "@/lib/utils/currency";
 import { addMoney, subtractMoney } from "@/lib/utils/money";
 import type { AccountDTO } from "@/types/dto";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
 export function BalanceAdjustDialog({ account, mode, trigger }: { account: AccountDTO; mode: "yield" | "reconcile"; trigger: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -27,6 +28,7 @@ export function BalanceAdjustDialog({ account, mode, trigger }: { account: Accou
  * unmounts the content on close, so state starts fresh on every open. */
 export function BalanceAdjustForm({ account, mode, onDone }: { account: AccountDTO; mode: "yield" | "reconcile"; onDone: () => void }) {
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   // Two optional, linked fields: the real balance and the difference itself (the yield, or the
@@ -57,8 +59,12 @@ export function BalanceAdjustForm({ account, mode, onDone }: { account: AccountD
     }
     startTransition(async () => {
       try {
-        if (mode === "yield") await registerYieldAction(account.id, value);
-        else await reconcileBalanceAction(account.id, value);
+        if (mode === "yield") {
+          await registerYieldAction(account.id, value);
+        } else {
+          const outcome = await guardNegative((confirmNegative) => reconcileBalanceAction(account.id, value, { confirmNegative }));
+          if (!outcome.done) return;
+        }
         router.refresh();
         onDone();
       } catch (e) {

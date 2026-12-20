@@ -15,6 +15,7 @@ import { formatCurrency } from "@/lib/utils/currency";
 import { addMoney, roundMoney } from "@/lib/utils/money";
 import type { AccountDTO, CategoryDTO, DebtTransactionDTO } from "@/types/dto";
 import type { DebtSide } from "@/types/database";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
 const NONE = "NONE";
 
@@ -53,6 +54,7 @@ export function DebtTransactionDialog({
   const isEdit = !!entry;
   const isLinked = !!entry?.linkedTransactionId;
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -143,7 +145,8 @@ export function DebtTransactionDialog({
       }
       startTransition(async () => {
         try {
-          await updateDebtTransactionAction(parsed.data);
+          const outcome = await guardNegative((confirmNegative) => updateDebtTransactionAction(parsed.data, { confirmNegative }));
+          if (!outcome.done) return;
           router.refresh();
           setOpen(false);
         } catch (e) {
@@ -168,7 +171,8 @@ export function DebtTransactionDialog({
     }
     startTransition(async () => {
       try {
-        await addDebtTransactionAction(parsed.data);
+        const outcome = await guardNegative((confirmNegative) => addDebtTransactionAction(parsed.data, { confirmNegative }));
+        if (!outcome.done) return;
         router.refresh();
         resetAndClose();
       } catch (e) {

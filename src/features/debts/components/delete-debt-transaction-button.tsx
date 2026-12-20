@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { deleteDebtTransactionAction } from "../actions";
 import { Trash2 } from "lucide-react";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
 export function DeleteDebtTransactionButton({
   entryId,
@@ -15,6 +16,7 @@ export function DeleteDebtTransactionButton({
   isLinked: boolean;
 }) {
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
 
   return (
     <ConfirmDeleteDialog
@@ -26,7 +28,8 @@ export function DeleteDebtTransactionButton({
       title={`Excluir "${description || "lançamento"}"?`}
       description={isLinked ? "Isso também exclui o lançamento vinculado na conta." : undefined}
       onConfirm={async () => {
-        await deleteDebtTransactionAction(entryId);
+        const outcome = await guardNegative((confirmNegative) => deleteDebtTransactionAction(entryId, { confirmNegative }));
+        if (!outcome.done) return false;
         router.refresh();
       }}
     />

@@ -7,6 +7,7 @@ import { InstallAppBanner } from "@/components/layout/install-app-banner";
 import { BottomNavigation } from "@/components/layout/bottom-navigation";
 import { NavigationProgressProvider } from "@/components/providers/navigation-progress";
 import { HelpTourProvider } from "@/components/ui/help-hint";
+import { NegativeBalanceConfirmProvider } from "@/components/providers/negative-balance-confirm";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
@@ -22,17 +23,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <NavigationProgressProvider>
-      <div className="flex min-h-svh">
-        <Sidebar />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Header userName={profile.name} userEmail={user.email ?? null} />
-          <InstallAppBanner />
-          <main className="flex-1 overflow-x-hidden p-4 pb-20 standalone:max-md:pb-24 md:p-6 md:pb-6">
-            <HelpTourProvider>{children}</HelpTourProvider>
-          </main>
+      <NegativeBalanceConfirmProvider>
+        <div className="flex min-h-svh">
+          <Sidebar />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Header userName={profile.name} userEmail={user.email ?? null} />
+            <InstallAppBanner />
+            <main className="flex-1 overflow-x-hidden p-4 pb-20 standalone:max-md:pb-24 md:p-6 md:pb-6">
+              <HelpTourProvider>{children}</HelpTourProvider>
+            </main>
+          </div>
+          <BottomNavigation />
         </div>
-        <BottomNavigation />
-      </div>
+      </NegativeBalanceConfirmProvider>
     </NavigationProgressProvider>
   );
 }

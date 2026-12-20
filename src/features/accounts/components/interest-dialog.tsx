@@ -10,6 +10,7 @@ import { registerInterestSchema } from "@/lib/validations/accounts";
 import { todayIso } from "@/lib/utils/date";
 import { roundMoney } from "@/lib/utils/money";
 import type { AccountDTO } from "@/types/dto";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
 /**
  * "Lançar Juros" — a dedicated entry point for interest, the same shape as "Informar Rendimento":
@@ -37,6 +38,7 @@ export function InterestDialog({ account, trigger }: { account: AccountDTO; trig
  * content on close, so state starts fresh on every open. */
 export function InterestForm({ account, onDone }: { account: AccountDTO; onDone: () => void }) {
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
@@ -61,7 +63,8 @@ export function InterestForm({ account, onDone }: { account: AccountDTO; onDone:
     }
     startTransition(async () => {
       try {
-        await registerInterestAction(parsed.data);
+        const outcome = await guardNegative((confirmNegative) => registerInterestAction(parsed.data, { confirmNegative }));
+        if (!outcome.done) return;
         router.refresh();
         onDone();
       } catch (e) {

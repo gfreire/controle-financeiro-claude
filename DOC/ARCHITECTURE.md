@@ -583,7 +583,9 @@ None of these are added to `getTransactionsFiltered` (no real row).
 
 ## transactions.service.ts
 ```
-createTransaction(data) / updateTransaction(id, data) / deleteTransaction(id) / getTransactions(filters)
+createTransaction(data, opts?) / updateTransaction(id, data, opts?) / deleteTransaction(id, opts?) / getTransactions(filters)
+  -- opts = BalanceGuardOptions { confirmNegative } (see AI_CONTEXT "Saldo negativo exige confirmação");
+  -- deleteTransaction of a CREDIT_CARD_PAYMENT also deletes its card_payments row
 refundTransaction(transactionId, refundDate)
   -- full refund of an off-card expense: reclassify the original to Estorno (EXPENSE), create
   -- a new INCOME transaction (Estorno) same amount, same origin account, dated when the
@@ -672,7 +674,8 @@ getCardSummary(creditCardId, viewedMonth, creditLimit) → CardSummaryDTO
   -- !paid_before_system, floored at 0. totalCommitted = getCardTotalCommitted.
   -- openInvoiceMonth/openInvoiceAmount = the competence a purchase made TODAY would fall in,
   -- always anchored to today.
-registerCardPayment(data)
+registerCardPayment(data, opts?)
+updateCardPayment({ transactionId, accountId, amount, paymentDate }, opts?)  -- edits both the transaction and its card_payments row
   -- creates the CREDIT_CARD_PAYMENT transaction + the linked card_payments row. description
   -- default "Pagamento da fatura do cartão {nome}". Tags the transaction with the is_system
   -- EXPENSE category "Pagamento de Cartão" (getCardPaymentCategoryId) — automatic, label

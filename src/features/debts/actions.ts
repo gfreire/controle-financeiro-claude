@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { withNegativeBalanceGuard, isNegativeBalanceResult, type BalanceGuardOptions } from "@/lib/utils/negative-balance";
 import * as debtsService from "@/services/debts.service";
 import {
   debtSchema,
@@ -20,9 +21,10 @@ function revalidateDebtPaths() {
   for (const p of DEBT_PATHS) revalidatePath(p);
 }
 
-export async function createDebtAction(input: DebtInput) {
+export async function createDebtAction(input: DebtInput, options?: BalanceGuardOptions) {
   const parsed = debtSchema.parse(input);
-  await debtsService.createDebt(parsed);
+  const guarded = await withNegativeBalanceGuard(() => debtsService.createDebt(parsed, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidateDebtPaths();
   // A PERSONAL debt can open with a linked money movement (openingAccountId) — that touches an
   // account balance and the dashboard, same as addDebtTransactionAction.
@@ -36,26 +38,29 @@ export async function updateDebtAction(input: UpdateDebtInput) {
   revalidateDebtPaths();
 }
 
-export async function addDebtTransactionAction(input: DebtTransactionInput) {
+export async function addDebtTransactionAction(input: DebtTransactionInput, options?: BalanceGuardOptions) {
   const parsed = debtTransactionSchema.parse(input);
-  const result = await debtsService.addDebtTransaction(parsed);
+  const result = await withNegativeBalanceGuard(() => debtsService.addDebtTransaction(parsed, options));
+  if (isNegativeBalanceResult(result)) return result;
   revalidateDebtPaths();
   revalidatePath("/dashboard");
   revalidatePath("/accounts");
   return result;
 }
 
-export async function updateDebtTransactionAction(input: UpdateDebtTransactionInput) {
+export async function updateDebtTransactionAction(input: UpdateDebtTransactionInput, options?: BalanceGuardOptions) {
   const parsed = updateDebtTransactionSchema.parse(input);
-  const result = await debtsService.updateDebtTransaction(parsed);
+  const result = await withNegativeBalanceGuard(() => debtsService.updateDebtTransaction(parsed, options));
+  if (isNegativeBalanceResult(result)) return result;
   revalidateDebtPaths();
   revalidatePath("/dashboard");
   revalidatePath("/accounts");
   return result;
 }
 
-export async function deleteDebtTransactionAction(id: string) {
-  await debtsService.deleteDebtTransaction(id);
+export async function deleteDebtTransactionAction(id: string, options?: BalanceGuardOptions) {
+  const guarded = await withNegativeBalanceGuard(() => debtsService.deleteDebtTransaction(id, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidateDebtPaths();
   revalidatePath("/dashboard");
   revalidatePath("/accounts");

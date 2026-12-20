@@ -10,6 +10,7 @@ import { addReserveAction } from "../actions";
 import { goalReserveSchema } from "@/lib/validations/goals";
 import { todayIso } from "@/lib/utils/date";
 import type { AccountDTO } from "@/types/dto";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
 export function ReserveDialog({
   goalId,
@@ -24,6 +25,7 @@ export function ReserveDialog({
   trigger: React.ReactNode;
 }) {
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +61,8 @@ export function ReserveDialog({
     }
     startTransition(async () => {
       try {
-        await addReserveAction(parsed.data);
+        const outcome = await guardNegative((confirmNegative) => addReserveAction(parsed.data, { confirmNegative }));
+        if (!outcome.done) return;
         router.refresh();
         setOpen(false);
       } catch (e) {

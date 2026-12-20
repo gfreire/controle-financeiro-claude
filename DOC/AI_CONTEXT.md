@@ -121,6 +121,13 @@ movimentação") and from `/transactions`' "Nova movimentação" → "Pagar Fatu
 form, never the plain transaction form, which only offers `EXPENSE`/`INCOME`/`TRANSFER`. "Pagar fatura" suggests the statement balance due through
 today's real month (`getCardBalanceThroughMonth`), not the lifetime balance.
 
+**Editing / deleting a payment** keeps both rows in step. Edit: the pencil on a "Pagamento de
+Cartão" row in Lançamentos opens the same `PaymentForm` in edit mode → `updateCardPayment`
+(conta pagadora, valor, data on the transaction AND its `card_payments` row; the card itself
+never changes — wrong card = delete and pay again). Delete: `deleteTransaction` removes the
+`card_payments` row first, then the transaction (`card_payments.transaction_id` has no ON
+DELETE, so deleting the transaction alone fails on the FK).
+
 `registerCardPayment` defaults the description to `"Pagamento da fatura do cartão {nome}"` and
 tags the transaction with the `is_system` `EXPENSE` category `Pagamento de Cartão` (migration
 `0031`) — automatically, a label only, changes nothing in analytics.
@@ -1481,3 +1488,22 @@ grows beyond close friends; not a substitute for legal review.
 The system should let the user answer: Where am I spending the most? How did spending evolve?
 Which categories are growing? What changed vs. last month? Designed for financial exploration
 and insight, not just bookkeeping.
+
+
+# Saldo negativo exige confirmação
+
+Uma conta CASH/BANK pode ficar negativa, mas nunca em silêncio (pedido do usuário: um saldo
+negativo quase sempre é conta ou valor digitado errado). Toda operação que tira dinheiro de uma
+conta — lançamento novo/editado/excluído (inclusive excluir uma receita), pagar/editar fatura,
+juros, ajustar saldo, saldo inicial, aporte/edição/exclusão em meta, pagamento/abertura/edição/
+exclusão de dívida, pagar despesa programada, desfazer recebimento de receita recorrente,
+excluir saque de receita programada — passa por `services/balance-guard.ts` ANTES da primeira
+escrita: se alguma conta perdendo dinheiro terminaria abaixo de zero (inclusive uma já negativa
+ficando mais negativa), lança `NegativeBalanceError`. A Server Action devolve
+`{ negativeBalance: [...] }` (via `withNegativeBalanceGuard`) e o formulário, usando
+`useNegativeBalanceGuard()` (`components/providers/negative-balance-confirm.tsx`, montado no
+layout `(app)`), mostra o diálogo "A conta vai ficar negativa" com saldo atual → saldo final;
+"Salvar mesmo assim" reenvia com `confirmNegative: true`, "Voltar e corrigir" volta ao
+formulário sem gravar nada. O limite é zero, não o cheque especial. Cartão de crédito não passa
+por aqui (o aviso de limite continua no `AccountCard`). Qualquer operação nova que mova dinheiro
+de conta deve usar o guard.

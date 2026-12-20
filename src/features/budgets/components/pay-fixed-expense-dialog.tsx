@@ -12,9 +12,11 @@ import { todayIso, formatDate } from "@/lib/utils/date";
 import { formatCurrency } from "@/lib/utils/currency";
 import { textIncludes } from "@/lib/utils/normalize";
 import type { AccountDTO, FixedExpenseDTO } from "@/types/dto";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
 export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { expense: FixedExpenseDTO; accounts: AccountDTO[]; month: string; trigger: React.ReactNode }) {
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -106,15 +108,21 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
     }
     startTransition(async () => {
       try {
-        await payFixedExpenseAction({
-          fixedExpenseId: expense.id,
-          originAccountId: accountId,
-          amount: value,
-          date,
-          description: `Pagamento — ${expense.name}`,
-          categoryId: expense.categoryId,
-          subcategoryId: expense.subcategoryId,
-        });
+        const outcome = await guardNegative((confirmNegative) =>
+          payFixedExpenseAction(
+            {
+              fixedExpenseId: expense.id,
+              originAccountId: accountId,
+              amount: value,
+              date,
+              description: `Pagamento — ${expense.name}`,
+              categoryId: expense.categoryId,
+              subcategoryId: expense.subcategoryId,
+            },
+            { confirmNegative }
+          )
+        );
+        if (!outcome.done) return;
         router.refresh();
         setOpen(false);
       } catch (e) {

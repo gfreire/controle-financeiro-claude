@@ -7,6 +7,7 @@ import { createTransaction } from "./transactions.service";
 import { createCardPurchase } from "./cards.service";
 import type { FixedExpenseInput } from "@/lib/validations/fixed-expenses";
 import type { FixedExpenseDTO } from "@/types/dto";
+import type { BalanceGuardOptions } from "@/lib/utils/negative-balance";
 
 // Sentinel for "this amount has always applied" — what a brand-new fixed expense's first history
 // row gets, and what the pre-migration backfill used, so a never-edited amount still shows
@@ -243,7 +244,7 @@ export async function payFixedExpense(input: {
   description?: string;
   categoryId?: string | null;
   subcategoryId?: string | null;
-}): Promise<void> {
+}, options?: BalanceGuardOptions): Promise<void> {
   if (!(input.amount > 0)) throw new Error("Valor deve ser maior que zero");
   const supabase = await createClient();
   const [{ data: expense }, { data: account, error: accountError }] = await Promise.all([
@@ -276,7 +277,7 @@ export async function payFixedExpense(input: {
     categoryId: input.categoryId ?? undefined,
     subcategoryId: input.subcategoryId ?? undefined,
     fixedExpenseId: input.fixedExpenseId,
-  });
+  }, options);
 }
 
 /**

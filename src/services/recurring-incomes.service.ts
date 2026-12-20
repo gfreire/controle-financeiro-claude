@@ -5,6 +5,8 @@ import { sumMoney } from "@/lib/utils/money";
 import { createTransaction } from "./transactions.service";
 import type { RecurringIncomeInput, RegisterReceiptInput } from "@/lib/validations/recurring-incomes";
 import type { RecurringIncomeDTO } from "@/types/dto";
+import type { BalanceGuardOptions } from "@/lib/utils/negative-balance";
+import { assertMovementKeepsBalance, fetchMovementRows } from "./balance-guard";
 
 /**
  * Receitas Recorrentes (migration 0038) — the mirror of fixed-expenses.service for predictable
@@ -176,7 +178,7 @@ export async function registerReceipt(input: RegisterReceiptInput): Promise<void
 
 /** Rolls back this month's receipt — deletes the linked INCOME transaction(s) dated in the
  * month. Mirror of cancelFixedExpensePayment. */
-export async function cancelReceipt(recurringIncomeId: string, month: string): Promise<void> {
+export async function cancelReceipt(recurringIncomeId: string, month: string, options?: BalanceGuardOptions): Promise<void> {
   const supabase = await createClient();
   const user = await getUser();
   const monthStart = startOfMonth(month);
@@ -191,6 +193,8 @@ export async function cancelReceipt(recurringIncomeId: string, month: string): P
     .lte("date", monthEnd);
   if (error) throw new Error(error.message);
   if (linked?.length) {
+    // Undoing a receipt takes the money back out of the account — confirm if that goes negative.
+    await assertMovementKeepsBalance({ removed: await fetchMovementRows(supabase, linked.map((t) => t.id)) }, options);
     const { error: delError } = await supabase.from("transactions").delete().in("id", linked.map((t) => t.id));
     if (delError) throw new Error(delError.message);
   }

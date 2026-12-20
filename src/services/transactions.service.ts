@@ -3,6 +3,8 @@ import { getUser } from "@/lib/auth/getUser";
 import type { TransactionInput } from "@/lib/validations/transactions";
 import type { TransactionViewDTO } from "@/types/dto";
 import type { TransactionRow, AccountType } from "@/types/database";
+import type { BalanceGuardOptions } from "@/lib/utils/negative-balance";
+import { assertMovementKeepsBalance } from "./balance-guard";
 
 export type TransactionFilters = {
   periodStart?: string;
@@ -23,9 +25,14 @@ function resolveDescription(type: TransactionInput["type"] | undefined, descript
   return type === "TRANSFER" ? TRANSFER_DEFAULT_DESCRIPTION : null;
 }
 
-export async function createTransaction(input: TransactionInput): Promise<string> {
+export async function createTransaction(input: TransactionInput, options?: BalanceGuardOptions): Promise<string> {
   const supabase = await createClient();
   const user = await getUser();
+
+  await assertMovementKeepsBalance(
+    { added: [{ origin_account_id: input.originAccountId ?? null, destination_account_id: input.destinationAccountId ?? null, amount: input.amount }] },
+    options
+  );
 
   const { data, error } = await supabase
     .from("transactions")
@@ -68,7 +75,7 @@ function sidesAndCategoryForType(input: Partial<TransactionInput>): Record<strin
   }
 }
 
-export async function updateTransaction(id: string, input: Partial<TransactionInput>): Promise<void> {
+export async function updateTransaction(id: string, input: Partial<TransactionInput>, options?: BalanceGuardOptions): Promise<void> {
   const supabase = await createClient();
   const patch: Record<string, unknown> = {};
   if (input.type !== undefined) patch.type = input.type;
@@ -90,14 +97,62 @@ export async function updateTransaction(id: string, input: Partial<TransactionIn
   if (input.subcategoryId !== undefined) patch.subcategory_id = input.subcategoryId;
   if (input.type !== undefined) Object.assign(patch, sidesAndCategoryForType(input));
 
+  // Only an edit that touches amount or either side can move a balance (an inline description or
+  // category edit never does) — skip the extra read otherwise.
+  if ("amount" in patch || "origin_account_id" in patch || "destination_account_id" in patch) {
+    const { data: before, error: beforeError } = await supabase
+      .from("transactions")
+      .select("origin_account_id, destination_account_id, amount")
+      .eq("id", id)
+      .single();
+    if (beforeError) throw new Error(beforeError.message);
+    const after = {
+      origin_account_id: "origin_account_id" in patch ? (patch.origin_account_id as string | null) : before.origin_account_id,
+      destination_account_id: "destination_account_id" in patch ? (patch.destination_account_id as string | null) : before.destination_account_id,
+      amount: "amount" in patch ? (patch.amount as number) : before.amount,
+    };
+    await assertMovementKeepsBalance({ removed: [before], added: [after] }, options);
+  }
+
   const { error } = await supabase.from("transactions").update(patch).eq("id", id);
   if (error) throw new Error(error.message);
 }
 
-export async function deleteTransaction(id: string): Promise<void> {
+/**
+ * Deleting a CREDIT_CARD_PAYMENT also deletes its `card_payments` row — the two are one payment
+ * (insertCardPayment in cards.service writes both). The FK card_payments.transaction_id has no
+ * ON DELETE, so deleting only the transaction failed with
+ * "violates foreign key constraint card_payments_transaction_id_fkey" (bug of 2026-12-18). The
+ * card_payments row goes first; if the transaction delete then fails, it's put back so the
+ * card's balance never loses a payment whose money still left the account.
+ */
+export async function deleteTransaction(id: string, options?: BalanceGuardOptions): Promise<void> {
   const supabase = await createClient();
+  const { data: row, error: rowError } = await supabase
+    .from("transactions")
+    .select("type, origin_account_id, destination_account_id, amount")
+    .eq("id", id)
+    .single();
+  if (rowError) throw new Error(rowError.message);
+
+  await assertMovementKeepsBalance({ removed: [row] }, options);
+
+  let removedPayment: Record<string, unknown> | null = null;
+  if (row.type === "CREDIT_CARD_PAYMENT") {
+    const { data: payment, error: paymentError } = await supabase.from("card_payments").select("*").eq("transaction_id", id).maybeSingle();
+    if (paymentError) throw new Error(paymentError.message);
+    if (payment) {
+      const { error: deletePaymentError } = await supabase.from("card_payments").delete().eq("id", payment.id);
+      if (deletePaymentError) throw new Error(deletePaymentError.message);
+      removedPayment = payment;
+    }
+  }
+
   const { error } = await supabase.from("transactions").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (removedPayment) await supabase.from("card_payments").insert(removedPayment);
+    throw new Error(error.message);
+  }
 }
 
 /**

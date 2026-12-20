@@ -5,6 +5,7 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { deleteGoalEntryAction, deleteGoalYieldAction } from "../actions";
 import { Trash2 } from "lucide-react";
 import type { GoalEntryDTO } from "@/types/dto";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
 const LABEL: Record<GoalEntryDTO["kind"], string> = {
   RESERVE: "aporte",
@@ -14,6 +15,7 @@ const LABEL: Record<GoalEntryDTO["kind"], string> = {
 
 export function DeleteGoalEntryButton({ entry }: { entry: GoalEntryDTO }) {
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
   const kindLabel = LABEL[entry.kind];
 
   return (
@@ -33,7 +35,8 @@ export function DeleteGoalEntryButton({ entry }: { entry: GoalEntryDTO }) {
         if (entry.kind === "YIELD") {
           await deleteGoalYieldAction(entry.id);
         } else {
-          await deleteGoalEntryAction(entry.id);
+          const outcome = await guardNegative((confirmNegative) => deleteGoalEntryAction(entry.id, { confirmNegative }));
+          if (!outcome.done) return false;
         }
         router.refresh();
       }}

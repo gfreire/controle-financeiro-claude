@@ -9,6 +9,8 @@ import type {
   UpdateReservoirInput,
 } from "@/lib/validations/reservoirs";
 import type { ReservoirDTO, ReservoirTransactionDTO } from "@/types/dto";
+import type { BalanceGuardOptions } from "@/lib/utils/negative-balance";
+import { assertMovementKeepsBalance, fetchMovementRows } from "./balance-guard";
 
 export async function getReservoirs(): Promise<ReservoirDTO[]> {
   const supabase = await createClient();
@@ -181,7 +183,7 @@ export async function withdrawReservoir(input: ReservoirWithdrawalInput): Promis
 /** Deletes a ledger entry. A withdrawal's linked transaction/card purchase is deleted along
  * with it — otherwise the real money movement it represents would stay while the ledger no
  * longer shows the withdrawal that caused it. */
-export async function deleteReservoirTransaction(id: string): Promise<void> {
+export async function deleteReservoirTransaction(id: string, options?: BalanceGuardOptions): Promise<void> {
   const supabase = await createClient();
   const { data: existing, error: fetchError } = await supabase
     .from("reservoir_transactions")
@@ -189,6 +191,11 @@ export async function deleteReservoirTransaction(id: string): Promise<void> {
     .eq("id", id)
     .single();
   if (fetchError) throw new Error(fetchError.message);
+
+  // Deleting a withdrawal takes back money that went INTO an account — can leave it negative.
+  if (existing.linked_transaction_id) {
+    await assertMovementKeepsBalance({ removed: await fetchMovementRows(supabase, [existing.linked_transaction_id]) }, options);
+  }
 
   const { error } = await supabase.from("reservoir_transactions").delete().eq("id", id);
   if (error) throw new Error(error.message);

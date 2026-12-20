@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { withNegativeBalanceGuard, isNegativeBalanceResult, type BalanceGuardOptions } from "@/lib/utils/negative-balance";
 import * as accountsService from "@/services/accounts.service";
 import { accountSchema, updateAccountSchema, registerYieldSchema, reconcileBalanceSchema, registerInterestSchema, type AccountInput } from "@/lib/validations/accounts";
 
@@ -11,9 +12,10 @@ export async function createAccountAction(input: AccountInput) {
   revalidatePath("/dashboard");
 }
 
-export async function updateAccountAction(id: string, input: Partial<AccountInput>) {
+export async function updateAccountAction(id: string, input: Partial<AccountInput>, options?: BalanceGuardOptions) {
   const parsed = updateAccountSchema.parse({ id, ...input });
-  await accountsService.updateAccount(id, parsed);
+  const guarded = await withNegativeBalanceGuard(() => accountsService.updateAccount(id, parsed, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidatePath("/accounts");
   revalidatePath("/dashboard");
 }
@@ -31,16 +33,18 @@ export async function registerYieldAction(accountId: string, realBalance: number
   revalidatePath("/dashboard");
 }
 
-export async function reconcileBalanceAction(accountId: string, realBalance: number) {
+export async function reconcileBalanceAction(accountId: string, realBalance: number, options?: BalanceGuardOptions) {
   const parsed = reconcileBalanceSchema.parse({ accountId, realBalance });
-  await accountsService.reconcileAccountBalance(parsed.accountId, parsed.realBalance);
+  const guarded = await withNegativeBalanceGuard(() => accountsService.reconcileAccountBalance(parsed.accountId, parsed.realBalance, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidatePath("/accounts");
   revalidatePath("/dashboard");
 }
 
-export async function registerInterestAction(input: { accountId: string; amount: number; date: string }) {
+export async function registerInterestAction(input: { accountId: string; amount: number; date: string }, options?: BalanceGuardOptions) {
   const parsed = registerInterestSchema.parse(input);
-  await accountsService.registerInterest(parsed);
+  const guarded = await withNegativeBalanceGuard(() => accountsService.registerInterest(parsed, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidatePath("/accounts");
   revalidatePath("/dashboard");
   revalidatePath("/cards");

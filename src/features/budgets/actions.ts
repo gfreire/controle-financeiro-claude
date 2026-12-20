@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { withNegativeBalanceGuard, isNegativeBalanceResult, type BalanceGuardOptions } from "@/lib/utils/negative-balance";
 import * as budgetsService from "@/services/budgets.service";
 import * as fixedExpensesService from "@/services/fixed-expenses.service";
 import { budgetSchema, updateBudgetSchema, type BudgetInput } from "@/lib/validations/budgets";
@@ -71,8 +72,9 @@ export async function payFixedExpenseAction(input: {
   description?: string;
   categoryId?: string | null;
   subcategoryId?: string | null;
-}) {
-  await fixedExpensesService.payFixedExpense(input);
+}, options?: BalanceGuardOptions) {
+  const guarded = await withNegativeBalanceGuard(() => fixedExpensesService.payFixedExpense(input, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidatePath("/budgets");
   revalidatePath("/dashboard");
   revalidatePath("/accounts");

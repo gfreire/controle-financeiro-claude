@@ -16,6 +16,7 @@ import { createTransactionAction, updateTransactionAction } from "../actions";
 import { transactionSchema, type TransactionType } from "@/lib/validations/transactions";
 import { todayIso } from "@/lib/utils/date";
 import type { AccountDTO, CategoryDTO, TransactionViewDTO } from "@/types/dto";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
 const NONE = "NONE";
 
@@ -51,6 +52,10 @@ export function TransactionFormDialog({
   transaction?: TransactionViewDTO;
 }) {
   const isEdit = !!transaction;
+  // A "Pagamento de Cartão" row edits through the Pagar fatura form (conta pagadora, valor, data),
+  // which keeps its card_payments row in step — never through the plain INCOME/EXPENSE/TRANSFER form.
+  const isCardPaymentEdit = transaction?.type === "CREDIT_CARD_PAYMENT";
+  const editedCard = isCardPaymentEdit ? accounts.find((a) => a.id === transaction?.destinationAccountId) : undefined;
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<MovementKind>("TRANSACTION");
   const [accountId, setAccountId] = useState("");
@@ -84,7 +89,7 @@ export function TransactionFormDialog({
         )}
       </DialogTrigger>
       <DialogContent>
-        <DialogTitle>{isEdit ? "Editar movimentação" : "Nova movimentação"}</DialogTitle>
+        <DialogTitle>{isCardPaymentEdit ? "Editar pagamento de fatura" : isEdit ? "Editar movimentação" : "Nova movimentação"}</DialogTitle>
 
         {!isEdit && (
           <Field>
@@ -106,7 +111,16 @@ export function TransactionFormDialog({
           </Field>
         )}
 
-        {kind === "TRANSACTION" && <TransactionForm accounts={accounts} categories={initialCategories} transaction={transaction} onDone={close} />}
+        {isCardPaymentEdit && editedCard && (
+          <PaymentForm
+            card={editedCard}
+            payerAccounts={accounts.filter((a) => a.type !== "CREDIT_CARD")}
+            payment={{ transactionId: transaction.id, accountId: transaction.originAccountId ?? "", amount: transaction.amount, date: transaction.date }}
+            onDone={close}
+          />
+        )}
+        {isCardPaymentEdit && !editedCard && <p className="text-sm opacity-70">O cartão deste pagamento não está mais ativo.</p>}
+        {kind === "TRANSACTION" && !isCardPaymentEdit && <TransactionForm accounts={accounts} categories={initialCategories} transaction={transaction} onDone={close} />}
         {/* key remounts the form on an account switch, so its state follows the newly picked account. */}
         {kind === "YIELD" && selectedAccount && <BalanceAdjustForm key={selectedAccount.id} account={selectedAccount} mode="yield" onDone={close} />}
         {kind === "INTEREST" && selectedAccount && <InterestForm key={selectedAccount.id} account={selectedAccount} onDone={close} />}
@@ -140,6 +154,7 @@ function TransactionForm({
 }) {
   const isEdit = !!transaction;
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState(initialCategories);
@@ -178,9 +193,11 @@ function TransactionForm({
     startTransition(async () => {
       try {
         if (isEdit) {
-          await updateTransactionAction({ id: transaction.id, ...parsed.data });
+          const outcome = await guardNegative((confirmNegative) => updateTransactionAction({ id: transaction.id, ...parsed.data }, { confirmNegative }));
+          if (!outcome.done) return;
         } else {
-          await createTransactionAction(parsed.data);
+          const outcome = await guardNegative((confirmNegative) => createTransactionAction(parsed.data, { confirmNegative }));
+          if (!outcome.done) return;
         }
         router.refresh();
         onDone();

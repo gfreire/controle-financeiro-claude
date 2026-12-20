@@ -4,9 +4,20 @@ import { useRouter } from "next/navigation";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { deleteTransactionAction } from "../actions";
 import { Trash2 } from "lucide-react";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
-export function DeleteTransactionButton({ transactionId, description }: { transactionId: string; description: string }) {
+export function DeleteTransactionButton({
+  transactionId,
+  description,
+  isCardPayment = false,
+}: {
+  transactionId: string;
+  description: string;
+  /** A "Pagamento de Cartão" row — deleting it also takes the payment off the card's invoice. */
+  isCardPayment?: boolean;
+}) {
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
 
   return (
     <ConfirmDeleteDialog
@@ -23,8 +34,10 @@ export function DeleteTransactionButton({ transactionId, description }: { transa
         </button>
       }
       title={`Excluir "${description || "lançamento"}"?`}
+      description={isCardPayment ? "O pagamento sai da fatura do cartão e o valor volta para a conta que pagou." : undefined}
       onConfirm={async () => {
-        await deleteTransactionAction(transactionId);
+        const outcome = await guardNegative((confirmNegative) => deleteTransactionAction(transactionId, { confirmNegative }));
+        if (!outcome.done) return false;
         router.refresh();
       }}
     />

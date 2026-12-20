@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { withNegativeBalanceGuard, isNegativeBalanceResult, type BalanceGuardOptions } from "@/lib/utils/negative-balance";
 import * as recurringIncomesService from "@/services/recurring-incomes.service";
 import {
   recurringIncomeSchema,
@@ -37,8 +38,9 @@ export async function registerReceiptAction(input: RegisterReceiptInput) {
   revalidatePath("/transactions");
 }
 
-export async function cancelReceiptAction(recurringIncomeId: string, month: string) {
-  await recurringIncomesService.cancelReceipt(recurringIncomeId, month);
+export async function cancelReceiptAction(recurringIncomeId: string, month: string, options?: BalanceGuardOptions) {
+  const guarded = await withNegativeBalanceGuard(() => recurringIncomesService.cancelReceipt(recurringIncomeId, month, options));
+  if (isNegativeBalanceResult(guarded)) return guarded;
   revalidatePath("/budgets");
   revalidatePath("/dashboard");
   revalidatePath("/accounts");

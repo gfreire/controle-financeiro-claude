@@ -4,7 +4,9 @@ import { splitInstallments, sumMoney, subtractMoney, addMoney } from "@/lib/util
 import { calculateInstallmentCompetences, calculateInstallmentCompetencesFromAnchorMonth } from "@/lib/utils/date";
 import { monthKey, startOfMonth, endOfMonth, todayIso, addMonthsToIsoDate, formatMonthLabel } from "@/lib/utils/date";
 import { computeInvoicePaidAmount, isInvoiceFullyPaid } from "@/lib/utils/invoice";
-import type { CardPurchaseInput, CardPaymentInput, CardCreditInput } from "@/lib/validations/cards";
+import type { CardPurchaseInput, CardPaymentInput, CardCreditInput, UpdateCardPaymentInput } from "@/lib/validations/cards";
+import type { BalanceGuardOptions } from "@/lib/utils/negative-balance";
+import { assertMovementKeepsBalance } from "./balance-guard";
 import type { CardCreditDTO, CardInstallmentDTO, CardMonthlyEvolutionDTO, CardPurchaseDTO, CardSummaryDTO, PurchaseInstallmentScheduleDTO, PurchaseInstallmentScheduleResultDTO } from "@/types/dto";
 
 async function getCardCycle(supabase: Awaited<ReturnType<typeof createClient>>, creditCardId: string) {
@@ -665,8 +667,13 @@ async function getCardPaymentCategoryId(
 async function insertCardPayment(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
-  input: { creditCardId: string; accountId: string; amount: number; paymentDate: string; description: string }
+  input: { creditCardId: string; accountId: string; amount: number; paymentDate: string; description: string },
+  options?: BalanceGuardOptions
 ): Promise<void> {
+  await assertMovementKeepsBalance(
+    { added: [{ origin_account_id: input.accountId, destination_account_id: input.creditCardId, amount: input.amount }] },
+    options
+  );
   const categoryId = await getCardPaymentCategoryId(supabase);
   const { data: transaction, error: txError } = await supabase
     .from("transactions")
@@ -702,17 +709,67 @@ async function insertCardPayment(
  * "CREDIT_CARD_PAYMENT") — without this the row showed up blank ("Sem descrição") everywhere the
  * description column is displayed or searched (Transaction Explorer, Lançamentos).
  */
-export async function registerCardPayment(input: CardPaymentInput): Promise<void> {
+export async function registerCardPayment(input: CardPaymentInput, options?: BalanceGuardOptions): Promise<void> {
   const supabase = await createClient();
   const user = await getUser();
   const { data: card } = await supabase.from("accounts").select("name").eq("id", input.creditCardId).single();
-  await insertCardPayment(supabase, user.id, {
-    creditCardId: input.creditCardId,
-    accountId: input.accountId,
-    amount: input.amount,
-    paymentDate: input.paymentDate,
-    description: `Pagamento da fatura do cartão ${card?.name ?? ""}`.trim(),
-  });
+  await insertCardPayment(
+    supabase,
+    user.id,
+    {
+      creditCardId: input.creditCardId,
+      accountId: input.accountId,
+      amount: input.amount,
+      paymentDate: input.paymentDate,
+      description: `Pagamento da fatura do cartão ${card?.name ?? ""}`.trim(),
+    },
+    options
+  );
+}
+
+/**
+ * Edits a "Pagar fatura" payment (pedido do usuário, 2026-12-20: escolheu a conta pagadora errada
+ * na correria e teve que contornar com uma transferência). Paying account, amount and date change
+ * on BOTH rows that make up the payment — the CREDIT_CARD_PAYMENT transaction (origin_account_id,
+ * amount, date) and its card_payments row (account_id, amount, payment_date) — so the account
+ * balance and the card's paid amount never disagree. The card itself doesn't change here; paying
+ * the wrong card is fixed by deleting and paying again. A payment whose card_payments row is
+ * missing (shouldn't happen) is still fixed on the transaction side.
+ */
+export async function updateCardPayment(input: UpdateCardPaymentInput, options?: BalanceGuardOptions): Promise<void> {
+  const supabase = await createClient();
+
+  const { data: existing, error: fetchError } = await supabase
+    .from("transactions")
+    .select("type, origin_account_id, destination_account_id, amount")
+    .eq("id", input.transactionId)
+    .single();
+  if (fetchError) throw new Error(fetchError.message);
+  if (existing.type !== "CREDIT_CARD_PAYMENT") throw new Error("Este lançamento não é um pagamento de fatura.");
+
+  const { data: account, error: accountError } = await supabase.from("accounts").select("type").eq("id", input.accountId).single();
+  if (accountError) throw new Error(accountError.message);
+  if (account.type === "CREDIT_CARD") throw new Error("A fatura é paga por uma conta em dinheiro ou banco, nunca por outro cartão.");
+
+  await assertMovementKeepsBalance(
+    {
+      removed: [existing],
+      added: [{ origin_account_id: input.accountId, destination_account_id: existing.destination_account_id, amount: input.amount }],
+    },
+    options
+  );
+
+  const { error: txError } = await supabase
+    .from("transactions")
+    .update({ origin_account_id: input.accountId, amount: input.amount, date: input.paymentDate })
+    .eq("id", input.transactionId);
+  if (txError) throw new Error(txError.message);
+
+  const { error: paymentError } = await supabase
+    .from("card_payments")
+    .update({ account_id: input.accountId, amount: input.amount, payment_date: input.paymentDate })
+    .eq("transaction_id", input.transactionId);
+  if (paymentError) throw new Error(paymentError.message);
 }
 
 /**

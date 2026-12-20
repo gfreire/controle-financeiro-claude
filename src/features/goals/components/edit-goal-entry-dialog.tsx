@@ -9,6 +9,7 @@ import { Field, Label, Input, Textarea, FieldError } from "@/components/ui/input
 import { updateGoalEntryAction } from "../actions";
 import { updateGoalEntrySchema } from "@/lib/validations/goals";
 import type { AccountDTO, GoalEntryDTO } from "@/types/dto";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
 /** Edit a RESERVE/REDEEM ledger row (typo fix — amount/date/account/description). The direction
  * (aporte vs resgate) can't change here. */
@@ -22,6 +23,7 @@ export function EditGoalEntryDialog({
   trigger: React.ReactNode;
 }) {
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +59,8 @@ export function EditGoalEntryDialog({
     }
     startTransition(async () => {
       try {
-        await updateGoalEntryAction(parsed.data);
+        const outcome = await guardNegative((confirmNegative) => updateGoalEntryAction(parsed.data, { confirmNegative }));
+        if (!outcome.done) return;
         router.refresh();
         setOpen(false);
       } catch (e) {

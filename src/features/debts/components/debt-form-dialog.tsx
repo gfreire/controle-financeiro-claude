@@ -15,6 +15,7 @@ import { debtSchema, updateDebtSchema } from "@/lib/validations/debts";
 import { monthKey, todayIso } from "@/lib/utils/date";
 import type { AccountDTO, CategoryDTO, DebtDTO } from "@/types/dto";
 import type { DebtKind } from "@/types/database";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
 const NONE = "NONE";
 
@@ -67,6 +68,7 @@ export function DebtFormDialog({
   const kind: DebtKind = debt?.kind ?? fixedKind;
   const copy = KIND_COPY[kind];
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -158,7 +160,8 @@ export function DebtFormDialog({
     }
     startTransition(async () => {
       try {
-        await createDebtAction(parsed.data);
+        const outcome = await guardNegative((confirmNegative) => createDebtAction(parsed.data, { confirmNegative }));
+        if (!outcome.done) return;
         router.refresh();
         setOpen(false);
         setAgent(""); setInitialBalance(""); setDefaultCategoryId(NONE); setMonthlyAmount(""); setDueDay("10"); setStartCompetence(monthKey(todayIso())); setMoveMoney(false);

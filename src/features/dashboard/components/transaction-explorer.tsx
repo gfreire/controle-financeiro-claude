@@ -90,13 +90,13 @@ export function TransactionExplorer({
           const actions =
             t.source === "transaction" && !isGoalMovement ? (
               <div className="flex shrink-0 items-center gap-1">
-                {accounts && t.type !== "CREDIT_CARD_PAYMENT" && !isExemptRow(t) && (
+                {accounts && !isExemptRow(t) && (
                   <TransactionFormDialog accounts={accounts} categories={categories} transaction={t} />
                 )}
                 {t.type === "EXPENSE" && t.category !== "Estorno" && !isExemptRow(t) && (
                   <RefundTransactionDialog transactionId={t.id} description={t.description} amount={t.amount} />
                 )}
-                <DeleteTransactionButton transactionId={t.id} description={t.description} />
+                <DeleteTransactionButton transactionId={t.id} description={t.description} isCardPayment={t.type === "CREDIT_CARD_PAYMENT"} />
               </div>
             ) : (
               <span className="shrink-0 self-center text-[10px] opacity-40" title={isGoalMovement ? "Edite ou exclua pela tela de Metas" : "Edite ou exclua pela tela de Cartões"}>—</span>
@@ -169,13 +169,13 @@ export function TransactionExplorer({
                 <TableCell>
                   {t.source === "transaction" && t.type !== "RESERVE" && t.type !== "REDEEM" ? (
                     <div className="flex items-center gap-1">
-                      {accounts && t.type !== "CREDIT_CARD_PAYMENT" && !isExemptRow(t) && (
+                      {accounts && !isExemptRow(t) && (
                         <TransactionFormDialog accounts={accounts} categories={categories} transaction={t} />
                       )}
                       {t.type === "EXPENSE" && t.category !== "Estorno" && !isExemptRow(t) && (
                         <RefundTransactionDialog transactionId={t.id} description={t.description} amount={t.amount} />
                       )}
-                      <DeleteTransactionButton transactionId={t.id} description={t.description} />
+                      <DeleteTransactionButton transactionId={t.id} description={t.description} isCardPayment={t.type === "CREDIT_CARD_PAYMENT"} />
                     </div>
                   ) : (
                     <span className="text-[10px] opacity-40" title={t.type === "RESERVE" || t.type === "REDEEM" ? "Edite ou exclua pela tela de Metas" : "Edite ou exclua pela tela de Cartões"}>—</span>

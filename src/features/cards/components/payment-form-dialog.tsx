@@ -6,12 +6,13 @@ import { Dialog, DialogContent, DialogTitle, DialogActions, DialogTrigger, Dialo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Field, Label, Input, FieldError } from "@/components/ui/input";
-import { registerCardPaymentAction } from "../actions";
-import { cardPaymentSchema } from "@/lib/validations/cards";
+import { registerCardPaymentAction, updateCardPaymentAction } from "../actions";
+import { cardPaymentSchema, updateCardPaymentSchema } from "@/lib/validations/cards";
 import { todayIso } from "@/lib/utils/date";
 import { formatCurrency } from "@/lib/utils/currency";
 import { AccountBalanceHint } from "@/components/ui/account-select";
 import type { AccountDTO } from "@/types/dto";
+import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
 
 export function PaymentFormDialog({
   card,
@@ -37,37 +38,52 @@ export function PaymentFormDialog({
   );
 }
 
-/** The dialog's body — also rendered by the "Nova movimentação" picker on /cards. Radix unmounts
+/** The dialog's body — also rendered by the "Nova movimentação" picker on /cards, and (with
+ * `payment`) by the edit pencil of a "Pagamento de Cartão" row in Lançamentos. Radix unmounts
  * the content on close, so the initial state below is always fresh on open. */
 export function PaymentForm({
   card,
   payerAccounts,
   statementBalance,
+  payment,
   onDone,
 }: {
   card: AccountDTO;
   payerAccounts: AccountDTO[];
-  statementBalance: number;
+  /** Create mode only — the suggested amount and the "Fatura até o mês atual" line. */
+  statementBalance?: number;
+  /** Edit mode: the existing payment (its CREDIT_CARD_PAYMENT transaction) to correct. */
+  payment?: { transactionId: string; accountId: string; amount: number; date: string };
   onDone: () => void;
 }) {
+  const isEdit = !!payment;
   const router = useRouter();
+  const guardNegative = useNegativeBalanceGuard();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [accountId, setAccountId] = useState(payerAccounts[0]?.id ?? "");
-  const [amount, setAmount] = useState(String(statementBalance));
-  const [paymentDate, setPaymentDate] = useState(todayIso());
+  const [accountId, setAccountId] = useState(payment?.accountId ?? payerAccounts[0]?.id ?? "");
+  const [amount, setAmount] = useState(String(payment?.amount ?? statementBalance ?? ""));
+  const [paymentDate, setPaymentDate] = useState(payment?.date ?? todayIso());
 
 
   function handleSubmit() {
     setError(null);
-    const parsed = cardPaymentSchema.safeParse({ creditCardId: card.id, accountId, amount: Number(amount), paymentDate });
+    const parsed = payment
+      ? updateCardPaymentSchema.safeParse({ transactionId: payment.transactionId, accountId, amount: Number(amount), paymentDate })
+      : cardPaymentSchema.safeParse({ creditCardId: card.id, accountId, amount: Number(amount), paymentDate });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Dados inválidos");
       return;
     }
     startTransition(async () => {
       try {
-        await registerCardPaymentAction(parsed.data);
+        const data = parsed.data;
+        const outcome = await guardNegative((confirmNegative) =>
+          "transactionId" in data
+            ? updateCardPaymentAction(data, { confirmNegative })
+            : registerCardPaymentAction(data, { confirmNegative })
+        );
+        if (!outcome.done) return;
         router.refresh();
         onDone();
       } catch (e) {
@@ -78,7 +94,11 @@ export function PaymentForm({
 
   return (
     <>
-        <p className="text-xs opacity-70">Fatura até o mês atual: <strong>{formatCurrency(statementBalance)}</strong></p>
+        {isEdit ? (
+          <p className="text-xs opacity-70">Pagamento da fatura do cartão <strong>{card.name}</strong>. Corrija a conta, o valor ou a data.</p>
+        ) : (
+          <p className="text-xs opacity-70">Fatura até o mês atual: <strong>{formatCurrency(statementBalance ?? 0)}</strong></p>
+        )}
         <Field>
           <Label>Conta pagadora</Label>
           <Select value={accountId} onValueChange={setAccountId}>

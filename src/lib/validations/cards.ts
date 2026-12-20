@@ -40,6 +40,15 @@ export const cardPaymentSchema = z.object({
 });
 export type CardPaymentInput = z.infer<typeof cardPaymentSchema>;
 
+/** Editing a "Pagar fatura" payment — paying account, amount and date (the card stays the same). */
+export const updateCardPaymentSchema = z.object({
+  transactionId: z.string().uuid(),
+  accountId: z.string().uuid(),
+  amount: z.number().positive(),
+  paymentDate: z.string().min(1),
+});
+export type UpdateCardPaymentInput = z.infer<typeof updateCardPaymentSchema>;
+
 export const advancePurchaseInstallmentsSchema = z.object({
   purchaseId: z.string().uuid(),
   count: z.number().int().min(1),
