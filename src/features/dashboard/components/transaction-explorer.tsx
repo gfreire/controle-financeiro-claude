@@ -68,7 +68,7 @@ export function TransactionExplorer({
   /** Optional — needed only to power the full-edit dialog (amount/date/description/account) on `source: "transaction"` rows. Omit where accounts aren't already loaded and only inline category editing is needed. */
   accounts?: AccountDTO[];
   /** What a card-installment row's `date` is: the purchase date (dashboard / Movimentações) or the
-   *  invoice due date (reports, `installmentDate: "due"`). Only changes the prefix shown with it. */
+   *  invoice due date (reports, `installmentDate: "due"`). Only "due" adds a prefix ("venc."). */
   installmentDate?: "purchase" | "due";
 }) {
   const [search, setSearch] = useState("");
@@ -205,11 +205,11 @@ export function TransactionExplorer({
 }
 
 /**
- * A card installment's date is the purchase date (or, in reports, the invoice due date) — never
- * the month being viewed — so it gets a prefix saying which (auditoria U13): "compra 01/08/2026"
- * in December reads as an installment, not as a lost August expense.
+ * In reports a card installment's date is its invoice due date, not when it was bought, so it
+ * gets a "venc." prefix. The purchase date (dashboard / Movimentações) goes unprefixed: the
+ * "cartão · parcela N/total" badge already says what the row is (owner's call, 2026-12-21).
  */
 function rowDateLabel(t: TransactionViewDTO, installmentDate: "purchase" | "due"): string {
-  if (t.source !== "installment") return formatDate(t.date);
-  return `${installmentDate === "due" ? "venc." : "compra"} ${formatDate(t.date)}`;
+  if (t.source !== "installment" || installmentDate === "purchase") return formatDate(t.date);
+  return `venc. ${formatDate(t.date)}`;
 }

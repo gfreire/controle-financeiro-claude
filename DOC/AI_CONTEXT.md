@@ -109,9 +109,9 @@ sums both sides regardless of type) cancelled the expense out. Partial edits wit
 empty): a row with no description shows its subcategory name, else its category name
 (`displayDescription`, same fallback as the Cards invoice list) — in the Explorer and the
 `/budgets` per-box list. A card-installment row's badge is "cartão" (1x) or "cartão · parcela N/total"
-(`installmentBadgeLabel`), and its date is prefixed — "compra dd/mm/aaaa" (dashboard/Movimentações:
-the purchase date) or "venc. dd/mm/aaaa" (reports: the invoice due date) — so an August purchase's
-installment in December doesn't read as a lost August expense.
+(`installmentBadgeLabel`). In reports its date is the invoice due date, prefixed "venc. dd/mm/aaaa";
+on the dashboard/Movimentações it's the plain purchase date — the owner found a "compra" prefix
+redundant next to the "parcela N/total" badge.
 
 **Dashboard analytics only ever read from `transactions` (`type in ('INCOME','EXPENSE')`) and
 `card_installments`.**

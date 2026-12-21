@@ -848,3 +848,6 @@ B7–B12 e subir. Pontos que não saem do código:
     da tela de Parcelamento Programado (que também conta o mês atual).
   - U20 (mover "Isento este mês" pro fim): o dono discordou — quando é usado o resto do formulário
     não importa, então faz sentido vir antes. Fica como está até decidirem.
+- U13, ajuste no mesmo dia: o dono não gostou do prefixo "compra" na data das parcelas de cartão
+  ("só a parte da parcela que colocamos já fica o suficiente"). Saiu; o "venc." dos relatórios
+  ficou, porque ali a data é o vencimento da fatura e não a compra.

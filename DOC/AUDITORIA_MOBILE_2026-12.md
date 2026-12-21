@@ -321,6 +321,9 @@ No Explorador do Dashboard de dezembro, a parcela de uma compra de agosto aparec
 parecendo um lançamento perdido de outro mês.
 **Sugestão**: mostrar a data de vencimento da fatura (os relatórios já fazem isso, `installmentDate:
 "due"`) ou "fatura dez · compra 01/08".
+**Feito (21/12/2026)**: a data fica como está, com o selo "cartão · parcela N/total" dizendo que é
+parcela. Um prefixo "compra" chegou a ser colocado e saiu no mesmo dia a pedido do dono. Nos
+relatórios a data é o vencimento, com "venc.".
 
 ### U14 — Relatório sem paginação
 
