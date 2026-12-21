@@ -3,7 +3,8 @@
 Teste completo do app numa tela de celular, pensando em quem usa todo dia. Feito em 20/12/2026.
 
 **Este arquivo não é carregado automaticamente nas sessões.** Ao resolver um item, marque com ✅ e a
-data em vez de apagar, pra próxima auditoria saber o que já foi visto.
+data em vez de apagar, pra próxima auditoria saber o que já foi visto. Item que o dono decidiu não
+fazer leva ❌, com o motivo.
 
 ## Como foi feito
 
@@ -59,7 +60,7 @@ recuperação de senha no Supabase).
 | B3 ✅ | Alta | Login | Sem "Esqueci minha senha" (e sem trocar senha) |
 | B4 ✅ | Média | Movimentações, Cartões | Cabeçalho estoura e corta "Nova movimentação" quando aparece "Hoje" |
 | B5 ✅ | Média | Cartões | Ícones da linha da fatura por cima do valor e uns dos outros |
-| B6 | Média | Orçamentos | Despesa programada some no mês sem linha de orçamento da categoria |
+| B6 ✅ | Média | Orçamentos | Despesa programada some no mês sem linha de orçamento da categoria |
 | B7 ✅ | Média | Selects | Campos de seleção em branco até a página hidratar |
 | B8 ✅ | Baixa | Gráficos | Eixo Y "R$ 2.6mil" (formato americano) e rótulos cortados |
 | B9 ✅ | Baixa | Dashboard | Categoria com R$ 0,00 no donut de despesas |
@@ -318,7 +319,7 @@ Um toque errado desloga (e no app instalado logar de novo é chato).
 **Sugestão**: levar pra Configurações, com confirmação, e usar o espaço do cabeçalho pra algo útil
 (busca, "ocultar valores").
 
-### U12 — Menu "Mais" com 8 itens soltos
+### U12 ✅ — Menu "Mais" com 8 itens soltos
 
 Receita Programada, Metas, Dívidas Pessoais, Contas em Atraso, Parcelamento Programado, Orçamentos,
 Relatórios, Configurações. Três são o mesmo assunto (dívidas).
@@ -382,7 +383,7 @@ mostra só R$ 100 (a parcela do mês). Pela regra é isso mesmo (o item vale `mo
 pessoa perde a noção do tamanho do atraso.
 **Sugestão**: na linha, "5 parcelas atrasadas · R$ 500 em aberto", sem mudar o total do donut.
 
-### U20 — "Isento este mês" antes do pagamento
+### U20 ❌ — "Isento este mês" antes do pagamento
 
 O diálogo "Pagar" de despesa programada abre com o switch "Isento este mês" como primeiro campo. O
 caso comum (pagar) fica atrás do raro.
@@ -407,7 +408,7 @@ pra que servem.
 
 ## Novas funcionalidades
 
-### F1 — Botão "+" de lançamento rápido (prioridade)
+### F1 ❌ — Botão "+" de lançamento rápido (prioridade)
 
 Botão flutuante em toda tela, acima da barra de baixo. Abre direto no valor, com o teclado numérico
 aberto; depois "Como pagou" em chips (Carteira, conta, cartões; escolher cartão vira compra 1x, com
@@ -419,7 +420,7 @@ sobre os dados do próprio usuário (ideia do dono, inspirada em apps de banco).
 A parte útil ficou: "Compra no cartão" entrou no "Nova movimentação" de Movimentações, então uma
 compra no cartão não precisa mais de uma ida até Cartões.
 
-### F2 — Lembrar e sugerir
+### F2 ❌ — Lembrar e sugerir
 
 Última conta e categoria pré-selecionadas; sugerir a categoria pela descrição, com base no histórico
 da própria pessoa ("ifood" → Alimentação/Delivery).
