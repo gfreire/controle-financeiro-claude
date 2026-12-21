@@ -4,15 +4,9 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import type { AccountDTO, CategoryDTO } from "@/types/dto";
 import { monthKey, todayIso } from "@/lib/utils/date";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { CategoryCheckboxFilter } from "@/components/ui/category-checkbox-filter";
+import { accountFilterGroups, parseIdList, setGroupIds, toggleId } from "@/lib/utils/filter-groups";
 import { MonthPicker } from "@/components/ui/month-picker";
-import { AccountTypeIcon } from "@/components/ui/account-type-icon";
 import { useNavigationProgress } from "@/components/providers/navigation-progress";
 import { CategoryMultiSelect } from "@/features/dashboard/components/category-multi-select";
 
@@ -46,7 +40,7 @@ export function DashboardFilters({
     [pathname, navigate, searchParams]
   );
 
-  const activeAccount = searchParams.get("accounts") ?? "";
+  const activeAccountIds = parseIdList(searchParams.get("accounts"));
   const activeCategoryIds = (searchParams.get("categories") ?? "").split(",").filter(Boolean);
   const currentMonth = searchParams.get("month") ?? month ?? monthKey(todayIso());
 
@@ -59,24 +53,22 @@ export function DashboardFilters({
           on 2026-08-28 — selecting a whole "Receitas"/"Despesas" group is the new "só receitas"
           / "só despesas". */}
 
-      <Select value={activeAccount || "ALL"} onValueChange={(v) => setParam("accounts", v === "ALL" ? null : v)}>
-        <SelectTrigger className="w-40"><SelectValue placeholder="Conta" /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="ALL">Todas as contas</SelectItem>
-          {accounts.map((a) => (
-            <SelectItem key={a.id} value={a.id}>
-              <span className="inline-flex items-center gap-1.5">
-                <AccountTypeIcon type={a.type} className="size-3.5 opacity-70" />
-                {a.name}
-              </span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {/* Multi-select, like the category filter (owner, 2026-12-21) — `accounts` was already a
+          comma-separated list in DashboardFilters, only the picker was single. */}
+      <CategoryCheckboxFilter
+        groups={accountFilterGroups(accounts)}
+        activeIds={activeAccountIds}
+        onToggle={(id) => setParam("accounts", toggleId(activeAccountIds, id).join(","))}
+        onToggleGroup={(ids, checked) => setParam("accounts", setGroupIds(activeAccountIds, ids, checked).join(","))}
+        onClear={() => setParam("accounts", null)}
+        placeholder="Todas as contas"
+        countLabel={(n) => `${n} contas`}
+        triggerClassName="w-40"
+      />
 
       <CategoryMultiSelect categories={categories} />
 
-      {(activeAccount || activeCategoryIds.length > 0) && (
+      {(activeAccountIds.length > 0 || activeCategoryIds.length > 0) && (
         <button
           onClick={() => {
             const params = new URLSearchParams(searchParams.toString());

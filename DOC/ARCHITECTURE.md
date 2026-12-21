@@ -63,8 +63,8 @@ not to rediscover whether a feature exists.
   `/onboarding/budget` redirects to `/budgets` once the current month has a budget.
 - **Dashboard** — single month only (period presets removed), navigated by the shared
   `MonthPicker`. Filters: category (multi-select, grouped under Receitas/Despesas with a
-  per-group select-all — this replaced the standalone "Tipo" dropdown) + account (with type
-  icons). Charts: monthly evolution (6-month window: 2 months back + viewed month + 3 forward;
+  per-group select-all — this replaced the standalone "Tipo" dropdown) + account (multi-select,
+  grouped Dinheiro/Bancos/Cartões). Charts: monthly evolution (6-month window: 2 months back + viewed month + 3 forward;
   per-month value labels drawn above the bars with a responsive font + an "Exibir lista"
   toggle to a exact-values table) + expense/income
   category donuts side by side (the expense donut segmentable by account type via
@@ -368,7 +368,7 @@ src
  │           goals, debts, budgets, fixed-expenses, recurring-incomes, reports, profile; _shared.ts holds
  │           the budget/fixed-expense actualAmount + floor aggregation both reuse)
  ├ features
- │  ├ dashboard/components (dashboard-filters [MonthPicker + account-type icons +
+ │  ├ dashboard/components (dashboard-filters [MonthPicker + multi-select accounts +
  │  │   category-multi-select]; use-category-filter.ts; filters.ts [parseDashboardFilters —
  │  │   always single-month]; month-obligations-card.tsx ["Despesas de {mês}"];
  │  │   summary-cards; monthly-chart [6-month window; per-month value labels above the bars with a
@@ -381,7 +381,8 @@ src
  │  │   list — card below sm:, columns above — + "Carregar mais" by 30]; editable-category-cell
  │  │   [layout "responsive"])
  │  ├ transactions/components (transaction-form-dialog, delete-transaction-button,
- │  │   refund-transaction-dialog.tsx, month-nav, transaction-filters.tsx)
+ │  │   refund-transaction-dialog.tsx, month-nav, transaction-filters.tsx [multi-select account/category/
+ │  │   subcategory])
  │  ├ accounts/components (account-form-dialog [no institution for CASH],
  │  │   account-card [getInconsistency warning], accounts-overview-charts.tsx,
  │  │   balance-adjust-dialog [Informar Rendimento / Ajustar Saldo],
@@ -396,7 +397,7 @@ src
  │  │   installment-schedule-dialog.tsx ["Vigência das parcelas"], delete-purchase-button,
  │  │   purchase-actions.tsx [PurchaseActions — the 5 per-purchase actions as an icon row
  │  │   (desktop) or a "⋯" dropdown (mobile); each of those dialogs takes an optional `trigger`],
- │  │   month-nav, card-filters.tsx, card-expense-donut.tsx, card-evolution-chart
+ │  │   month-nav, card-filters.tsx [multi-select card/category/subcategory], card-expense-donut.tsx, card-evolution-chart
  │  │   [6-month window (2 back + viewed + 3 forward) by competence, own local multi-select category filter via
  │  │   use-evolution-category-filter.ts; same value-labels-above-bars + "Exibir lista"
  │  │   table style as the dashboard's monthly-chart, via the shared chart-month-labels
@@ -462,7 +463,9 @@ src
  │  │   useChartScroll (min px per bar → horizontal scroll, opens at the end; reports only) —
  │  │   the per-month value-labels-above-bars + responsive-font mechanics shared by the
  │  │   dashboard's monthly-chart and the Cards page's card-evolution-chart, so both read
- │  │   as one visual system], category-checkbox-filter [generic additive multi-select popover; optional
+ │  │   as one visual system], category-checkbox-filter [generic additive multi-select popover — every category/subcategory/
+ │  │   account/card filter (countLabel; options from lib/utils/filter-groups.ts, URL state via
+ │  │   use-url-filters.ts); optional
  │  │   onToggleGroup for the group select-all], donut-with-total.tsx [+ negativeEntries: red
  │  │   legend rows for values the donut can't draw], invoice-paid-badge.tsx,
  │  │   help-button.tsx [static per-page "?" popover], help-hint.tsx [HelpHint + HelpTourProvider
@@ -655,6 +658,8 @@ None of these are added to `getTransactionsFiltered` (no real row).
 ## transactions.service.ts
 ```
 createTransaction(data, opts?) / updateTransaction(id, data, opts?) / deleteTransaction(id, opts?) / getTransactions(filters)
+  -- getTransactions filters: period, type, accountIds / categoryIds / subcategoryIds (any of; an
+  -- account matches either side)
   -- opts = BalanceGuardOptions { confirmNegative } (see AI_CONTEXT "Saldo negativo exige confirmação");
   -- deleteTransaction of a CREDIT_CARD_PAYMENT also deletes its card_payments row
 refundTransaction(transactionId, refundDate)

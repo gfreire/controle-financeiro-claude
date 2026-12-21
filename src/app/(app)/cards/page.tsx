@@ -13,6 +13,7 @@ import { InvoiceMenu } from "@/features/cards/components/invoice-menu";
 import { PurchaseActions } from "@/features/cards/components/purchase-actions";
 import { MonthNav } from "@/features/cards/components/month-nav";
 import { CardFilters } from "@/features/cards/components/card-filters";
+import { parseIdList } from "@/lib/utils/filter-groups";
 import { CardEvolutionChart } from "@/features/cards/components/card-evolution-chart";
 import { CardExpenseDonut } from "@/features/cards/components/card-expense-donut";
 import { EditableCategoryCell } from "@/features/dashboard/components/editable-category-cell";
@@ -28,7 +29,12 @@ export default async function CardsPage({
   searchParams: Promise<{ month?: string; cardId?: string; categoryId?: string; subcategoryId?: string; q?: string; purchaseType?: string; evoCategories?: string }>;
 }) {
   const resolvedSearchParams = await searchParams;
-  const { cardId, categoryId, subcategoryId, q, evoCategories } = resolvedSearchParams;
+  const { q, evoCategories } = resolvedSearchParams;
+  // Multi-select filters, comma-separated (an old single-id link still works).
+  const cardIds = parseIdList(resolvedSearchParams.cardId);
+  const categoryIds = new Set(parseIdList(resolvedSearchParams.categoryId));
+  const subcategoryIds = new Set(parseIdList(resolvedSearchParams.subcategoryId));
+  const byCategory = categoryIds.size > 0 || subcategoryIds.size > 0;
   // "Todas as compras" (absent) / "À vista" (single, 1x) / "Parceladas" (installment, 2x+).
   // List-only filter, like categoryId/q — never changes the invoice figures or charts.
   const purchaseType = resolvedSearchParams.purchaseType === "single" || resolvedSearchParams.purchaseType === "installment"
@@ -41,7 +47,7 @@ export default async function CardsPage({
     getCategories(),
   ]);
   const allCards = accounts.filter((a) => a.type === "CREDIT_CARD");
-  const cards = cardId ? allCards.filter((c) => c.id === cardId) : allCards;
+  const cards = cardIds.length ? allCards.filter((c) => cardIds.includes(c.id)) : allCards;
   const payerAccounts = accounts.filter((a) => a.type !== "CREDIT_CARD");
 
   // Passed to PurchaseFormDialog's over-limit warning — the correct "used against the limit"
@@ -117,8 +123,8 @@ export default async function CardsPage({
               const purchaseById = new Map(purchases.map((p) => [p.id, p]));
               const installments = installmentsRaw.filter((r) => {
                 const purchase = purchaseById.get(r.purchaseId);
-                if (categoryId && purchase?.categoryId !== categoryId) return false;
-                if (subcategoryId && purchase?.subcategoryId !== subcategoryId) return false;
+                if (categoryIds.size && !categoryIds.has(purchase?.categoryId ?? "")) return false;
+                if (subcategoryIds.size && !subcategoryIds.has(purchase?.subcategoryId ?? "")) return false;
                 if (purchaseType === "single" && r.totalInstallments > 1) return false;
                 if (purchaseType === "installment" && r.totalInstallments <= 1) return false;
                 if (q) {
@@ -129,7 +135,7 @@ export default async function CardsPage({
               });
               // Credits (standalone "Lançar crédito" + full purchase refunds) on this invoice — shown
               // in green. A category/subcategory or purchase-type filter hides them (they aren't purchases).
-              const credits = categoryId || subcategoryId || purchaseType ? [] : creditsRaw.filter((c) => !q || textIncludes(c.description, q));
+              const credits = byCategory || purchaseType ? [] : creditsRaw.filter((c) => !q || textIncludes(c.description, q));
               // Against-the-limit usage must include future not-yet-due installments too — see
               // `getCardTotalCommitted`'s comment for why `usedThroughCurrentMonth` alone undercounts it.
               const usagePercent = summary.creditLimit ? toPercentage(summary.totalCommitted, summary.creditLimit) : null;

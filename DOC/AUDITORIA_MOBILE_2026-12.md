@@ -272,13 +272,16 @@ pequenos.
 valor à direita). Tocar na linha abre o detalhe/edição num bottom sheet, com a troca rápida de
 categoria lá dentro. Arrastar pro lado pra excluir, com desfazer.
 
-### U7 — Filtros ocupam a primeira tela
+### U7 ✅ — Filtros ocupam a primeira tela
 
 Em Cartões são 3 linhas de filtros (cartão, categoria, tipo de compra, busca) antes do primeiro
 número, e "Todas as categorias" aparece duas vezes (filtro da página e do gráfico). No Dashboard é
 parecido.
 **Sugestão**: no celular, um botão "Filtros (2)" que abre um sheet, e os filtros ativos como chips
 com "×".
+**Dono (21/12/2026)**: não quis o sheet; pediu que os filtros aceitem vários valores, como o de
+categorias do Dashboard. ✅ Contas/cartões, categorias e subcategorias com seleção múltipla em
+Dashboard, Movimentações e Cartões. O sheet "Filtros (2)" não foi feito.
 
 ### U8 ✅ — Páginas longas e gráficos que não dizem nada
 

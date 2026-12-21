@@ -872,3 +872,8 @@ B7–B12 e subir. Pontos que não saem do código:
   ("Combustível", "Delivery"); a descrição é opcional e o último campo.
 - **F5** (lembretes de vencimento): o dono quer, mas fica pendente até resolver o e-mail de
   recuperação de senha no Supabase.
+- **U7** (mesmo dia): a sugestão era juntar os filtros num botão "Filtros (2)" no celular. O dono não
+  entendeu a proposta e pediu outra coisa: que os filtros de conta/cartão e categoria aceitem vários
+  valores, como o de categorias do Dashboard. Feito em Dashboard (contas), Movimentações e Cartões
+  (contas/cartões, categorias, subcategorias); os parâmetros da URL mantêm o nome antigo com ids
+  separados por vírgula, então links antigos continuam valendo. O sheet não foi feito.

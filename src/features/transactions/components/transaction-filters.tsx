@@ -1,52 +1,48 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
 import type { AccountDTO, CategoryDTO } from "@/types/dto";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AccountTypeIcon } from "@/components/ui/account-type-icon";
-import { useNavigationProgress } from "@/components/providers/navigation-progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CategoryCheckboxFilter } from "@/components/ui/category-checkbox-filter";
+import { useUrlFilters } from "@/components/ui/use-url-filters";
+import { accountFilterGroups, categoryFilterGroups, setGroupIds, subcategoryFilterGroups, toggleId } from "@/lib/utils/filter-groups";
 
+/**
+ * Movimentações filters. Accounts, categories and subcategories are multi-select, like the
+ * dashboard's category filter (owner, 2026-12-21: "aceitar mais valores tanto de contas ou
+ * categorias") — comma-separated in the existing `accountId` / `categoryId` / `subcategoryId`
+ * params, so an old single-id link still works.
+ */
 export function TransactionFilters({ accounts, categories }: { accounts: AccountDTO[]; categories: CategoryDTO[] }) {
-  const { navigate } = useNavigationProgress();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  const setParam = useCallback(
-    (key: string, value: string | null) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (value === null || value === "") params.delete(key);
-      else params.set(key, value);
-      if (key === "categoryId") params.delete("subcategoryId");
-      navigate(`${pathname}?${params.toString()}`);
-    },
-    [pathname, navigate, searchParams]
-  );
+  const { searchParams, list, setParams } = useUrlFilters();
 
   const activeType = searchParams.get("type") ?? "";
-  const activeAccount = searchParams.get("accountId") ?? "";
-  const activeCategory = searchParams.get("categoryId") ?? "";
-  const activeSubcategory = searchParams.get("subcategoryId") ?? "";
-  const selectedCategory = categories.find((c) => c.id === activeCategory);
+  const accountIds = list("accountId");
+  const categoryIds = list("categoryId");
+  const subcategoryGroups = subcategoryFilterGroups(categories, categoryIds);
+  const offered = new Set(subcategoryGroups.flatMap((g) => g.items.map((i) => i.id)));
+  const subcategoryIds = list("subcategoryId").filter((id) => offered.has(id));
+
+  // Changing categories drops subcategories that no longer belong to the selection.
+  function setCategories(next: string[]) {
+    const stillOffered = new Set(subcategoryFilterGroups(categories, next).flatMap((g) => g.items.map((i) => i.id)));
+    setParams({ categoryId: next, subcategoryId: subcategoryIds.filter((id) => stillOffered.has(id)) });
+  }
+
+  const hasFilters = activeType || accountIds.length || categoryIds.length || subcategoryIds.length;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Select value={activeAccount || "ALL"} onValueChange={(v) => setParam("accountId", v === "ALL" ? null : v)}>
-        <SelectTrigger className="w-44"><SelectValue placeholder="Conta" /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="ALL">Todas as contas</SelectItem>
-          {accounts.map((a) => (
-            <SelectItem key={a.id} value={a.id}>
-              <span className="inline-flex items-center gap-1.5">
-                <AccountTypeIcon type={a.type} className="size-3.5 opacity-70" />
-                {a.name}
-              </span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <CategoryCheckboxFilter
+        groups={accountFilterGroups(accounts)}
+        activeIds={accountIds}
+        onToggle={(id) => setParams({ accountId: toggleId(accountIds, id) })}
+        onToggleGroup={(ids, checked) => setParams({ accountId: setGroupIds(accountIds, ids, checked) })}
+        onClear={() => setParams({ accountId: null })}
+        placeholder="Todas as contas"
+        countLabel={(n) => `${n} contas`}
+      />
 
-      <Select value={activeType || "ALL"} onValueChange={(v) => setParam("type", v === "ALL" ? null : v)}>
+      <Select value={activeType || "ALL"} onValueChange={(v) => setParams({ type: v === "ALL" ? null : v })}>
         <SelectTrigger className="w-36"><SelectValue placeholder="Tipo" /></SelectTrigger>
         <SelectContent>
           <SelectItem value="ALL">Todos os tipos</SelectItem>
@@ -59,52 +55,33 @@ export function TransactionFilters({ accounts, categories }: { accounts: Account
         </SelectContent>
       </Select>
 
-      <Select value={activeCategory || "ALL"} onValueChange={(v) => setParam("categoryId", v === "ALL" ? null : v)}>
-        <SelectTrigger className="w-44"><SelectValue placeholder="Categoria" /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="ALL">Todas as categorias</SelectItem>
-          <SelectGroup>
-            <SelectLabel>Receitas</SelectLabel>
-            {categories.filter((c) => c.type === "INCOME").map((c) => (
-              <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>
-            ))}
-          </SelectGroup>
-          <SelectGroup>
-            <SelectLabel>Despesas</SelectLabel>
-            {categories.filter((c) => c.type === "EXPENSE").map((c) => (
-              <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
+      <CategoryCheckboxFilter
+        groups={categoryFilterGroups(categories)}
+        activeIds={categoryIds}
+        onToggle={(id) => setCategories(toggleId(categoryIds, id))}
+        onToggleGroup={(ids, checked) => setCategories(setGroupIds(categoryIds, ids, checked))}
+        onClear={() => setCategories([])}
+      />
 
-      {selectedCategory && selectedCategory.subcategories.length > 0 && (
-        <Select value={activeSubcategory || "ALL"} onValueChange={(v) => setParam("subcategoryId", v === "ALL" ? null : v)}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="Subcategoria" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">Todas as subcategorias</SelectItem>
-            {selectedCategory.subcategories.map((s) => (
-              <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      {categoryIds.length > 0 && subcategoryGroups.length > 0 && (
+        <CategoryCheckboxFilter
+          groups={subcategoryGroups}
+          activeIds={subcategoryIds}
+          onToggle={(id) => setParams({ subcategoryId: toggleId(subcategoryIds, id) })}
+          onClear={() => setParams({ subcategoryId: null })}
+          placeholder="Todas as subcategorias"
+          countLabel={(n) => `${n} subcategorias`}
+        />
       )}
 
-      {(activeType || activeAccount || activeCategory || activeSubcategory) && (
+      {hasFilters ? (
         <button
-          onClick={() => {
-            const params = new URLSearchParams(searchParams.toString());
-            params.delete("type");
-            params.delete("accountId");
-            params.delete("categoryId");
-            params.delete("subcategoryId");
-            navigate(`${pathname}?${params.toString()}`);
-          }}
+          onClick={() => setParams({ type: null, accountId: null, categoryId: null, subcategoryId: null })}
           className="p-1.5 -m-1.5 text-xs text-accent hover:underline"
         >
           Limpar filtros
         </button>
-      )}
+      ) : null}
     </div>
   );
 }

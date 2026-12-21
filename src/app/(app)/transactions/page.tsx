@@ -3,6 +3,7 @@ import { getAccounts } from "@/services/accounts.service";
 import { getCardBalanceThroughMonth } from "@/services/cards.service";
 import { getCategories } from "@/services/categories.service";
 import { startOfMonth, endOfMonth, monthKey, todayIso } from "@/lib/utils/date";
+import { parseIdList } from "@/lib/utils/filter-groups";
 import { TransactionFormDialog } from "@/features/transactions/components/transaction-form-dialog";
 import { TransactionExplorer } from "@/features/dashboard/components/transaction-explorer";
 import { MonthNav } from "@/features/transactions/components/month-nav";
@@ -24,9 +25,9 @@ export default async function TransactionsPage({
       periodStart,
       periodEnd,
       type: resolvedSearchParams.type as "INCOME" | "EXPENSE" | "TRANSFER" | "CREDIT_CARD_PAYMENT" | "RESERVE" | "REDEEM" | undefined,
-      accountId: resolvedSearchParams.accountId,
-      categoryId: resolvedSearchParams.categoryId,
-      subcategoryId: resolvedSearchParams.subcategoryId,
+      accountIds: parseIdList(resolvedSearchParams.accountId),
+      categoryIds: parseIdList(resolvedSearchParams.categoryId),
+      subcategoryIds: parseIdList(resolvedSearchParams.subcategoryId),
     }),
     getAccounts(),
     getCategories(),

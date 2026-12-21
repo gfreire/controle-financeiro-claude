@@ -9,9 +9,10 @@ import { assertMovementKeepsBalance } from "./balance-guard";
 export type TransactionFilters = {
   periodStart?: string;
   periodEnd?: string;
-  accountId?: string;
-  categoryId?: string;
-  subcategoryId?: string;
+  /** Any of these (multi-select filters on Movimentações). Empty = no restriction. */
+  accountIds?: string[];
+  categoryIds?: string[];
+  subcategoryIds?: string[];
   type?: "INCOME" | "EXPENSE" | "TRANSFER" | "CREDIT_CARD_PAYMENT" | "RESERVE" | "REDEEM";
 };
 
@@ -218,10 +219,14 @@ export async function getTransactions(filters: TransactionFilters = {}): Promise
 
   if (filters.periodStart) query = query.gte("date", filters.periodStart);
   if (filters.periodEnd) query = query.lte("date", filters.periodEnd);
-  if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
-  if (filters.subcategoryId) query = query.eq("subcategory_id", filters.subcategoryId);
+  if (filters.categoryIds?.length) query = query.in("category_id", filters.categoryIds);
+  if (filters.subcategoryIds?.length) query = query.in("subcategory_id", filters.subcategoryIds);
   if (filters.type) query = query.eq("type", filters.type);
-  if (filters.accountId) query = query.or(`origin_account_id.eq.${filters.accountId},destination_account_id.eq.${filters.accountId}`);
+  if (filters.accountIds?.length) {
+    // ids come from the URL — keep only uuid-shaped tokens before they go into the .or() string.
+    const ids = filters.accountIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id)).join(",");
+    if (ids) query = query.or(`origin_account_id.in.(${ids}),destination_account_id.in.(${ids})`);
+  }
 
   const { data: rawData, error } = await query;
   if (error) throw new Error(error.message);

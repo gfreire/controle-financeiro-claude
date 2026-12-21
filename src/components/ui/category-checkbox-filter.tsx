@@ -4,13 +4,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChevronDown } from "lucide-react";
 
-type CategoryOption = { id: string; icon: string | null; name: string };
+import type { ReactNode } from "react";
+
+type CategoryOption = { id: string; icon: ReactNode; name: string };
 
 /**
- * Generic additive/multi-select category checkbox popover, shared by the dashboard's global
- * category filter and the Cards page's local evolution-chart category filter — same interaction
- * (check one to isolate it, check another to add it, uncheck to drop it), different backing
- * state/URL param per caller.
+ * Generic additive/multi-select checkbox popover — check one to isolate it, check another to add
+ * it, uncheck to drop it. Used for every category filter (dashboard, Movimentações, Cartões, the
+ * Cards evolution chart), for subcategories, and for the account/card filters (`countLabel`).
  */
 export function CategoryCheckboxFilter({
   groups,
@@ -20,6 +21,7 @@ export function CategoryCheckboxFilter({
   onClear,
   placeholder = "Todas as categorias",
   triggerClassName = "w-44",
+  countLabel = (n) => (n === 1 ? "1 categoria" : `${n} categorias`),
 }: {
   groups: { label: string; items: CategoryOption[] }[];
   activeIds: string[];
@@ -29,16 +31,19 @@ export function CategoryCheckboxFilter({
   onClear: () => void;
   placeholder?: string;
   triggerClassName?: string;
+  /** Trigger text for a selection, e.g. n => `${n} contas`. A single pick shows its own name. */
+  countLabel?: (n: number) => string;
 }) {
-  const label = activeIds.length === 0 ? placeholder : activeIds.length === 1 ? "1 categoria" : `${activeIds.length} categorias`;
+  const single = activeIds.length === 1 ? groups.flatMap((g) => g.items).find((i) => i.id === activeIds[0]) : undefined;
+  const label = activeIds.length === 0 ? placeholder : single ? single.name : countLabel(activeIds.length);
 
   return (
     <Popover>
       <PopoverTrigger
         className={`flex h-9 items-center justify-between border border-divider bg-surface px-2.5 text-sm hover:border-text/45 data-[state=open]:border-accent ${triggerClassName}`}
       >
-        <span className={activeIds.length === 0 ? "text-text/70" : ""}>{label}</span>
-        <ChevronDown className="size-4 opacity-70" />
+        <span className={`min-w-0 truncate ${activeIds.length === 0 ? "text-text/70" : ""}`}>{label}</span>
+        <ChevronDown className="size-4 shrink-0 opacity-70" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-56 p-0">
         <div className="max-h-72 overflow-y-auto p-2">
@@ -66,7 +71,7 @@ export function CategoryCheckboxFilter({
               {group.items.map((c) => (
                 <label key={c.id} className="flex cursor-pointer items-center gap-2 px-1 py-1.5 text-sm hover:bg-text/[0.04]">
                   <Checkbox checked={activeIds.includes(c.id)} onCheckedChange={() => onToggle(c.id)} />
-                  <span className="flex-1 truncate">{c.icon} {c.name}</span>
+                  <span className="flex flex-1 items-center gap-1.5 truncate">{c.icon} {c.name}</span>
                 </label>
               ))}
             </div>

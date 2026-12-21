@@ -1,33 +1,34 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import type { AccountDTO, CategoryDTO } from "@/types/dto";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { useNavigationProgress } from "@/components/providers/navigation-progress";
+import { CategoryCheckboxFilter } from "@/components/ui/category-checkbox-filter";
+import { useUrlFilters } from "@/components/ui/use-url-filters";
+import { categoryFilterGroups, setGroupIds, subcategoryFilterGroups, toggleId } from "@/lib/utils/filter-groups";
 
+/**
+ * Cards list filters. Cards, categories and subcategories are multi-select, like the dashboard
+ * (owner, 2026-12-21) — comma-separated in the existing `cardId` / `categoryId` / `subcategoryId`
+ * params. List-only: they never change the invoice figures or the charts.
+ */
 export function CardFilters({ cards, categories }: { cards: AccountDTO[]; categories: CategoryDTO[] }) {
-  const { navigate } = useNavigationProgress();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const { searchParams, list, setParams } = useUrlFilters();
+  const setParam = (key: string, value: string | null) => setParams({ [key]: value });
 
-  const setParam = useCallback(
-    (key: string, value: string | null) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (value === null || value === "") params.delete(key);
-      else params.set(key, value);
-      if (key === "categoryId") params.delete("subcategoryId");
-      navigate(`${pathname}?${params.toString()}`);
-    },
-    [pathname, navigate, searchParams]
-  );
-
-  const activeCard = searchParams.get("cardId") ?? "";
-  const activeCategory = searchParams.get("categoryId") ?? "";
-  const activeSubcategory = searchParams.get("subcategoryId") ?? "";
+  const cardIds = list("cardId");
+  const categoryIds = list("categoryId");
+  const expenseCategories = categories.filter((c) => c.type === "EXPENSE");
+  const subcategoryGroups = subcategoryFilterGroups(expenseCategories, categoryIds);
+  const offered = new Set(subcategoryGroups.flatMap((g) => g.items.map((i) => i.id)));
+  const subcategoryIds = list("subcategoryId").filter((id) => offered.has(id));
   const activePurchaseType = searchParams.get("purchaseType") ?? "";
-  const selectedCategory = categories.find((c) => c.id === activeCategory);
+
+  function setCategories(next: string[]) {
+    const stillOffered = new Set(subcategoryFilterGroups(expenseCategories, next).flatMap((g) => g.items.map((i) => i.id)));
+    setParams({ categoryId: next, subcategoryId: subcategoryIds.filter((id) => stillOffered.has(id)) });
+  }
 
   // Mirrors the "q" URL param into local state so typing can be debounced before it hits the URL
   // (see the write-back effect below), while still picking up external changes to "q" (e.g.
@@ -51,37 +52,33 @@ export function CardFilters({ cards, categories }: { cards: AccountDTO[]; catego
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Select value={activeCard || "ALL"} onValueChange={(v) => setParam("cardId", v === "ALL" ? null : v)}>
-        <SelectTrigger className="w-40"><SelectValue placeholder="Cartão" /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="ALL">Todos os cartões</SelectItem>
-          {cards.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <CategoryCheckboxFilter
+        groups={[{ label: "Cartões", items: cards.map((c) => ({ id: c.id, name: c.name, icon: null })) }]}
+        activeIds={cardIds}
+        onToggle={(id) => setParams({ cardId: toggleId(cardIds, id) })}
+        onClear={() => setParams({ cardId: null })}
+        placeholder="Todos os cartões"
+        countLabel={(n) => `${n} cartões`}
+        triggerClassName="w-40"
+      />
 
-      <Select value={activeCategory || "ALL"} onValueChange={(v) => setParam("categoryId", v === "ALL" ? null : v)}>
-        <SelectTrigger className="w-44"><SelectValue placeholder="Categoria" /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="ALL">Todas as categorias</SelectItem>
-          <SelectGroup>
-            <SelectLabel>Despesas</SelectLabel>
-            {categories.filter((c) => c.type === "EXPENSE").map((c) => (
-              <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
+      <CategoryCheckboxFilter
+        groups={categoryFilterGroups(categories, ["EXPENSE"])}
+        activeIds={categoryIds}
+        onToggle={(id) => setCategories(toggleId(categoryIds, id))}
+        onToggleGroup={(ids, checked) => setCategories(setGroupIds(categoryIds, ids, checked))}
+        onClear={() => setCategories([])}
+      />
 
-      {selectedCategory && selectedCategory.subcategories.length > 0 && (
-        <Select value={activeSubcategory || "ALL"} onValueChange={(v) => setParam("subcategoryId", v === "ALL" ? null : v)}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="Subcategoria" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">Todas as subcategorias</SelectItem>
-            {selectedCategory.subcategories.map((s) => (
-              <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      {categoryIds.length > 0 && subcategoryGroups.length > 0 && (
+        <CategoryCheckboxFilter
+          groups={subcategoryGroups}
+          activeIds={subcategoryIds}
+          onToggle={(id) => setParams({ subcategoryId: toggleId(subcategoryIds, id) })}
+          onClear={() => setParams({ subcategoryId: null })}
+          placeholder="Todas as subcategorias"
+          countLabel={(n) => `${n} subcategorias`}
+        />
       )}
 
       <Select value={activePurchaseType || "ALL"} onValueChange={(v) => setParam("purchaseType", v === "ALL" ? null : v)}>
@@ -95,22 +92,14 @@ export function CardFilters({ cards, categories }: { cards: AccountDTO[]; catego
 
       <Input placeholder="Buscar..." value={q} onChange={(e) => setQ(e.target.value)} className="h-9 w-40" />
 
-      {(activeCard || activeCategory || activeSubcategory || activePurchaseType || q) && (
+      {(cardIds.length || categoryIds.length || subcategoryIds.length || activePurchaseType || q) ? (
         <button
-          onClick={() => {
-            const params = new URLSearchParams(searchParams.toString());
-            params.delete("cardId");
-            params.delete("categoryId");
-            params.delete("subcategoryId");
-            params.delete("purchaseType");
-            params.delete("q");
-            navigate(`${pathname}?${params.toString()}`);
-          }}
+          onClick={() => setParams({ cardId: null, categoryId: null, subcategoryId: null, purchaseType: null, q: null })}
           className="p-1.5 -m-1.5 text-xs text-accent hover:underline"
         >
           Limpar filtros
         </button>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { CategoryCheckboxFilter } from "@/components/ui/category-checkbox-filter";
+import { accountFilterGroups, categoryFilterGroups, setGroupIds, subcategoryFilterGroups, toggleId } from "@/lib/utils/filter-groups";
 import { cn } from "@/lib/utils/cn";
 import { todayIso } from "@/lib/utils/date";
 import { Plus, SlidersHorizontal } from "lucide-react";
@@ -18,11 +19,6 @@ import { CARD_BASIS_LABELS, PERIOD_OPTIONS } from "../period-labels";
 import type { AccountDTO, CategoryDTO, ReportDTO, ReportPeriodPreset } from "@/types/dto";
 import { showToast } from "@/components/providers/toast";
 
-const ACCOUNT_GROUP_LABELS: Record<AccountDTO["type"], string> = {
-  CASH: "Dinheiro",
-  BANK: "Bancos",
-  CREDIT_CARD: "Cartões",
-};
 
 type FormState = {
   name: string;
@@ -56,18 +52,7 @@ function initialState(report?: ReportDTO): FormState {
   };
 }
 
-function toggleId(list: string[], id: string): string[] {
-  return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
-}
 
-function setGroupIds(list: string[], ids: string[], checked: boolean): string[] {
-  const next = new Set(list);
-  for (const id of ids) {
-    if (checked) next.add(id);
-    else next.delete(id);
-  }
-  return [...next];
-}
 
 /** One end of a custom period: a fixed date, or "hoje" (re-resolved every time the report opens). */
 function PeriodEndField({
@@ -138,28 +123,12 @@ export function ReportFormDialog({
   const knownAccountIds = new Set(accounts.map((a) => a.id));
   const selectedCategoryIds = form.categoryIds.filter((id) => knownCategoryIds.has(id));
 
-  const categoryGroups = [
-    { label: "Receitas", items: categories.filter((c) => c.type === "INCOME") },
-    { label: "Despesas", items: categories.filter((c) => c.type === "EXPENSE") },
-  ];
-
+  const categoryGroups = categoryFilterGroups(categories);
   // Subcategories offered: those of the chosen categories (or of every category when none is chosen).
-  const subcategoryParents = categories.filter(
-    (c) => c.subcategories.length > 0 && (selectedCategoryIds.length === 0 || selectedCategoryIds.includes(c.id))
-  );
-  const subcategoryGroups = subcategoryParents.map((c) => ({
-    label: `${c.icon ?? ""} ${c.name}`.trim(),
-    items: c.subcategories.map((s) => ({ id: s.id, name: s.name, icon: null })),
-  }));
+  const subcategoryGroups = subcategoryFilterGroups(categories, selectedCategoryIds);
   const offeredSubcategoryIds = new Set(subcategoryGroups.flatMap((g) => g.items.map((i) => i.id)));
   const selectedSubcategoryIds = form.subcategoryIds.filter((id) => offeredSubcategoryIds.has(id));
-
-  const accountGroups = (["CASH", "BANK", "CREDIT_CARD"] as const)
-    .map((type) => ({
-      label: ACCOUNT_GROUP_LABELS[type],
-      items: accounts.filter((a) => a.type === type).map((a) => ({ id: a.id, name: a.name, icon: null })),
-    }))
-    .filter((g) => g.items.length > 0);
+  const accountGroups = accountFilterGroups(accounts);
 
   function handleSubmit() {
     setError(null);

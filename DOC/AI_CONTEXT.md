@@ -323,9 +323,20 @@ refunded); the list comes from `getPurchaseInstallmentSchedule`.
 - Regenerating the purchase (see "Editing a purchase" above) discards the manual schedule; the
   edit form says so.
 
+## Filters are multi-select
+
+Owner's rule (2026-12-21): every account/card and category/subcategory filter accepts several
+values, like the dashboard's category filter — dashboard (`accounts`, `categories`), Movimentações
+(`accountId`, `categoryId`, `subcategoryId`), Cartões (`cardId`, `categoryId`, `subcategoryId`),
+reports. Same picker everywhere (`CategoryCheckboxFilter` + `lib/utils/filter-groups.ts`); the URL
+keeps the old param names with comma-separated ids, so a single-id link (e.g. from `AccountCard`)
+still works. The subcategory picker appears once a category is chosen and offers that selection's
+subcategories. Tipo (Movimentações) and tipo de compra (Cartões) stay single.
+
 ## Cards page list filters
 
-`CardFilters` (URL params): cartão, categoria/subcategoria, tipo de compra (`?purchaseType=` —
+`CardFilters` (URL params): cartão, categoria/subcategoria (these three multi-select,
+comma-separated ids), tipo de compra (`?purchaseType=` —
 absent = "Todas as compras" (default), `single` = "À vista" (1x), `installment` = "Parceladas"
 (2x+), by `card_purchases.installments`), and "Buscar". All of them only filter the per-card
 invoice list — never the card summary figures, the evolution chart or the donut.
