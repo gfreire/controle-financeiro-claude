@@ -8,9 +8,9 @@ import { Dialog, DialogActions, DialogContent, DialogTitle } from "@/components/
 /**
  * List-page filters (auditoria U7). From `sm:` up they sit inline, as before. On a phone they
  * took two or three rows before the first number, so there they collapse into one "Filtros (N)"
- * button — N = how many filters are active — that opens a bottom sheet with the same controls
+ * button — N = how many filters are active — that opens a dialog with the same controls
  * stacked full width, like the report's "Editar filtros". Each control still applies as soon as
- * it changes (URL params); "Ver resultados" just closes the sheet.
+ * it changes (URL params); "Ver resultados" just closes the dialog.
  */
 export function FiltersBar({
   activeCount,
@@ -53,7 +53,7 @@ export function FiltersBar({
         <Dialog open onOpenChange={setOpen}>
           <DialogContent aria-describedby={undefined}>
             <DialogTitle>Filtros</DialogTitle>
-            {/* `*:!w-full`: each control keeps its own desktop width class; here every one spans the sheet. */}
+            {/* `*:!w-full`: each control keeps its own desktop width class; here every one spans the dialog. */}
             <div className="flex flex-col gap-2 *:!w-full">{children}</div>
             <DialogActions>
               {activeCount > 0 && (

@@ -338,9 +338,9 @@ keeps the old param names with comma-separated ids, so a single-id link (e.g. fr
 still works. The subcategory picker appears once a category is chosen and offers that selection's
 subcategories. Tipo (Movimentações) and tipo de compra (Cartões) stay single.
 On a phone (below `sm:`) the filters of the three pages collapse into one "Filtros (N)" button
-(N = active filters) that opens a bottom sheet with the same controls, like the report's "Editar
+(N = active filters) that opens a dialog with the same controls, like the report's "Editar
 filtros" (`components/ui/filters-bar.tsx`, `FiltersBar`); from `sm:` up they stay inline. The
-dashboard's month picker stays outside the sheet. Owner's call: one tap more, but no longer two or
+dashboard's month picker stays outside the dialog. Owner's call: one tap more, but no longer two or
 three rows of filters before the first number.
 
 ## Cards page list filters

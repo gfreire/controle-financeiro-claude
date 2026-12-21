@@ -76,21 +76,20 @@ export function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
         ref={overlayRef}
-        className="fixed inset-0 z-50 grid place-items-end overflow-y-auto bg-neutral-900/50 data-[state=open]:animate-in data-[state=open]:fade-in data-[state=closed]:animate-out data-[state=closed]:fade-out sm:place-items-center sm:p-4"
+        className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-neutral-900/50 p-4 data-[state=open]:animate-in data-[state=open]:fade-in data-[state=closed]:animate-out data-[state=closed]:fade-out"
       >
         <DialogPrimitive.Content
           ref={contentRef}
           className={cn(
-            // Phone: a bottom sheet (full width, anchored to the bottom, up to 92% of the screen);
-            // from sm: up, the centered box. Auditoria mobile U3.
-            "relative flex w-full max-h-[92dvh] flex-col border-t border-divider bg-surface shadow-lg",
-            "sm:my-8 sm:max-w-[440px] sm:max-h-[calc(100dvh-4rem)] sm:border",
+            // Centered on every screen size, phones included (owner's call — not a bottom sheet).
+            // The height cap must leave room for the overlay's p-4, or the overlay scrolls too.
+            "relative flex w-full max-w-[440px] max-h-[calc(100dvh-2rem)] flex-col border border-divider bg-surface shadow-lg sm:max-h-[calc(100dvh-4rem)]",
             "data-[state=open]:animate-in data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:zoom-out-95",
             className
           )}
           {...props}
         >
-          <span className="hidden sm:contents"><CornerMarks /></span>
+          <CornerMarks />
           {/* Scroll isolated to this inner wrapper, never the Content box above — CornerMarks'
               own corner-tl/tr/bl/br decorations sit at negative offsets (see globals.css), and a
               scrollable ancestor counts that bleed as real overflow, producing phantom

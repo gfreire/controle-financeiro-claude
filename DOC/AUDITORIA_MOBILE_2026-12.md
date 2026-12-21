@@ -247,6 +247,7 @@ Subcategoria e o "Salvar" desce pra fora da área visível (medido: topo do bot�
 acabando em 740, tela de 760), sem nada indicando que tem mais embaixo.
 **Sugestão**: no celular, diálogo como bottom sheet (sobe de baixo e ocupa a tela) com rodapé fixo:
 Cancelar/Salvar sempre visíveis (`sticky bottom-0` no `DialogActions`).
+**Revisto (21/12/2026)**: o dono preferiu o diálogo centralizado também no celular; ficou só o rodapé fixo.
 
 ### U4 — Dois campos "Tipo" no mesmo formulário
 

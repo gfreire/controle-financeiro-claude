@@ -160,8 +160,8 @@ not to rediscover whether a feature exists.
   "Rever dicas das telas" (resets the `HelpHint` first-visit flags), "Sair da conta" (beside "Trocar senha", with a
   confirmation — the header has no sign-out), and the `is_system` categories in a collapsed
   "Categorias do sistema" block at the end (never mixed into the user's lists).
-- **Mobile ergonomics (auditoria U1/U3/U5/U9/U15/U17)** — every dialog is a bottom sheet on phones
-  (centered box from `sm:`), with `DialogActions` sticky at the bottom so "Salvar" never scrolls
+- **Mobile ergonomics (auditoria U1/U3/U5/U9/U15/U17)** — every dialog is a vertically centered
+  box on every screen size (owner's call — never a bottom sheet), with `DialogActions` sticky at the bottom so "Salvar" never scrolls
   away; a `@layer base` rule in `globals.css` gives every button/link a ≥44×44 invisible hit area
   on touch screens; secondary text floors at 12px / ~70% opacity; `Input type="number"` sets
   `inputMode` (decimal vs numeric by `step`/`min`); a toast confirms every save
@@ -474,8 +474,8 @@ src
  │  │   useChartScroll (min px per bar → horizontal scroll, opens at the end; reports only) —
  │  │   the per-month value-labels-above-bars + responsive-font mechanics shared by the
  │  │   dashboard's monthly-chart and the Cards page's card-evolution-chart, so both read
- │  │   as one visual system], filters-bar.tsx [FiltersBar — list-page filters inline from sm:, a "Filtros (N)" button + bottom
- │  │   sheet on phones], category-checkbox-filter [generic additive multi-select popover — every category/subcategory/
+ │  │   as one visual system], filters-bar.tsx [FiltersBar — list-page filters inline from sm:, a "Filtros (N)" button + dialog
+ │  │   on phones], category-checkbox-filter [generic additive multi-select popover — every category/subcategory/
  │  │   account/card filter (countLabel; options from lib/utils/filter-groups.ts, URL state via
  │  │   use-url-filters.ts); optional
  │  │   onToggleGroup for the group select-all], donut-with-total.tsx [+ negativeEntries: red

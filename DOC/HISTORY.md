@@ -899,3 +899,6 @@ B7–B12 e subir. Pontos que não saem do código:
   renomeou a aba, o título e o botão pra "Transações" / "Nova transação". A primeira opção do seletor,
   que era "Movimentação", virou "Movimentações Bancárias" — deixa claro que é o que mexe em conta. Rota
   e código continuam `/transactions`; o "Nova movimentação" de Cartões não mudou.
+- **Diálogos centralizados de novo (21/12/2026)**: o bottom sheet do U3 colou todo modal no fim da
+  tela do celular; o dono viu como defeito e pediu de volta o centro. O que resolvia o U3 (o "Salvar"
+  sumindo) era o rodapé fixo do `DialogActions`, que continua.
