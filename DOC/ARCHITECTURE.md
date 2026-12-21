@@ -81,8 +81,9 @@ not to rediscover whether a feature exists.
   block of compact donuts + a "Guardado (metas)" evolution bar + a "guardado em metas" Saldo
   sub-line.
 - **Transactions** (`/transactions`) — month-scoped like Cards/Dashboard; create/edit/delete;
-  "Nova movimentação" opens with a type picker (Movimentação / Informar Rendimento / Lançar
-  Juros / Ajustar Saldo / Pagar Fatura + an account/card picker for the last four);
+  "Nova movimentação" opens with a type picker (Movimentação / Compra no cartão [the Cards
+  `PurchaseForm`] / Informar Rendimento / Lançar Juros / Ajustar Saldo / Pagar Fatura + an
+  account/card picker for the last four);
   "Pagar Fatura" reuses the Cards `PaymentForm` (`registerCardPayment`), never the plain form. `CREDIT_CARD_PAYMENT` rows show a fixed "Pagamento de Cartão"
   label (also the `is_system` category they carry, migration `0031`). `RESERVE`/`REDEEM` rows
   are read-only ("Edite pela tela de Metas").

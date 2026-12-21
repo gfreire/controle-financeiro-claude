@@ -888,3 +888,6 @@ B7–B12 e subir. Pontos que não saem do código:
   discussão — o dono quer deixar espaço pra um assistente de IA no futuro.
 - **F1 descartado (21/12/2026)**: o "+" flutuante só ganharia um toque e ocuparia a tela o tempo todo.
   O lugar do botão flutuante fica guardado pra um futuro assistente de IA sobre os dados do usuário.
+- **"Compra no cartão" em Movimentações (21/12/2026)**: o pedaço do F1 que valia a pena — lançar uma
+  compra no cartão sem ir até Cartões — virou mais uma opção do "Nova movimentação" de
+  Movimentações, reaproveitando o `PurchaseForm`. Nenhum botão novo na tela.

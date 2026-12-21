@@ -413,6 +413,8 @@ gasto comum em até 4 toques. Usa o que já existe (`createTransaction` / `creat
 ❌ **Descartado pelo dono (21/12/2026)**: na prática o "+" só economiza um toque e é mais uma coisa
 fixa na tela. O canto do botão flutuante fica reservado pra um futuro assistente de IA que conversa
 sobre os dados do próprio usuário (ideia do dono, inspirada em apps de banco).
+A parte útil ficou: "Compra no cartão" entrou no "Nova movimentação" de Movimentações, então uma
+compra no cartão não precisa mais de uma ida até Cartões.
 
 ### F2 — Lembrar e sugerir
 

@@ -626,7 +626,9 @@ the remaining installments scheduled), a bank reimbursement, cashback.
 - **`/cards`** (`CardMovementDialog`): "Compra" (default — the purchase form) / "Informar Juros" /
   "Lançar Crédito" / "Pagar Fatura"; the last three add a card picker.
 - **`/transactions`** (`TransactionFormDialog`, create mode only): "Movimentação" (default — the
-  INCOME/EXPENSE/TRANSFER form) / "Informar Rendimento" / "Lançar Juros" (BANK accounts) /
+  INCOME/EXPENSE/TRANSFER form) / "Compra no cartão" (the Cards `PurchaseForm`, own card picker,
+  `cardTotals` from the page; hidden with no card — so a card purchase never needs a trip to /cards;
+  it lands in Cartões, not in this list, and its toast names the invoice) / "Informar Rendimento" / "Lançar Juros" (BANK accounts) /
   "Ajustar Saldo" (CASH + BANK) / "Pagar Fatura" (`PaymentForm`, card picker; suggestion =
   `getCardBalanceThroughMonth(card, todayMonth)` computed on the page, same as `/cards`); the last
   four add an account/card picker.

@@ -1,6 +1,6 @@
 import { getTransactions } from "@/services/transactions.service";
 import { getAccounts } from "@/services/accounts.service";
-import { getCardBalanceThroughMonth } from "@/services/cards.service";
+import { getCardBalanceThroughMonth, getCardTotalCommitted } from "@/services/cards.service";
 import { getCategories } from "@/services/categories.service";
 import { startOfMonth, endOfMonth, monthKey, todayIso } from "@/lib/utils/date";
 import { parseIdList } from "@/lib/utils/filter-groups";
@@ -36,11 +36,12 @@ export default async function TransactionsPage({
   // "Pagar Fatura" suggestion in the "Nova movimentação" picker — same figure as /cards uses
   // (CardSummaryDTO.usedThroughCurrentMonth), anchored to today's real month.
   const todayMonth = monthKey(todayIso());
-  const statementBalances = Object.fromEntries(
-    await Promise.all(
-      accounts.filter((a) => a.type === "CREDIT_CARD").map(async (c) => [c.id, await getCardBalanceThroughMonth(c.id, todayMonth)] as const),
-    ),
-  ) as Record<string, number>;
+  // cardTotals: the "Compra no cartão" option's over-limit warning — same figure as /cards.
+  const cards = accounts.filter((a) => a.type === "CREDIT_CARD");
+  const [statementBalances, cardTotals] = await Promise.all([
+    Promise.all(cards.map(async (c) => [c.id, await getCardBalanceThroughMonth(c.id, todayMonth)] as const)).then(Object.fromEntries) as Promise<Record<string, number>>,
+    Promise.all(cards.map(async (c) => [c.id, await getCardTotalCommitted(c.id)] as const)).then(Object.fromEntries) as Promise<Record<string, number>>,
+  ]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -54,7 +55,7 @@ export default async function TransactionsPage({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <MonthNav />
-          <TransactionFormDialog accounts={accounts} categories={categories} statementBalances={statementBalances} />
+          <TransactionFormDialog accounts={accounts} categories={categories} statementBalances={statementBalances} cardTotals={cardTotals} />
         </div>
       </div>
       <TransactionFilters accounts={accounts} categories={categories} />

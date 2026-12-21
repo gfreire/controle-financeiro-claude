@@ -12,6 +12,7 @@ import { Plus, Pencil } from "lucide-react";
 import { BalanceAdjustForm } from "@/features/accounts/components/balance-adjust-dialog";
 import { InterestForm } from "@/features/accounts/components/interest-dialog";
 import { PaymentForm } from "@/features/cards/components/payment-form-dialog";
+import { PurchaseForm } from "@/features/cards/components/purchase-form-dialog";
 import { createTransactionAction, updateTransactionAction } from "../actions";
 import { transactionSchema, type TransactionType } from "@/lib/validations/transactions";
 import { todayIso } from "@/lib/utils/date";
@@ -22,10 +23,13 @@ import { forget, recallId, remember } from "@/lib/utils/form-memory";
 
 const NONE = "NONE";
 
-type MovementKind = "TRANSACTION" | "YIELD" | "INTEREST" | "RECONCILE" | "CARD_PAYMENT";
+type MovementKind = "TRANSACTION" | "CARD_PURCHASE" | "YIELD" | "INTEREST" | "RECONCILE" | "CARD_PAYMENT";
 
 const KIND_LABEL: Record<MovementKind, string> = {
   TRANSACTION: "Movimentação",
+  // The Cards page's purchase form, so a card purchase doesn't need a trip to /cards (the useful
+  // half of audit F1, without a floating button). It has its own card picker.
+  CARD_PURCHASE: "Compra no cartão",
   YIELD: "Informar Rendimento",
   INTEREST: "Lançar Juros",
   RECONCILE: "Ajustar Saldo",
@@ -36,7 +40,7 @@ const KIND_LABEL: Record<MovementKind, string> = {
  * Rendimento"/"Lançar Juros" are BANK-only, "Ajustar Saldo" is CASH + BANK, "Pagar Fatura" picks a card. */
 function eligibleAccounts(kind: MovementKind, accounts: AccountDTO[]): AccountDTO[] {
   if (kind === "RECONCILE") return accounts.filter((a) => a.type === "CASH" || a.type === "BANK");
-  if (kind === "CARD_PAYMENT") return accounts.filter((a) => a.type === "CREDIT_CARD");
+  if (kind === "CARD_PAYMENT" || kind === "CARD_PURCHASE") return accounts.filter((a) => a.type === "CREDIT_CARD");
   return accounts.filter((a) => a.type === "BANK");
 }
 
@@ -45,11 +49,14 @@ export function TransactionFormDialog({
   categories: initialCategories,
   transaction,
   statementBalances = {},
+  cardTotals = {},
 }: {
   accounts: AccountDTO[];
   categories: CategoryDTO[];
   /** cardId -> getCardBalanceThroughMonth(cardId, today's month) — the "Pagar Fatura" suggestion (create mode only). */
   statementBalances?: Record<string, number>;
+  /** cardId -> getCardTotalCommitted(cardId) — the purchase form's soft over-limit warning (create mode only). */
+  cardTotals?: Record<string, number>;
   /** When set, the dialog edits this transaction instead of creating a new one — trigger becomes a pencil icon on the row. */
   transaction?: TransactionViewDTO;
 }) {
@@ -102,13 +109,15 @@ export function TransactionFormDialog({
             <Select value={kind} onValueChange={(v) => handleKindChange(v as MovementKind)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {(Object.keys(KIND_LABEL) as MovementKind[]).map((k) => <SelectItem key={k} value={k}>{KIND_LABEL[k]}</SelectItem>)}
+                {(Object.keys(KIND_LABEL) as MovementKind[])
+                  .filter((k) => k !== "CARD_PURCHASE" || eligibleAccounts(k, accounts).length > 0)
+                  .map((k) => <SelectItem key={k} value={k}>{KIND_LABEL[k]}</SelectItem>)}
               </SelectContent>
             </Select>
           </Field>
         )}
 
-        {kind !== "TRANSACTION" && (
+        {kind !== "TRANSACTION" && kind !== "CARD_PURCHASE" && (
           <Field>
             <Label>{kind === "CARD_PAYMENT" ? "Cartão" : "Conta"}</Label>
             <AccountSelect accounts={kindAccounts} value={accountId} onChange={setAccountId} />
@@ -126,6 +135,9 @@ export function TransactionFormDialog({
         )}
         {isCardPaymentEdit && !editedCard && <p className="text-sm opacity-70">O cartão deste pagamento não está mais ativo.</p>}
         {kind === "TRANSACTION" && !isCardPaymentEdit && <TransactionForm accounts={accounts} categories={initialCategories} transaction={transaction} onDone={close} />}
+        {kind === "CARD_PURCHASE" && (
+          <PurchaseForm cards={kindAccounts} cardTotals={cardTotals} categories={initialCategories} onDone={close} />
+        )}
         {/* key remounts the form on an account switch, so its state follows the newly picked account. */}
         {kind === "YIELD" && selectedAccount && <BalanceAdjustForm key={selectedAccount.id} account={selectedAccount} mode="yield" onDone={close} />}
         {kind === "INTEREST" && selectedAccount && <InterestForm key={selectedAccount.id} account={selectedAccount} onDone={close} />}
