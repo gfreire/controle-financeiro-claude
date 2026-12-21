@@ -80,7 +80,10 @@ not to rediscover whether a feature exists.
   columns above), 30 rows at a time with "Carregar mais". A "Metas"
   block of compact donuts + a "Guardado (metas)" evolution bar + a "guardado em metas" Saldo
   sub-line.
-- **Transactions** (`/transactions`) — month-scoped like Cards/Dashboard; create/edit/delete;
+- **Transactions** (`/transactions`) — month-scoped like Cards/Dashboard; lists **everything** of the
+  month (`getMonthMovements`): every `transactions` type + the card installments billed in the month,
+  dated on the purchase date with the "parcela N/total" badge, like the dashboard Explorer (card rows
+  edit/delete on /cards); create/edit/delete;
   "Nova movimentação" opens with a type picker (Movimentação / Compra no cartão [the Cards
   `PurchaseForm`] / Informar Rendimento / Lançar Juros / Ajustar Saldo / Pagar Fatura + an
   account/card picker for the last four);
@@ -634,6 +637,8 @@ getTransactionsFiltered(filters, { installmentDate?: "purchase" | "due" }) → T
   -- over many months doesn't repeat one date N times. Multi-installment rows carry
   -- installmentNumber/totalInstallments (numbered over ALL the purchase's installments by competence)
   -- → Explorer badge "cartão · parcela 3/8".
+getCardInstallmentRows(filters, { installmentDate? }) → TransactionViewDTO[]
+  -- the card half of getTransactionsFiltered, exported for Movimentações (getMonthMovements)
 getCurrentMonthObligations(month?) → MonthObligationsDTO
   -- "Despesas de {mês}" card. `month` = the dashboard's viewed month
   -- (monthKey(filters.periodEnd)); no arg = today's real month. INSTALLMENT_PLAN gated by
@@ -671,6 +676,9 @@ createTransaction(data, opts?) / updateTransaction(id, data, opts?) / deleteTran
   -- account matches either side)
   -- opts = BalanceGuardOptions { confirmNegative } (see AI_CONTEXT "Saldo negativo exige confirmação");
   -- deleteTransaction of a CREDIT_CARD_PAYMENT also deletes its card_payments row
+getMonthMovements(filters) → TransactionViewDTO[]
+  -- Movimentações' list: getTransactions (every type) + dashboard.service#getCardInstallmentRows
+  -- for the same period/accounts/categories (card rows only when type is unset or EXPENSE), date desc
 refundTransaction(transactionId, refundDate)
   -- full refund of an off-card expense: reclassify the original to Estorno (EXPENSE), create
   -- a new INCOME transaction (Estorno) same amount, same origin account, dated when the

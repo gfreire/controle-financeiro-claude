@@ -837,6 +837,24 @@ export async function getTransactionsFiltered(
   }));
 
   if (filters.transactionType === "INCOME") return results;
+  results.push(...(await getCardInstallmentRows(filters, options)));
+  return results.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/**
+ * The card side of a transaction list: one row per installment whose competence is in the period
+ * (or, with `cardBasis: "purchase"`, one row per purchase made in it). Shared by the dashboard /
+ * reports Explorer (via getTransactionsFiltered) and Movimentações, which lists every
+ * `transactions` type plus these rows. Honors filters.accounts (card ids), categories,
+ * subcategories, uncategorizedOnly, descriptionSearch. Newest first.
+ */
+export async function getCardInstallmentRows(
+  filters: DashboardFilters,
+  options: { installmentDate?: "purchase" | "due" } = {}
+): Promise<TransactionViewDTO[]> {
+  const supabase = await createClient();
+  const user = await getUser();
+  const results: TransactionViewDTO[] = [];
 
   let purchaseQuery = supabase
     .from("card_purchases")

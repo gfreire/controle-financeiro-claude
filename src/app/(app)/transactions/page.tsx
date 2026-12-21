@@ -1,4 +1,4 @@
-import { getTransactions } from "@/services/transactions.service";
+import { getMonthMovements } from "@/services/transactions.service";
 import { getAccounts } from "@/services/accounts.service";
 import { getCardBalanceThroughMonth, getCardTotalCommitted } from "@/services/cards.service";
 import { getCategories } from "@/services/categories.service";
@@ -21,7 +21,7 @@ export default async function TransactionsPage({
   const periodEnd = endOfMonth(`${month}-01`);
 
   const [transactions, accounts, categories] = await Promise.all([
-    getTransactions({
+    getMonthMovements({
       periodStart,
       periodEnd,
       type: resolvedSearchParams.type as "INCOME" | "EXPENSE" | "TRANSFER" | "CREDIT_CARD_PAYMENT" | "RESERVE" | "REDEEM" | undefined,
@@ -49,8 +49,8 @@ export default async function TransactionsPage({
         <div className="flex items-center gap-2">
           <h1 className="font-heading text-2xl font-semibold">Movimentações</h1>
           <HelpButton title="Movimentações">
-            <p>Todos os seus lançamentos do mês — receitas, despesas e transferências entre contas.</p>
-            <p>Categoria e descrição podem ser editadas direto na lista. Pagamentos de fatura de cartão aparecem aqui e podem ser lançados por Nova movimentação → Pagar Fatura.</p>
+            <p>Tudo do mês num lugar só — receitas, despesas, transferências e as compras no cartão que caem na fatura do mês (com a data da compra e a parcela).</p>
+            <p>Categoria e descrição podem ser editadas direto na lista. Pra editar valor, parcelas ou excluir uma compra no cartão, use a tela Cartões.</p>
           </HelpButton>
         </div>
         <div className="flex flex-wrap items-center gap-2">

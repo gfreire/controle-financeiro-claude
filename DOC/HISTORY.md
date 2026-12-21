@@ -891,3 +891,7 @@ B7–B12 e subir. Pontos que não saem do código:
 - **"Compra no cartão" em Movimentações (21/12/2026)**: o pedaço do F1 que valia a pena — lançar uma
   compra no cartão sem ir até Cartões — virou mais uma opção do "Nova movimentação" de
   Movimentações, reaproveitando o `PurchaseForm`. Nenhum botão novo na tela.
+- **Movimentações com tudo (21/12/2026)**: a tela nasceu só com o que mexe em conta (a tabela
+  `transactions`). O dono quis ver tudo ali, "como no dashboard": agora entram também as parcelas de
+  cartão da fatura do mês, com a data da compra. A parte das parcelas foi separada de
+  `getTransactionsFiltered` em `getCardInstallmentRows`, usada pelas duas telas.

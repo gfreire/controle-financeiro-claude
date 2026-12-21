@@ -5,6 +5,7 @@ import type { TransactionViewDTO } from "@/types/dto";
 import type { TransactionRow, AccountType } from "@/types/database";
 import type { BalanceGuardOptions } from "@/lib/utils/negative-balance";
 import { assertMovementKeepsBalance } from "./balance-guard";
+import { getCardInstallmentRows } from "./dashboard.service";
 
 export type TransactionFilters = {
   periodStart?: string;
@@ -203,6 +204,35 @@ export async function refundTransaction(transactionId: string, refundDate: strin
     refund_of_transaction_id: transactionId,
   });
   if (insertError) throw new Error(insertError.message);
+}
+
+/**
+ * Movimentações' list (owner's call, 2026-12-21: "exibir tudo nela, como no dashboard"): every
+ * `transactions` row of the period, of every type, plus the card installments billed in the
+ * period's invoices — dated on the purchase date, exactly like the dashboard Explorer. Card rows
+ * are EXPENSE, so a type filter other than EXPENSE drops them; an account filter keeps only the
+ * chosen cards' rows. Newest first.
+ */
+export async function getMonthMovements(filters: TransactionFilters & { periodStart: string; periodEnd: string }): Promise<TransactionViewDTO[]> {
+  const uuid = /^[0-9a-f-]{36}$/i;
+  const clean = (ids?: string[]) => {
+    const kept = ids?.filter((id) => uuid.test(id));
+    return kept?.length ? kept : undefined;
+  };
+  const withCards = !filters.type || filters.type === "EXPENSE";
+  const [rows, cardRows] = await Promise.all([
+    getTransactions(filters),
+    withCards
+      ? getCardInstallmentRows({
+          periodStart: filters.periodStart,
+          periodEnd: filters.periodEnd,
+          accounts: clean(filters.accountIds),
+          categories: clean(filters.categoryIds),
+          subcategories: clean(filters.subcategoryIds),
+        })
+      : Promise.resolve([] as TransactionViewDTO[]),
+  ]);
+  return [...rows, ...cardRows].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export async function getTransactions(filters: TransactionFilters = {}): Promise<TransactionViewDTO[]> {

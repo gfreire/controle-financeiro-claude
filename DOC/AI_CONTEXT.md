@@ -116,6 +116,11 @@ redundant next to the "parcela N/total" badge.
 **Dashboard analytics only ever read from `transactions` (`type in ('INCOME','EXPENSE')`) and
 `card_installments`.**
 
+**Movimentações lists everything of the month** (owner's call, 2026-12-21): every `transactions`
+type plus the card installments billed in the month's invoices, dated on the purchase date — the
+same card rows as the dashboard Explorer. A list, not a total, so a card payment and the
+installments it pays both show. Cartões stays the place to edit/delete a purchase.
+
 **`CREDIT_CARD_PAYMENT` has exactly one flow**: "Pagar fatura" / `PaymentForm`
 (`cards.service.ts#registerCardPayment`), which creates the `transactions` row and the linked
 `card_payments` metadata row together. Reachable from the Cards page ("Fatura ▾" and "Nova
