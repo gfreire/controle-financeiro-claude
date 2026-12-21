@@ -229,6 +229,8 @@ relatório e 164 em Configurações. Os tamanhos base do botão já nascem abaix
 `src/components/ui/button.tsx:17-20`).
 **Sugestão**: no celular, botão-ícone com 44×44 de área (o ícone pode continuar pequeno), botão
 padrão `h-11`; links de texto viram botões; `aria-label` em todo ícone.
+**Correção posterior (21/12/2026)**: em ícones colados as áreas de 44 px se sobrepunham (tocar no lápis
+abria a lixeira); esses grupos usam mais espaço e 36 px (`hit-snug`, `globals.css`).
 
 ### U2 — Lançar um gasto é longo demais
 

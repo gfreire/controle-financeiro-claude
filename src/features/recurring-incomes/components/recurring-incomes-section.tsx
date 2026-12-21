@@ -73,8 +73,10 @@ export function RecurringIncomesSection({
                   )
                 }
               />
-              <RecurringIncomeFormDialog categories={categories} accounts={accounts} income={income} />
-              <DeleteRecurringIncomeButton id={income.id} name={income.name} />
+              <span className="flex items-center gap-3 pointer-coarse:gap-6 hit-snug">
+                <RecurringIncomeFormDialog categories={categories} accounts={accounts} income={income} />
+                <DeleteRecurringIncomeButton id={income.id} name={income.name} />
+              </span>
             </li>
           ))}
         </ul>

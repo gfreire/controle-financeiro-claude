@@ -268,7 +268,15 @@ export default async function CardsPage({
                               </div>
                               <div className="flex w-28 shrink-0 items-center justify-end gap-2.5">
                                 {purchase && (
-                                  <PurchaseActions purchase={purchase} cards={cards} cardTotals={cardTotals} categories={categories} variant="icons" />
+                                  <>
+                                    {/* Five icons side by side don't fit a finger (tablet) — touch gets the "⋯" menu. */}
+                                    <span className="contents pointer-coarse:hidden">
+                                      <PurchaseActions purchase={purchase} cards={cards} cardTotals={cardTotals} categories={categories} variant="icons" />
+                                    </span>
+                                    <span className="hidden pointer-coarse:block">
+                                      <PurchaseActions purchase={purchase} cards={cards} cardTotals={cardTotals} categories={categories} variant="menu" />
+                                    </span>
+                                  </>
                                 )}
                               </div>
                             </div>

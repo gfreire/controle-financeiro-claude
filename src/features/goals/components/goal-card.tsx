@@ -63,16 +63,18 @@ export async function GoalCard({
           </CardKicker>
           <div className="flex items-center gap-1.5">
             <CardTitle>{goal.name}</CardTitle>
-            <GoalFormDialog
-              accounts={accounts}
-              goal={goal}
-              trigger={
-                <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar meta">
-                  <Pencil className="size-3.5" strokeWidth={1.5} />
-                </button>
-              }
-            />
-            <DeleteGoalButton goalId={goal.id} name={goal.name} />
+            <span className="flex items-center gap-1.5 pointer-coarse:gap-6 hit-snug">
+              <GoalFormDialog
+                accounts={accounts}
+                goal={goal}
+                trigger={
+                  <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar meta">
+                    <Pencil className="size-3.5" strokeWidth={1.5} />
+                  </button>
+                }
+              />
+              <DeleteGoalButton goalId={goal.id} name={goal.name} />
+            </span>
           </div>
           <div className="text-xl font-semibold tabular-nums">{formatCurrency(goal.currentBalance)}</div>
           <p className="text-xs opacity-70">
@@ -143,7 +145,7 @@ export async function GoalCard({
                     {positive ? "+" : "−"}
                     {formatCurrency(entry.amount)}
                   </span>
-                  <span className="flex items-center gap-1">
+                  <span className="flex items-center gap-1 pointer-coarse:gap-6 hit-snug">
                     {entry.kind === "YIELD" && !entry.description?.startsWith("Rendimento reconhecido no resgate") && (
                       <GoalYieldDialog
                         goalId={goal.id}

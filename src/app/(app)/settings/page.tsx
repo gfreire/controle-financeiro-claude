@@ -87,7 +87,7 @@ export default async function SettingsPage() {
                   <span className="size-2.5" style={{ background: category.color }} />
                   {category.icon} {category.name}
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 pointer-coarse:gap-6 hit-snug">
                     <CategoryFormDialog
                       category={category}
                       trigger={
@@ -99,9 +99,9 @@ export default async function SettingsPage() {
                     <DeleteCategoryDialog target={{ kind: "category", id: category.id, name: category.name }} categories={categories} />
                   </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 pointer-coarse:gap-2 hit-snug">
                 {category.subcategories.map((s) => (
-                  <span key={s.id} className="flex items-center gap-1 bg-neutral-100 px-2 py-0.5 text-xs text-neutral-800">
+                  <span key={s.id} className="flex items-center gap-1 bg-neutral-100 px-2 py-0.5 pointer-coarse:py-1.5 text-xs text-neutral-800">
                     {s.name}
                     <DeleteCategoryDialog target={{ kind: "subcategory", id: s.id, name: s.name, parentCategoryId: category.id }} categories={categories} />
                   </span>
@@ -127,7 +127,7 @@ export default async function SettingsPage() {
                   <span className="size-2.5" style={{ background: category.color }} />
                   {category.icon} {category.name}
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 pointer-coarse:gap-6 hit-snug">
                     <CategoryFormDialog
                       category={category}
                       trigger={

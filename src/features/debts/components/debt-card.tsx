@@ -64,16 +64,18 @@ export async function DebtCard({
               <HandCoins className={`size-3 ${debt.side === "PAYABLE" ? "text-danger-600" : "text-success-600"}`} strokeWidth={1.5} />
               {debt.agent}
             </CardTitle>
-            <DebtFormDialog
-              categories={categories}
-              debt={debt}
-              trigger={
-                <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar dívida">
-                  <Pencil className="size-3.5" strokeWidth={1.5} />
-                </button>
-              }
-            />
-            <DeleteDebtButton debtId={debt.id} agent={debt.agent} />
+            <span className="flex items-center gap-1.5 pointer-coarse:gap-6 hit-snug">
+              <DebtFormDialog
+                categories={categories}
+                debt={debt}
+                trigger={
+                  <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar dívida">
+                    <Pencil className="size-3.5" strokeWidth={1.5} />
+                  </button>
+                }
+              />
+              <DeleteDebtButton debtId={debt.id} agent={debt.agent} />
+            </span>
           </div>
           <div className="text-xl font-semibold tabular-nums">{formatCurrency(debt.remainingBalance)}</div>
           {debt.kind === "INSTALLMENT_PLAN" && debt.monthlyAmount !== undefined && (
@@ -121,7 +123,7 @@ export async function DebtCard({
                 <span className={`whitespace-nowrap tabular-nums ${entry.amount >= 0 ? "text-danger-600" : "text-success-600"}`}>
                   {formatCurrency(entry.amount)}
                 </span>
-                <span className="flex items-center gap-1">
+                <span className="flex items-center gap-1 pointer-coarse:gap-6 hit-snug">
                   <DebtTransactionDialog
                     debtId={debt.id}
                     debtName={debt.agent}

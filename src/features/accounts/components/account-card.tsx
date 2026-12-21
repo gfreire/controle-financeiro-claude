@@ -32,7 +32,7 @@ export function AccountCard({ account, institutions, cardSummary, cardSummaryMon
           <AccountTypeIcon type={account.type} className="size-3" />
           {ACCOUNT_TYPE_LABEL[account.type]}
         </CardKicker>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 pointer-coarse:gap-6 hit-snug">
           <Link
             href={`/transactions?accountId=${account.id}`}
             title="Ver transações desta conta"

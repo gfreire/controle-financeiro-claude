@@ -902,3 +902,7 @@ B7–B12 e subir. Pontos que não saem do código:
 - **Diálogos centralizados de novo (21/12/2026)**: o bottom sheet do U3 colou todo modal no fim da
   tela do celular; o dono viu como defeito e pediu de volta o centro. O que resolvia o U3 (o "Salvar"
   sumindo) era o rodapé fixo do `DialogActions`, que continua.
+- **Área de toque sobreposta (21/12/2026)**: os 44px do U1 em ícones colados faziam a lixeira cobrir o
+  lápis (tocar em editar abria excluir) em Metas, Dívidas, Receita Programada, Orçamentos, Contas e
+  Configurações. Grupos de ícones ganharam mais espaço no toque e área de 36px (`hit-snug`). Em Cartões, no tablet,
+  os 5 ícones por compra não cabiam afastados: tela de toque usa o menu "⋯" do celular.

@@ -112,7 +112,7 @@ not to rediscover whether a feature exists.
   "Vigência das parcelas" per purchase (edit each installment's invoice month);
   "Evolução mensal do cartão" chart (`CardEvolutionChart`, 6-month window: 2 back + viewed + 3 forward, green/red paid split
   or stacked-by-category under a filter). Each invoice row's purchase actions are a "⋯" menu on
-  mobile and an icon row from `sm:` up (`PurchaseActions`).
+  mobile and any touch screen, and an icon row from `sm:` up with a mouse (`PurchaseActions`).
 - **Receita Programada** (`/reservoirs`) — accrual/withdrawal entries, gross/net split,
   reservoir-level defaults, hard delete.
 - **Metas** (`/goals`) — the mirror of Receita Programada; see `AI_CONTEXT.md` → "Metas".
@@ -163,7 +163,8 @@ not to rediscover whether a feature exists.
 - **Mobile ergonomics (auditoria U1/U3/U5/U9/U15/U17)** — every dialog is a vertically centered
   box on every screen size (owner's call — never a bottom sheet), with `DialogActions` sticky at the bottom so "Salvar" never scrolls
   away; a `@layer base` rule in `globals.css` gives every button/link a ≥44×44 invisible hit area
-  on touch screens; secondary text floors at 12px / ~70% opacity; `Input type="number"` sets
+  on touch screens (groups of neighbouring small icons — pencil + trash — use `pointer-coarse:gap-6 hit-snug`: 36px areas,
+  ~36px apart, or one icon's area takes its neighbour's taps); secondary text floors at 12px / ~70% opacity; `Input type="number"` sets
   `inputMode` (decimal vs numeric by `step`/`min`); a toast confirms every save
   (`components/providers/toast.tsx` — `showToast()`, a card purchase's toast names the invoice
   month with a "Ver" link); the transaction and card-purchase create forms pre-fill the last

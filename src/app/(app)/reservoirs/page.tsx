@@ -53,17 +53,19 @@ export default async function ReservoirsPage() {
                       <CardKicker className="flex items-center gap-1"><Vault className="size-3" strokeWidth={1.5} /> {reservoir.categoryName ?? "Sem categoria padrão"}</CardKicker>
                       <div className="flex items-center gap-1.5">
                         <CardTitle>{reservoir.name}</CardTitle>
-                        <ReservoirFormDialog
-                          categories={categories}
-                          accounts={liquidAccounts}
-                          reservoir={reservoir}
-                          trigger={
-                            <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar receita programada">
-                              <Pencil className="size-3.5" strokeWidth={1.5} />
-                            </button>
-                          }
-                        />
-                        <DeleteReservoirButton reservoirId={reservoir.id} name={reservoir.name} />
+                        <span className="flex items-center gap-1.5 pointer-coarse:gap-6 hit-snug">
+                          <ReservoirFormDialog
+                            categories={categories}
+                            accounts={liquidAccounts}
+                            reservoir={reservoir}
+                            trigger={
+                              <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar receita programada">
+                                <Pencil className="size-3.5" strokeWidth={1.5} />
+                              </button>
+                            }
+                          />
+                          <DeleteReservoirButton reservoirId={reservoir.id} name={reservoir.name} />
+                        </span>
                       </div>
                       <div className="text-xl font-semibold tabular-nums">{formatCurrency(reservoir.balance)}</div>
                     </div>
@@ -96,7 +98,7 @@ export default async function ReservoirsPage() {
                               <span className={`whitespace-nowrap tabular-nums ${entry.amount >= 0 ? "text-success-600" : "text-danger-600"}`}>
                                 {formatCurrency(entry.amount)}
                               </span>
-                              <span className="flex items-center gap-1">
+                              <span className="flex items-center gap-1 pointer-coarse:gap-6 hit-snug">
                                 {isEditableAccrual && (
                                   <AccrualDialog
                                     reservoirId={reservoir.id}

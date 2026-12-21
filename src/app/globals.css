@@ -251,6 +251,13 @@ h1, h2, h3, h4, h5, h6 {
       height: max(100%, 44px);
       transform: translate(-50%, -50%);
     }
+    /* Neighbouring small icons (pencil + trash…): two 44px areas would overlap and the later button
+       would take its neighbour's taps. The group gets a smaller area; pair it with
+       `pointer-coarse:gap-6` so the icons sit ~36px apart. */
+    .hit-snug :where(button, a[href])::after {
+      width: max(100%, 36px);
+      height: max(100%, 36px);
+    }
   }
 }
 

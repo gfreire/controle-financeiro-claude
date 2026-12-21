@@ -100,7 +100,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
             renderCategoryActions={
               isEditableMonth
                 ? (c) => (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 pointer-coarse:gap-6 hit-snug">
                       <BudgetFormDialog
                         categories={categories}
                         month={monthDate}
@@ -117,7 +117,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
             renderSubcategoryActions={
               isEditableMonth
                 ? (c, s) => (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 pointer-coarse:gap-6 hit-snug">
                       <BudgetFormDialog
                         categories={categories}
                         month={monthDate}
@@ -131,7 +131,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
                 : undefined
             }
             renderFixedExpenseActions={(f) => (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 pointer-coarse:gap-6 hit-snug">
                 <PayFixedExpenseDialog
                   expense={f}
                   accounts={accounts}

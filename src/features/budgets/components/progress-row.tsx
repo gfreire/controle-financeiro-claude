@@ -24,13 +24,13 @@ export function ProgressRow({
   const pct = toPercentage(actual, planned);
   return (
     <div className={`flex flex-col gap-1 ${indent ? "ml-4 border-l border-divider pl-3" : ""}`}>
-      <div className="flex items-center justify-between text-[13px]">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[13px]">
         <span className="flex items-center gap-1.5">
           {label}
           {meta && <span className="text-xs opacity-70">{meta}</span>}
         </span>
-        <span className="flex items-center gap-2">
-          <span className="tabular-nums opacity-80">
+        <span className="ml-auto flex items-center gap-2">
+          <span className="whitespace-nowrap tabular-nums opacity-80">
             {formatCurrency(actual)} / {formatCurrency(planned)}
           </span>
           {actions}
