@@ -13,7 +13,7 @@ export function DeleteDebtButton({ debtId, agent }: { debtId: string; agent: str
   return (
     <ConfirmDeleteDialog
       trigger={
-        <button type="button" className="p-1.5 -m-1.5 opacity-50 hover:opacity-100 hover:text-danger-600" aria-label="Excluir dívida">
+        <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100 hover:text-danger-600" aria-label="Excluir dívida">
           <Trash2 className="size-3.5" strokeWidth={1.5} />
         </button>
       }

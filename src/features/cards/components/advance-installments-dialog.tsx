@@ -8,6 +8,7 @@ import { Field, Label, Input, FieldError } from "@/components/ui/input";
 import { advancePurchaseInstallmentsAction } from "../actions";
 import { FastForward } from "lucide-react";
 import type { CardPurchaseDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 /**
  * "Antecipar parcelas" (AI_CONTEXT.md "Antecipar parcelas") — remaneja competência, nunca cria
@@ -34,6 +35,7 @@ export function AdvanceInstallmentsDialog({ purchase, trigger }: { purchase: Car
       try {
         await advancePurchaseInstallmentsAction({ purchaseId: purchase.id, count: parsedCount });
         router.refresh();
+        showToast("Parcelas antecipadas");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao antecipar parcelas");
@@ -45,7 +47,7 @@ export function AdvanceInstallmentsDialog({ purchase, trigger }: { purchase: Car
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {trigger ?? (
-          <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Antecipar parcelas">
+          <button className="p-1.5 -m-1.5 text-text/70 hover:text-accent" aria-label="Antecipar parcelas">
             <FastForward className="size-3.5" strokeWidth={1.5} />
           </button>
         )}

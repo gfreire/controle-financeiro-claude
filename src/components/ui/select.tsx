@@ -62,7 +62,7 @@ export function SelectValue({ children, ...props }: React.ComponentProps<typeof 
 export function SelectLabel({ className, ...props }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>) {
   return (
     <SelectPrimitive.Label
-      className={cn("px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide opacity-50", className)}
+      className={cn("px-2 py-1.5 text-xs font-semibold uppercase tracking-wide opacity-70", className)}
       {...props}
     />
   );
@@ -83,7 +83,7 @@ export function SelectTrigger({ className, children, ...props }: React.Component
           made this trigger's height disagree with a shorter neighboring Select's single line. */}
       <span className="min-w-0 flex-1 truncate text-left">{children}</span>
       <SelectPrimitive.Icon asChild>
-        <ChevronDown className="size-4 shrink-0 opacity-60" />
+        <ChevronDown className="size-4 shrink-0 opacity-70" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );

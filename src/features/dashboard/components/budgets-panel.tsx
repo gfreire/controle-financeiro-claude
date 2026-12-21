@@ -16,7 +16,7 @@ export function BudgetsPanel({ categories }: { categories: BudgetTreeCategoryDTO
     return (
       <Card elevation="sm">
         <CardTitle>Orçamentos e despesas programadas</CardTitle>
-        <p className="text-sm opacity-60">Nenhum orçamento ou despesa programada configurada ainda.</p>
+        <p className="text-sm opacity-70">Nenhum orçamento ou despesa programada configurada ainda.</p>
         <Button asChild size="sm" variant="secondary" className="w-fit">
           <Link href="/budgets"><PlusCircle className="size-3.5" strokeWidth={1.5} /> Criar orçamento</Link>
         </Button>

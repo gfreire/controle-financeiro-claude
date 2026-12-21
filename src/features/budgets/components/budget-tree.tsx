@@ -21,7 +21,7 @@ function BudgetTransactionsList({ transactions }: { transactions: TransactionVie
   if (transactions.length === 0) return null;
   return (
     <details className="ml-4 border-l border-divider pl-3">
-      <summary className="cursor-pointer text-[11px] opacity-50 select-none">
+      <summary className="cursor-pointer text-xs opacity-70 select-none">
         {transactions.length} lançamento{transactions.length > 1 ? "s" : ""} neste mês
       </summary>
       <ul className="mt-1 flex flex-col gap-1">
@@ -97,7 +97,7 @@ export function BudgetTree({
   renderFixedExpenseActions?: (f: FixedExpenseDTO) => ReactNode;
 }) {
   if (categories.length === 0) {
-    return <p className="text-sm opacity-60">Nenhum orçamento definido ainda.</p>;
+    return <p className="text-sm opacity-70">Nenhum orçamento definido ainda.</p>;
   }
 
   return (

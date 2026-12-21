@@ -68,7 +68,7 @@ export async function DebtCard({
               categories={categories}
               debt={debt}
               trigger={
-                <button type="button" className="p-1.5 -m-1.5 opacity-50 hover:opacity-100" aria-label="Editar dívida">
+                <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar dívida">
                   <Pencil className="size-3.5" strokeWidth={1.5} />
                 </button>
               }
@@ -77,10 +77,10 @@ export async function DebtCard({
           </div>
           <div className="text-xl font-semibold tabular-nums">{formatCurrency(debt.remainingBalance)}</div>
           {debt.kind === "INSTALLMENT_PLAN" && debt.monthlyAmount !== undefined && (
-            <p className="text-xs opacity-60">{formatCurrency(debt.monthlyAmount)}/mês combinado</p>
+            <p className="text-xs opacity-70">{formatCurrency(debt.monthlyAmount)}/mês combinado</p>
           )}
           {debt.kind === "INSTALLMENT_PLAN" && (
-            <p className="text-xs opacity-60">
+            <p className="text-xs opacity-70">
               {debt.paidThroughCompetence
                 ? `Pago até ${formatMonthLabel(debt.paidThroughCompetence)}`
                 : "Nenhuma parcela paga ainda"}
@@ -133,7 +133,7 @@ export async function DebtCard({
                     defaultCategoryId={debt.defaultCategoryId}
                     entry={entry}
                     trigger={
-                      <button type="button" className="p-1.5 -m-1.5 opacity-60 hover:opacity-100" aria-label="Editar lançamento">
+                      <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar lançamento">
                         <Pencil className="size-3" strokeWidth={1.5} />
                       </button>
                     }

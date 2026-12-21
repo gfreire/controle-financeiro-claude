@@ -21,7 +21,7 @@ export function DeleteGoalEntryButton({ entry }: { entry: GoalEntryDTO }) {
   return (
     <ConfirmDeleteDialog
       trigger={
-        <button type="button" className="p-1.5 -m-1.5 opacity-60 hover:opacity-100 hover:text-danger-600" aria-label={`Excluir ${kindLabel}`}>
+        <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100 hover:text-danger-600" aria-label={`Excluir ${kindLabel}`}>
           <Trash2 className="size-3" strokeWidth={1.5} />
         </button>
       }

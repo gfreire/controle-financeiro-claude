@@ -27,7 +27,7 @@ export function DonutWithTotal({
   negativeEntries?: { id: string; name: string; value: number }[];
 }) {
   if (data.length === 0 || total <= 0) {
-    return <p className="flex-1 text-sm opacity-60">{emptyMessage}</p>;
+    return <p className="flex-1 text-sm opacity-70">{emptyMessage}</p>;
   }
 
   return (
@@ -45,7 +45,7 @@ export function DonutWithTotal({
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-lg font-semibold tabular-nums">{centerLabel}</span>
-          {centerSubLabel && <span className="text-[11px] opacity-60">{centerSubLabel}</span>}
+          {centerSubLabel && <span className="text-xs opacity-70">{centerSubLabel}</span>}
         </div>
       </div>
       <ul className="flex flex-col gap-1.5 text-xs">
@@ -53,7 +53,7 @@ export function DonutWithTotal({
           <li key={entry.id} className="flex items-center gap-1.5">
             <span className="size-2.5 shrink-0" style={{ background: entry.color }} />
             <span className="flex-1 truncate">{entry.name}</span>
-            <span className="opacity-60 tabular-nums">{formatCurrency(entry.value)}</span>
+            <span className="opacity-70 tabular-nums">{formatCurrency(entry.value)}</span>
           </li>
         ))}
         {negativeEntries?.map((entry) => (

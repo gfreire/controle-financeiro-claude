@@ -35,7 +35,7 @@ export function DropdownMenuItem({ className, ...props }: React.ComponentPropsWi
 }
 
 export function DropdownMenuLabel({ className, ...props }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Label>) {
-  return <DropdownMenuPrimitive.Label className={cn("px-2 py-1 text-[11px] uppercase tracking-wide opacity-60", className)} {...props} />;
+  return <DropdownMenuPrimitive.Label className={cn("px-2 py-1 text-xs uppercase tracking-wide opacity-70", className)} {...props} />;
 }
 
 export function DropdownMenuSeparator({ className, ...props }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Separator>) {

@@ -40,7 +40,7 @@ export default async function ReservoirsPage() {
       </p>
 
       {reservoirs.length === 0 ? (
-        <p className="text-sm opacity-60">Nenhuma receita programada criada ainda.</p>
+        <p className="text-sm opacity-70">Nenhuma receita programada criada ainda.</p>
       ) : (
         <div className="flex flex-col gap-4">
           {await Promise.all(
@@ -58,7 +58,7 @@ export default async function ReservoirsPage() {
                           accounts={liquidAccounts}
                           reservoir={reservoir}
                           trigger={
-                            <button type="button" className="p-1.5 -m-1.5 opacity-50 hover:opacity-100" aria-label="Editar receita programada">
+                            <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar receita programada">
                               <Pencil className="size-3.5" strokeWidth={1.5} />
                             </button>
                           }
@@ -104,7 +104,7 @@ export default async function ReservoirsPage() {
                                     defaultPercentage={reservoir.defaultPercentage}
                                     entry={entry}
                                     trigger={
-                                      <button type="button" className="p-1.5 -m-1.5 opacity-60 hover:opacity-100" aria-label="Editar acúmulo">
+                                      <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar acúmulo">
                                         <Pencil className="size-3" strokeWidth={1.5} />
                                       </button>
                                     }

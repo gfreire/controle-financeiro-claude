@@ -10,6 +10,7 @@ import { withdrawReservoirAction } from "../actions";
 import { reservoirWithdrawalSchema } from "@/lib/validations/reservoirs";
 import { todayIso } from "@/lib/utils/date";
 import type { AccountDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 export function WithdrawalDialog({
   reservoirId,
@@ -51,6 +52,7 @@ export function WithdrawalDialog({
       try {
         await withdrawReservoirAction(parsed.data);
         router.refresh();
+        showToast("Saque registrado");
         setOpen(false);
         setAmount("");
       } catch (e) {

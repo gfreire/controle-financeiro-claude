@@ -73,5 +73,5 @@ export function AccountBalanceHint({
 }) {
   const account = accounts.find((a) => a.id === accountId);
   if (!account) return null;
-  return <p className="mt-1 text-[11px] opacity-60">Saldo: {formatCurrency(account.balance)}</p>;
+  return <p className="mt-1 text-xs opacity-70">Saldo: {formatCurrency(account.balance)}</p>;
 }

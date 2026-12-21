@@ -32,7 +32,7 @@ export function CategoryPie({ data, title = "Distribuição por categoria" }: { 
           <button
             type="button"
             onClick={clear}
-            className="flex items-center gap-1 p-1.5 -m-1.5 text-text/50 hover:text-accent"
+            className="flex items-center gap-1 p-1.5 -m-1.5 text-text/65 hover:text-accent"
             aria-label="Limpar filtro de categoria"
           >
             <ArrowLeft className="size-4" strokeWidth={1.5} />
@@ -41,7 +41,7 @@ export function CategoryPie({ data, title = "Distribuição por categoria" }: { 
         <CardTitle>{title}</CardTitle>
       </div>
       {data.length === 0 ? (
-        <p className="flex-1 text-sm opacity-60">Sem lançamentos no período.</p>
+        <p className="flex-1 text-sm opacity-70">Sem lançamentos no período.</p>
       ) : (
         <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[1fr_auto]">
           <div className="relative h-56 w-full">
@@ -72,7 +72,7 @@ export function CategoryPie({ data, title = "Distribuição por categoria" }: { 
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-lg font-semibold tabular-nums">{formatCurrency(total)}</span>
-              <span className="text-[11px] opacity-60">total</span>
+              <span className="text-xs opacity-70">total</span>
             </div>
           </div>
           <ul className="flex flex-col gap-1.5 text-xs">
@@ -88,7 +88,7 @@ export function CategoryPie({ data, title = "Distribuição por categoria" }: { 
                 >
                   <span className="size-2.5 shrink-0" style={{ background: entry.color }} />
                   <span className="flex-1 truncate">{entry.icon} {entry.categoryName}</span>
-                  <span className="opacity-60 tabular-nums">{formatCurrency(entry.total)}</span>
+                  <span className="opacity-70 tabular-nums">{formatCurrency(entry.total)}</span>
                 </li>
               );
             })}

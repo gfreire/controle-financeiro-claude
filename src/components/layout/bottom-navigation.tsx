@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/utils/cn";
 import { PRIMARY_NAV, SECONDARY_NAV } from "./nav-items";
 import { MoreHorizontal } from "lucide-react";
@@ -13,10 +13,13 @@ export function BottomNavigation() {
   const items = [...PRIMARY_NAV];
   const [moreOpen, setMoreOpen] = useState(false);
 
-  // Client-side navigation doesn't unmount the popover, so close it whenever the route changes.
-  useEffect(() => {
+  // Client-side navigation doesn't unmount the popover, so close it whenever the route changes
+  // (state adjusted during render, React's recommended alternative to a setState-in-effect).
+  const [openedOn, setOpenedOn] = useState(pathname);
+  if (openedOn !== pathname) {
+    setOpenedOn(pathname);
     setMoreOpen(false);
-  }, [pathname]);
+  }
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-divider bg-bg standalone:pb-2 md:hidden">
@@ -27,7 +30,7 @@ export function BottomNavigation() {
           <Link
             key={item.href}
             href={item.href}
-            className={cn("flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]", active ? "text-accent" : "text-text/60")}
+            className={cn("flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]", active ? "text-accent" : "text-text/70")}
           >
             <Icon className="size-5" strokeWidth={1.5} />
             {item.label}
@@ -35,7 +38,7 @@ export function BottomNavigation() {
         );
       })}
       <Popover open={moreOpen} onOpenChange={setMoreOpen}>
-        <PopoverTrigger className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] text-text/60">
+        <PopoverTrigger className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] text-text/70">
           <MoreHorizontal className="size-5" strokeWidth={1.5} />
           Mais
         </PopoverTrigger>

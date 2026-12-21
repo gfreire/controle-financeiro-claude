@@ -10,6 +10,7 @@ import { updateGoalEntryAction } from "../actions";
 import { updateGoalEntrySchema } from "@/lib/validations/goals";
 import type { AccountDTO, GoalEntryDTO } from "@/types/dto";
 import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
+import { showToast } from "@/components/providers/toast";
 
 /** Edit a RESERVE/REDEEM ledger row (typo fix — amount/date/account/description). The direction
  * (aporte vs resgate) can't change here. */
@@ -62,6 +63,7 @@ export function EditGoalEntryDialog({
         const outcome = await guardNegative((confirmNegative) => updateGoalEntryAction(parsed.data, { confirmNegative }));
         if (!outcome.done) return;
         router.refresh();
+        showToast("Lançamento atualizado");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao editar lançamento");

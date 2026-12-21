@@ -11,6 +11,7 @@ import { goalReserveSchema } from "@/lib/validations/goals";
 import { todayIso } from "@/lib/utils/date";
 import type { AccountDTO } from "@/types/dto";
 import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
+import { showToast } from "@/components/providers/toast";
 
 export function ReserveDialog({
   goalId,
@@ -64,6 +65,7 @@ export function ReserveDialog({
         const outcome = await guardNegative((confirmNegative) => addReserveAction(parsed.data, { confirmNegative }));
         if (!outcome.done) return;
         router.refresh();
+        showToast("Aporte registrado");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao registrar aporte");

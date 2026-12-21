@@ -46,14 +46,14 @@ export function RecurringIncomesSection({
       </div>
 
       {incomes.length === 0 ? (
-        <p className="text-sm opacity-60">Nenhuma receita recorrente. Cadastre seu salário ou outra entrada fixa pra registrar o recebimento em um clique todo mês.</p>
+        <p className="text-sm opacity-70">Nenhuma receita recorrente. Cadastre seu salário ou outra entrada fixa pra registrar o recebimento em um clique todo mês.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-divider">
           {incomes.map((income) => (
             <li key={income.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
               <span className="font-medium">{income.name}</span>
-              <span className="text-xs opacity-50">dia {income.dayOfMonth}</span>
-              {income.categoryName && <span className="text-xs opacity-50">· {income.categoryName}</span>}
+              <span className="text-xs opacity-70">dia {income.dayOfMonth}</span>
+              {income.categoryName && <span className="text-xs opacity-70">· {income.categoryName}</span>}
               <span className="ml-auto tabular-nums text-success-600">
                 {formatCurrency(income.receivedThisMonth ? income.receivedAmount : income.plannedAmount)}
               </span>

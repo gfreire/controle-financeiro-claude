@@ -130,7 +130,7 @@ export function InstallAppBanner() {
           type="button"
           onClick={dismiss}
           aria-label="Dispensar"
-          className="-m-1 shrink-0 p-1 text-text/50 hover:text-text"
+          className="-m-1 shrink-0 p-1 text-text/65 hover:text-text"
         >
           <X className="size-4" strokeWidth={1.5} />
         </button>

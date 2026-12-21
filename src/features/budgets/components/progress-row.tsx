@@ -27,7 +27,7 @@ export function ProgressRow({
       <div className="flex items-center justify-between text-[13px]">
         <span className="flex items-center gap-1.5">
           {label}
-          {meta && <span className="text-[11px] opacity-50">{meta}</span>}
+          {meta && <span className="text-xs opacity-70">{meta}</span>}
         </span>
         <span className="flex items-center gap-2">
           <span className="tabular-nums opacity-80">

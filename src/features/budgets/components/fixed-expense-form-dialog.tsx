@@ -13,6 +13,7 @@ import { createFixedExpenseAction, updateFixedExpenseAction } from "../actions";
 import { fixedExpenseSchema } from "@/lib/validations/fixed-expenses";
 import { formatMonthLabel, monthKey, todayIso } from "@/lib/utils/date";
 import type { AccountDTO, CategoryDTO, FixedExpenseDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 const NONE = "NONE";
 
@@ -88,6 +89,7 @@ export function FixedExpenseFormDialog({
       try {
         const result = isEdit ? await updateFixedExpenseAction({ id: expense.id, ...parsed.data }) : await createFixedExpenseAction(parsed.data);
         router.refresh();
+        showToast("Despesa programada salva");
         setOpen(false);
         if (!isEdit) { setName(""); setAmount(""); }
         if (result.notices.length > 0) setLastNotices(result.notices);
@@ -113,7 +115,7 @@ export function FixedExpenseFormDialog({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogTrigger asChild>
           {isEdit ? (
-            <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Editar despesa programada">
+            <button className="p-1.5 -m-1.5 text-text/70 hover:text-accent" aria-label="Editar despesa programada">
               <Pencil className="size-3.5" strokeWidth={1.5} />
             </button>
           ) : (
@@ -134,7 +136,7 @@ export function FixedExpenseFormDialog({
               <Label>Valor</Label>
               <Input type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
               {isEdit && (
-                <p className="mt-1 text-[11px] opacity-50">Vale a partir de {formatMonthLabel(todayIso())} — meses anteriores mantêm o valor de antes.</p>
+                <p className="mt-1 text-xs opacity-70">Vale a partir de {formatMonthLabel(todayIso())} — meses anteriores mantêm o valor de antes.</p>
               )}
             </Field>
             <Field>
@@ -152,7 +154,7 @@ export function FixedExpenseFormDialog({
               <Input type="month" min={startCompetence} value={endCompetence} onChange={(e) => setEndCompetence(e.target.value)} />
             </Field>
           </div>
-          <p className="text-[11px] opacity-50">
+          <p className="text-xs opacity-70">
             Deixe o fim em branco se a despesa continua valendo. Se você cancelou antes do dia de vencimento, o fim é o mês anterior a este; se cancelou no dia do vencimento ou depois, o fim é este mês — a cobrança já deve ter acontecido.
           </p>
           <Field>
@@ -193,7 +195,7 @@ export function FixedExpenseFormDialog({
               noneLabel="Nenhuma"
             />
             <AccountBalanceHint accounts={accounts} accountId={defaultAccountId} />
-            <p className="mt-1 text-[11px] opacity-50">Se for uma conta de cartão de crédito, o pagamento é lançado como uma compra de 1x, na competência da fatura.</p>
+            <p className="mt-1 text-xs opacity-70">Se for uma conta de cartão de crédito, o pagamento é lançado como uma compra de 1x, na competência da fatura.</p>
           </Field>
           <FieldError>{error}</FieldError>
           <DialogActions>
@@ -207,7 +209,7 @@ export function FixedExpenseFormDialog({
         <div className="absolute top-full left-0 z-20 mt-1.5 flex w-72 flex-col gap-1.5 border border-accent bg-surface p-2.5 text-xs shadow-md">
           <div className="flex items-start justify-between gap-2">
             <p className="opacity-70">Despesa programada salva. O sistema também ajustou:</p>
-            <button type="button" onClick={() => setLastNotices([])} aria-label="Dispensar aviso" className="shrink-0 opacity-50 hover:opacity-100">
+            <button type="button" onClick={() => setLastNotices([])} aria-label="Dispensar aviso" className="shrink-0 opacity-70 hover:opacity-100">
               <X className="size-3.5" strokeWidth={1.5} />
             </button>
           </div>

@@ -14,6 +14,7 @@ import { roundMoney, subtractMoney } from "@/lib/utils/money";
 import { formatCurrency } from "@/lib/utils/currency";
 import type { AccountDTO, GoalDTO } from "@/types/dto";
 import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
+import { showToast } from "@/components/providers/toast";
 
 const NONE = "NONE";
 
@@ -90,6 +91,7 @@ export function GoalFormDialog({
         try {
           await updateGoalAction(parsed.data);
           router.refresh();
+          showToast("Meta atualizada");
           setOpen(false);
         } catch (e) {
           setError(e instanceof Error ? e.message : "Erro ao editar meta");
@@ -112,6 +114,7 @@ export function GoalFormDialog({
         const outcome = await guardNegative((confirmNegative) => createGoalAction(parsed.data, { confirmNegative }));
         if (!outcome.done) return;
         router.refresh();
+        showToast("Meta criada");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao criar meta");
@@ -153,7 +156,7 @@ export function GoalFormDialog({
           </Field>
         </div>
         {suggestion !== null && (
-          <p className="-mt-1 flex items-center gap-2 text-[11px] opacity-70">
+          <p className="-mt-1 flex items-center gap-2 text-xs opacity-70">
             Pra concluir até {formatMonthLabel(endDate)}: ~{formatCurrency(suggestion)}/mês
             <button
               type="button"
@@ -165,14 +168,14 @@ export function GoalFormDialog({
           </p>
         )}
         {endDate && !monthlyContribution && (
-          <p className="-mt-1 text-[11px] opacity-50">
+          <p className="-mt-1 text-xs opacity-70">
             Sem aporte informado, o sistema usa a sugestão acima como aporte mensal da meta.
           </p>
         )}
 
         {!isEdit && (
           <div className="mt-1 border-t border-divider pt-3">
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide opacity-50">Reserva inicial (opcional)</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide opacity-70">Reserva inicial (opcional)</p>
             <div className="grid grid-cols-2 gap-2">
               <Field>
                 <Label>Conta de onde sai</Label>
@@ -184,14 +187,14 @@ export function GoalFormDialog({
                 <Input type="number" step="0.01" min="0.01" value={initialReserveAmount} onChange={(e) => setInitialReserveAmount(e.target.value)} />
               </Field>
             </div>
-            <p className="mt-1 text-[11px] opacity-50">
+            <p className="mt-1 text-xs opacity-70">
               Move esse valor de uma conta pra meta agora. Só o que falta pro alvo entra no cálculo do aporte.
             </p>
           </div>
         )}
 
         {isEdit && goal?.endDate && (
-          <p className="-mt-1 text-[11px] opacity-50">
+          <p className="-mt-1 text-xs opacity-70">
             Mudar o prazo recalcula o aporte a partir de hoje, com o que você já guardou — meses anteriores não mudam.
           </p>
         )}

@@ -36,7 +36,7 @@ export default async function OnboardingPage() {
           ? "Este é o pacote inicial de categorias. Escolha as que fazem sentido para sua vida financeira — elas serão copiadas para sua conta e você pode editar ou criar novas depois."
           : "Todo o pacote inicial de categorias. As que você já importou aparecem marcadas e travadas — escolha o que mais quiser adicionar, seja uma categoria nova ou só uma subcategoria que faltou (ex: importar \"Transporte\" só quando você comprar um carro)."}
       </p>
-      <p className="text-xs opacity-60">
+      <p className="text-xs opacity-70">
         Cada categoria pode ser aberta pra escolher só as subcategorias que fazem sentido pra você — por exemplo, manter &quot;Moradia&quot; mas só com &quot;Aluguel&quot;, sem &quot;IPTU&quot;.
         {isFirstTime && " Já vem marcado o que a maioria usa pra começar — adicione mais quando quiser."}
       </p>

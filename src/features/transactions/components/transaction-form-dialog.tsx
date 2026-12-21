@@ -17,6 +17,8 @@ import { transactionSchema, type TransactionType } from "@/lib/validations/trans
 import { todayIso } from "@/lib/utils/date";
 import type { AccountDTO, CategoryDTO, TransactionViewDTO } from "@/types/dto";
 import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
+import { showToast } from "@/components/providers/toast";
+import { forget, recallId, remember } from "@/lib/utils/form-memory";
 
 const NONE = "NONE";
 
@@ -81,7 +83,7 @@ export function TransactionFormDialog({
           // Real padding, no negative margin — see delete-transaction-button.tsx for why: this
           // sits alongside estornar/excluir, and an expanded-but-overlapping hit zone would let
           // taps meant for this button land on a more destructive neighbor instead.
-          <button className="p-2.5 text-text/40 hover:text-accent" aria-label="Editar lançamento">
+          <button className="p-2.5 text-text/70 hover:text-accent" aria-label="Editar lançamento">
             <Pencil className="size-3.5" strokeWidth={1.5} />
           </button>
         ) : (
@@ -110,7 +112,7 @@ export function TransactionFormDialog({
           <Field>
             <Label>{kind === "CARD_PAYMENT" ? "Cartão" : "Conta"}</Label>
             <AccountSelect accounts={kindAccounts} value={accountId} onChange={setAccountId} />
-            {kindAccounts.length === 0 && <p className="mt-1 text-[11px] opacity-50">Nenhuma conta elegível.</p>}
+            {kindAccounts.length === 0 && <p className="mt-1 text-xs opacity-70">Nenhuma conta elegível.</p>}
           </Field>
         )}
 
@@ -166,10 +168,30 @@ function TransactionForm({
   const [amount, setAmount] = useState(transaction ? String(transaction.amount) : "");
   const [date, setDate] = useState(transaction?.date ?? todayIso());
   const [description, setDescription] = useState(transaction?.description ?? "");
-  const [originAccountId, setOriginAccountId] = useState(transaction?.originAccountId ?? NONE);
+  // A new entry starts from the last account and the last EXPENSE category used (auditoria U17).
+  const liquidIds = accounts.filter((a) => a.type !== "CREDIT_CARD").map((a) => a.id);
+  const [originAccountId, setOriginAccountId] = useState(
+    transaction ? (transaction.originAccountId ?? NONE) : (recallId("account:EXPENSE", liquidIds) ?? NONE)
+  );
   const [destinationAccountId, setDestinationAccountId] = useState(transaction?.destinationAccountId ?? NONE);
-  const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? NONE);
-  const [subcategoryId, setSubcategoryId] = useState(transaction?.subcategoryId ?? NONE);
+  const [categoryId, setCategoryId] = useState(
+    transaction ? (transaction.categoryId ?? NONE) : (recallCategory(initialCategories, "EXPENSE") ?? NONE)
+  );
+  const [subcategoryId, setSubcategoryId] = useState(
+    transaction ? (transaction.subcategoryId ?? NONE) : (recallSubcategory(initialCategories, "EXPENSE") ?? NONE)
+  );
+
+  function changeType(next: TransactionType) {
+    setType(next);
+    if (isEdit) {
+      setCategoryId(NONE);
+      setSubcategoryId(NONE);
+      return;
+    }
+    setCategoryId(next === "INCOME" || next === "EXPENSE" ? (recallCategory(categories, next) ?? NONE) : NONE);
+    setSubcategoryId(next === "EXPENSE" ? (recallSubcategory(categories, next) ?? NONE) : NONE);
+    if (next === "INCOME" && destinationAccountId === NONE) setDestinationAccountId(recallId("account:INCOME", liquidIds) ?? NONE);
+  }
 
 
   const liquidAccounts = accounts.filter((a) => a.type !== "CREDIT_CARD");
@@ -201,8 +223,10 @@ function TransactionForm({
         } else {
           const outcome = await guardNegative((confirmNegative) => createTransactionAction(parsed.data, { confirmNegative }));
           if (!outcome.done) return;
+          rememberChoices(parsed.data);
         }
         router.refresh();
+        showToast("Lançamento salvo");
         onDone();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao salvar lançamento");
@@ -214,7 +238,7 @@ function TransactionForm({
     <>
         <Field>
           <Label>Tipo</Label>
-          <Select value={type} onValueChange={(v) => { setType(v as TransactionType); setCategoryId(NONE); setSubcategoryId(NONE); }}>
+          <Select value={type} onValueChange={(v) => changeType(v as TransactionType)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="EXPENSE">Despesa</SelectItem>
@@ -222,7 +246,7 @@ function TransactionForm({
               <SelectItem value="TRANSFER">Transferência</SelectItem>
             </SelectContent>
           </Select>
-          {!isEdit && <p className="mt-1 text-[11px] opacity-50">Pra pagar fatura de cartão, escolha &quot;Pagar Fatura&quot; no Tipo de movimentação acima.</p>}
+          {!isEdit && <p className="mt-1 text-xs opacity-70">Pra pagar fatura de cartão, escolha &quot;Pagar Fatura&quot; no Tipo de movimentação acima.</p>}
         </Field>
 
         <div className="grid grid-cols-2 gap-2">
@@ -301,4 +325,26 @@ function TransactionForm({
         </DialogActions>
     </>
   );
+}
+
+const CATEGORY_KEY = (type: "INCOME" | "EXPENSE") => `category:${type}`;
+const SUBCATEGORY_KEY = (type: "INCOME" | "EXPENSE") => `subcategory:${type}`;
+
+function recallCategory(categories: CategoryDTO[], type: "INCOME" | "EXPENSE"): string | null {
+  return recallId(CATEGORY_KEY(type), categories.filter((c) => c.type === type && !c.isSystem).map((c) => c.id));
+}
+
+function recallSubcategory(categories: CategoryDTO[], type: "INCOME" | "EXPENSE"): string | null {
+  const categoryId = recallCategory(categories, type);
+  const category = categories.find((c) => c.id === categoryId);
+  return category ? recallId(SUBCATEGORY_KEY(type), category.subcategories.map((s) => s.id)) : null;
+}
+
+function rememberChoices(data: { type: string; originAccountId?: string | null; destinationAccountId?: string | null; categoryId?: string | null; subcategoryId?: string | null }) {
+  if (data.type !== "INCOME" && data.type !== "EXPENSE") return;
+  remember(`account:${data.type}`, data.type === "EXPENSE" ? data.originAccountId : data.destinationAccountId);
+  remember(CATEGORY_KEY(data.type), data.categoryId);
+  // A category without subcategory must not inherit the previous one's subcategory next time.
+  if (data.subcategoryId) remember(SUBCATEGORY_KEY(data.type), data.subcategoryId);
+  else forget(SUBCATEGORY_KEY(data.type));
 }

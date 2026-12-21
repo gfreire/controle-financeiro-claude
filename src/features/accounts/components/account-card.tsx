@@ -31,17 +31,13 @@ export function AccountCard({ account, institutions, cardSummary, cardSummaryMon
         <CardKicker className="flex items-center gap-1">
           <AccountTypeIcon type={account.type} className="size-3" />
           {ACCOUNT_TYPE_LABEL[account.type]}
-          {inconsistency && (
-            <span title={inconsistency} aria-label={inconsistency} className="text-danger-600">
-              <TriangleAlert className="size-3.5" strokeWidth={1.5} />
-            </span>
-          )}
         </CardKicker>
         <div className="flex items-center gap-2">
           <Link
             href={`/transactions?accountId=${account.id}`}
             title="Ver movimentações desta conta"
-            className="text-text/50 hover:text-accent"
+            aria-label="Ver movimentações desta conta"
+            className="text-text/65 hover:text-accent"
           >
             <ArrowLeftRight className="size-3.5" strokeWidth={1.5} />
           </Link>
@@ -49,13 +45,14 @@ export function AccountCard({ account, institutions, cardSummary, cardSummaryMon
             <Link
               href={`/cards?cardId=${account.id}`}
               title="Ver fatura deste cartão"
-              className="text-text/50 hover:text-accent"
+              aria-label="Ver fatura deste cartão"
+              className="text-text/65 hover:text-accent"
             >
               <CreditCardIcon className="size-3.5" strokeWidth={1.5} />
             </Link>
           )}
           <DropdownMenu>
-            <DropdownMenuTrigger className="text-text/50 hover:text-text"><MoreVertical className="size-4" /></DropdownMenuTrigger>
+            <DropdownMenuTrigger aria-label={`Ações de ${account.name}`} className="text-text/65 hover:text-text"><MoreVertical className="size-4" /></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {account.type === "BANK" && (
                 <BalanceAdjustDialog account={account} mode="yield" trigger={<DropdownMenuItem onSelect={(e) => e.preventDefault()}>Informar Rendimento</DropdownMenuItem>} />
@@ -89,21 +86,28 @@ export function AccountCard({ account, institutions, cardSummary, cardSummaryMon
         </div>
       </div>
       <CardTitle>{account.name}</CardTitle>
+      {/* Visible text, not an icon with a tooltip (auditoria U10) — a `title` never shows on touch. */}
+      {inconsistency && (
+        <p className="flex items-start gap-1.5 text-xs text-danger-600">
+          <TriangleAlert className="mt-px size-3.5 shrink-0" strokeWidth={1.5} />
+          <span>{inconsistency}</span>
+        </p>
+      )}
       {account.type === "CREDIT_CARD" && cardSummary ? (
         <>
-          <div className="flex items-baseline gap-1">
+          <div className="flex flex-wrap items-baseline gap-x-1">
             <span className={`text-xl font-semibold tabular-nums ${usagePercent(cardSummary) !== null && usagePercent(cardSummary)! >= 90 ? "text-danger-600" : ""}`}>
               {formatCurrency(cardSummary.totalCommitted)}
             </span>
             {cardSummary.creditLimit !== null && (
-              <>
-                <span className="text-sm opacity-60 tabular-nums">/ {formatCurrency(cardSummary.creditLimit)}</span>
-                <span className="text-sm opacity-60 tabular-nums">
-                  ({formatCurrency(Math.max(0, cardSummary.creditLimit - cardSummary.totalCommitted))})
-                </span>
-              </>
+              <span className="text-sm opacity-70 tabular-nums">/ {formatCurrency(cardSummary.creditLimit)} de limite</span>
             )}
           </div>
+          {cardSummary.creditLimit !== null && (
+            <span className="text-sm opacity-70 tabular-nums">
+              Disponível {formatCurrency(Math.max(0, cardSummary.creditLimit - cardSummary.totalCommitted))}
+            </span>
+          )}
           {cardSummary.creditLimit !== null && (
             <div className="mt-1 h-1.5 w-40 bg-neutral-200">
               <div
@@ -127,7 +131,10 @@ export function AccountCard({ account, institutions, cardSummary, cardSummaryMon
             )}
             {cardSummary.creditBalance > 0 && (
               <div className="flex flex-wrap items-center gap-2 text-success-600">
-                <span>Saldo a favor: <strong className="tabular-nums">{formatCurrency(cardSummary.creditBalance)}</strong></span>
+                <span>
+                  Saldo a favor: <strong className="tabular-nums">{formatCurrency(cardSummary.creditBalance)}</strong> — abate as próximas faturas
+                  {cardSummary.overdueAmount > 0 ? ", não o valor em atraso" : ""}
+                </span>
               </div>
             )}
           </div>

@@ -10,6 +10,7 @@ import { Plus } from "lucide-react";
 import { createAccountAction } from "../actions";
 import { accountSchema } from "@/lib/validations/accounts";
 import type { FinancialInstitutionDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 const NONE = "NONE";
 
@@ -87,6 +88,7 @@ export function AccountFormDialog({
       try {
         await createAccountAction(parsed.data);
         router.refresh();
+        showToast("Conta criada");
         setOpen(false);
         resetForm();
       } catch (e) {

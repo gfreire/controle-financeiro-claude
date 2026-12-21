@@ -12,9 +12,11 @@ import { Plus, TriangleAlert } from "lucide-react";
 import { createCardPurchaseAction, updateCardPurchaseAction } from "../actions";
 import { cardPurchaseSchema } from "@/lib/validations/cards";
 import { splitInstallments, sumMoney, subtractMoney, addMoney } from "@/lib/utils/money";
-import { calculateInstallmentCompetences, calculateInstallmentCompetencesFromAnchorMonth, monthKey, todayIso } from "@/lib/utils/date";
+import { calculateInstallmentCompetences, calculateInstallmentCompetencesFromAnchorMonth, formatMonthLabel, monthKey, todayIso } from "@/lib/utils/date";
 import { formatCurrency } from "@/lib/utils/currency";
 import type { AccountDTO, CardPurchaseDTO, CategoryDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
+import { forget, recallId, remember } from "@/lib/utils/form-memory";
 
 const NONE = "NONE";
 
@@ -99,15 +101,21 @@ export function PurchaseForm({
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState(initialCategories);
 
-  const [creditCardId, setCreditCardId] = useState(purchase?.creditCardId ?? cards[0]?.id ?? NONE);
+  // A new purchase starts on the last card and category used (auditoria U17).
+  const initialCardId = purchase?.creditCardId ?? recallId("card", cards.map((c) => c.id)) ?? cards[0]?.id ?? NONE;
+  const rememberedCategoryId = isEdit ? null : recallId("category:EXPENSE", initialCategories.filter((c) => c.type === "EXPENSE" && !c.isSystem).map((c) => c.id));
+  const rememberedSubcategoryId = rememberedCategoryId
+    ? recallId("subcategory:EXPENSE", initialCategories.find((c) => c.id === rememberedCategoryId)?.subcategories.map((sc) => sc.id) ?? [])
+    : null;
+  const [creditCardId, setCreditCardId] = useState(initialCardId);
   const [amount, setAmount] = useState(purchase ? String(purchase.totalAmount) : "");
   const [purchaseDate, setPurchaseDate] = useState(purchase?.purchaseDate ?? todayIso());
   const [description, setDescription] = useState(purchase?.description ?? "");
   const [installments, setInstallments] = useState(purchase ? String(purchase.installmentsCount) : "1");
-  const [categoryId, setCategoryId] = useState(purchase?.categoryId ?? NONE);
-  const [subcategoryId, setSubcategoryId] = useState(purchase?.subcategoryId ?? NONE);
+  const [categoryId, setCategoryId] = useState(purchase ? (purchase.categoryId ?? NONE) : (rememberedCategoryId ?? NONE));
+  const [subcategoryId, setSubcategoryId] = useState(purchase ? (purchase.subcategoryId ?? NONE) : (rememberedSubcategoryId ?? NONE));
   const [firstCompetenceMonth, setFirstCompetenceMonth] = useState(
-    purchase?.firstCompetenceMonth ?? initialCompetenceMonth(purchase?.purchaseDate ?? todayIso(), cards.find((c) => c.id === (purchase?.creditCardId ?? cards[0]?.id)))
+    purchase?.firstCompetenceMonth ?? initialCompetenceMonth(purchase?.purchaseDate ?? todayIso(), cards.find((c) => c.id === initialCardId))
   );
   const [competenceManuallyEdited, setCompetenceManuallyEdited] = useState(false);
   const [overLimitAcknowledged, setOverLimitAcknowledged] = useState(false);
@@ -222,8 +230,18 @@ export function PurchaseForm({
           await updateCardPurchaseAction(purchase.id, parsed.data);
         } else {
           await createCardPurchaseAction(parsed.data);
+          remember("card", parsed.data.creditCardId);
+          remember("category:EXPENSE", parsed.data.categoryId);
+          if (parsed.data.subcategoryId) remember("subcategory:EXPENSE", parsed.data.subcategoryId);
+          else forget("subcategory:EXPENSE");
         }
         router.refresh();
+        // Says which invoice it landed on (auditoria U5): a purchase after the closing day goes to
+        // next month's invoice and would otherwise just vanish from the month on screen.
+        showToast(`${isEdit ? "Compra atualizada" : "Compra salva"} · fatura de ${formatMonthLabel(firstCompetenceMonth, true)}`, {
+          label: "Ver",
+          href: `/cards?month=${firstCompetenceMonth}`,
+        });
         onDone();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao salvar compra");
@@ -234,7 +252,7 @@ export function PurchaseForm({
   return (
     <>
         {isEdit && (
-          <p className="text-xs opacity-60">Mudar valor, data, parcelas, cartão, mês da 1ª parcela ou &quot;pago até&quot; refaz o parcelamento inteiro (desfaz ajustes de vigência/antecipação). Mudar só descrição ou categoria mantém as parcelas como estão.</p>
+          <p className="text-xs opacity-70">Mudar valor, data, parcelas, cartão, mês da 1ª parcela ou &quot;pago até&quot; refaz o parcelamento inteiro (desfaz ajustes de vigência/antecipação). Mudar só descrição ou categoria mantém as parcelas como estão.</p>
         )}
 
         <Field>

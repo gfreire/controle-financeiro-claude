@@ -8,6 +8,7 @@ import { BottomNavigation } from "@/components/layout/bottom-navigation";
 import { NavigationProgressProvider } from "@/components/providers/navigation-progress";
 import { HelpTourProvider } from "@/components/ui/help-hint";
 import { NegativeBalanceConfirmProvider } from "@/components/providers/negative-balance-confirm";
+import { ToastProvider } from "@/components/providers/toast";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
@@ -24,6 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <NavigationProgressProvider>
       <NegativeBalanceConfirmProvider>
+      <ToastProvider>
         <div className="flex min-h-svh">
           <Sidebar />
           <div className="flex min-w-0 flex-1 flex-col">
@@ -35,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
           <BottomNavigation />
         </div>
+      </ToastProvider>
       </NegativeBalanceConfirmProvider>
     </NavigationProgressProvider>
   );

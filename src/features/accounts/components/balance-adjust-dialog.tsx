@@ -10,6 +10,7 @@ import { formatCurrency } from "@/lib/utils/currency";
 import { addMoney, subtractMoney } from "@/lib/utils/money";
 import type { AccountDTO } from "@/types/dto";
 import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
+import { showToast } from "@/components/providers/toast";
 
 export function BalanceAdjustDialog({ account, mode, trigger }: { account: AccountDTO; mode: "yield" | "reconcile"; trigger: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -66,6 +67,7 @@ export function BalanceAdjustForm({ account, mode, onDone }: { account: AccountD
           if (!outcome.done) return;
         }
         router.refresh();
+        showToast("Saldo atualizado");
         onDone();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao salvar");

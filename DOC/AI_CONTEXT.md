@@ -67,8 +67,8 @@ For CASH/BANK: `balance = initial_balance + SUM(transactions affecting the accou
   `getCardSummary(cardId, currentMonth, creditLimit)` and `totalCommitted / creditLimit`
   block. The two screens must never show conflicting numbers for the same card.
 - **Inconsistency warning** — `account-card.tsx#getInconsistency(account, cardSummary)`
-  returns a reason string or `null` for a red icon-only `TriangleAlert` (reason in
-  `title`/`aria-label`, no visible text): CASH balance `< 0`; BANK `balance <
+  returns a reason string or `null`, shown as a red line with a `TriangleAlert` under the account
+  name (visible text — a `title` never shows on touch): CASH balance `< 0`; BANK `balance <
   -(overdraftLimit ?? 0)`; `CardSummaryDTO.totalCommitted > creditLimit`. A pure figure
   comparison, not aggregation — runs in the component. No dashboard equivalent.
 - **CASH accounts never show the institution selector** — cash in hand isn't tied to a bank.
@@ -109,7 +109,9 @@ sums both sides regardless of type) cancelled the expense out. Partial edits wit
 empty): a row with no description shows its subcategory name, else its category name
 (`displayDescription`, same fallback as the Cards invoice list) — in the Explorer and the
 `/budgets` per-box list. A card-installment row's badge is "cartão" (1x) or "cartão · parcela N/total"
-(`installmentBadgeLabel`).
+(`installmentBadgeLabel`), and its date is prefixed — "compra dd/mm/aaaa" (dashboard/Movimentações:
+the purchase date) or "venc. dd/mm/aaaa" (reports: the invoice due date) — so an August purchase's
+installment in December doesn't read as a lost August expense.
 
 **Dashboard analytics only ever read from `transactions` (`type in ('INCOME','EXPENSE')`) and
 `card_installments`.**
@@ -1022,7 +1024,9 @@ center) + a list of what's still unpaid, each row with a "Pagar" button.
   due day (no-`dueDay` `OVERDUE_BILL` first, then ascending `dueDay`) in the component;
   `getCurrentMonthObligations` returns `items` by descending value (the donut's order). Each
   row opens the right dialog (`PaymentFormDialog` / `PayFixedExpenseDialog` /
-  `DebtTransactionDialog` in `mode="payment"`).
+  `DebtTransactionDialog` in `mode="payment"`). An `INSTALLMENT_PLAN` row that is behind also shows
+  "N parcelas em aberto (contando a deste mês) · R$ X" (`overdueInstallments`/`openAmount`) —
+  informational only; the item's value and the donut stay one installment.
 - **No double counting**: a fixed expense paid via bank → in "Pago" (it's EXPENSE), out of
   the items list; paid via card → not EXPENSE, out of items, into the card invoice by the
   installment's competence; a partial invoice payment → paid part into `paidTotal`, the

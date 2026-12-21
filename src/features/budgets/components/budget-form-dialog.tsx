@@ -12,6 +12,7 @@ import { budgetSchema } from "@/lib/validations/budgets";
 import { formatCurrency } from "@/lib/utils/currency";
 import { formatMonthLabel } from "@/lib/utils/date";
 import type { BudgetDTO, CategoryDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 const NONE = "NONE";
 
@@ -82,6 +83,7 @@ export function BudgetFormDialog({ categories: initialCategories, budget, month 
         if (result.notices.length > 0) {
           setNotices(result.notices);
         } else {
+          showToast("Orçamento salvo");
           setOpen(false);
           if (!isEdit) setAmount("");
         }
@@ -100,7 +102,7 @@ export function BudgetFormDialog({ categories: initialCategories, budget, month 
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {isEdit ? (
-          <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Editar orçamento">
+          <button className="p-1.5 -m-1.5 text-text/70 hover:text-accent" aria-label="Editar orçamento">
             <Pencil className="size-3.5" strokeWidth={1.5} />
           </button>
         ) : (
@@ -155,8 +157,8 @@ export function BudgetFormDialog({ categories: initialCategories, budget, month 
             <Field>
               <Label>Valor planejado / mês</Label>
               <Input type="number" step="0.01" min={floor > 0 ? floor : "0.01"} value={amount} onChange={(e) => setAmount(e.target.value)} />
-              {floor > 0 && <p className="mt-1 text-[11px] opacity-60">Mínimo: {formatCurrency(floor)} (já comprometido em despesas programadas/subcategorias)</p>}
-              <p className="mt-1 text-[11px] text-accent">
+              {floor > 0 && <p className="mt-1 text-xs opacity-70">Mínimo: {formatCurrency(floor)} (já comprometido em despesas programadas/subcategorias)</p>}
+              <p className="mt-1 text-xs text-accent">
                 {isEdit
                   ? `O novo valor vale de ${formatMonthLabel(month)} em diante. Os meses anteriores mantêm o valor de antes.`
                   : `Vale de ${formatMonthLabel(month)} em diante, todo mês, até você mudar ou excluir.`}

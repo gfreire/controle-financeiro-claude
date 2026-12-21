@@ -1,8 +1,8 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/auth/getUser";
-import { sumMoney, subtractMoney, addMoney } from "@/lib/utils/money";
-import { monthKey, formatMonthLabel, addMonthsToIsoDate, startOfMonth, endOfMonth, todayIso } from "@/lib/utils/date";
+import { sumMoney, subtractMoney, addMoney, multiplyMoney } from "@/lib/utils/money";
+import { monthKey, monthsBetween, formatMonthLabel, addMonthsToIsoDate, startOfMonth, endOfMonth, todayIso } from "@/lib/utils/date";
 import { getAccounts } from "./accounts.service";
 import { getCardSummary } from "./cards.service";
 import { getFixedExpenses } from "./fixed-expenses.service";
@@ -1045,12 +1045,23 @@ export async function getCurrentMonthObligations(
       const started = !debt.startCompetence || month >= debt.startCompetence;
       const covered = debt.paidThroughCompetence !== undefined && month <= debt.paidThroughCompetence;
       if (started && !covered) {
+        // How far behind (auditoria U19): competences before `month` still open — from the first
+        // uncovered one up to month−1. Informational only: the item (and the donut) still counts
+        // just this month's installment.
+        const firstOpen = debt.paidThroughCompetence
+          ? monthKey(addMonthsToIsoDate(`${debt.paidThroughCompetence}-01`, 1))
+          : debt.startCompetence;
+        const overdueInstallments = firstOpen ? Math.max(0, monthsBetween(firstOpen, month)) : 0;
+        const openAmount = debt.monthlyAmount
+          ? Math.min(debt.remainingBalance, multiplyMoney(debt.monthlyAmount, overdueInstallments + 1))
+          : debt.remainingBalance;
         items.push({
           id: debt.id,
           kind: "DEBT",
           description: debt.agent,
           amount: debt.monthlyAmount ?? debt.remainingBalance,
           dueDay: debt.dueDay,
+          ...(overdueInstallments > 0 ? { overdueInstallments, openAmount } : {}),
         });
       }
     } else {

@@ -11,6 +11,7 @@ import { todayIso, formatDate } from "@/lib/utils/date";
 import { formatCurrency } from "@/lib/utils/currency";
 import type { AccountDTO, RecurringIncomeDTO } from "@/types/dto";
 import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
+import { showToast } from "@/components/providers/toast";
 
 /**
  * Mirror of PayFixedExpenseDialog: branches on `income.receivedThisMonth`. Not received → an
@@ -60,6 +61,7 @@ export function RegisterReceiptDialog({
           date,
         });
         router.refresh();
+        showToast("Recebimento registrado");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao registrar recebimento");
@@ -74,6 +76,7 @@ export function RegisterReceiptDialog({
         const outcome = await guardNegative((confirmNegative) => cancelReceiptAction(income.id, month, { confirmNegative }));
         if (!outcome.done) return;
         router.refresh();
+        showToast("Recebimento cancelado");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao cancelar recebimento");

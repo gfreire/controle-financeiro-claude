@@ -32,7 +32,7 @@ export default async function GoalsPage() {
       </p>
 
       {goals.length === 0 ? (
-        <p className="text-sm opacity-60">Nenhuma meta criada ainda.</p>
+        <p className="text-sm opacity-70">Nenhuma meta criada ainda.</p>
       ) : (
         <>
           <GoalAccumulationChart data={accumulation} />

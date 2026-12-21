@@ -15,7 +15,7 @@ export function HelpButton({ title, children }: { title: string; children: React
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex size-6 shrink-0 items-center justify-center rounded-full border border-divider text-text/50 hover:border-accent hover:text-accent"
+          className="flex size-6 shrink-0 items-center justify-center rounded-full border border-divider text-text/65 hover:border-accent hover:text-accent"
           aria-label={`Ajuda — ${title}`}
         >
           <HelpCircle className="size-3.5" strokeWidth={1.5} />

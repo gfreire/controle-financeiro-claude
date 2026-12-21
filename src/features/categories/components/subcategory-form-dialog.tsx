@@ -8,6 +8,7 @@ import { Field, Label, Input, FieldError } from "@/components/ui/input";
 import { Plus } from "lucide-react";
 import { createSubcategoryAction } from "../actions";
 import { subcategorySchema } from "@/lib/validations/categories";
+import { showToast } from "@/components/providers/toast";
 
 export function SubcategoryFormDialog({ categoryId }: { categoryId: string }) {
   const router = useRouter();
@@ -27,6 +28,7 @@ export function SubcategoryFormDialog({ categoryId }: { categoryId: string }) {
       try {
         await createSubcategoryAction(parsed.data);
         router.refresh();
+        showToast("Subcategoria criada");
         setOpen(false);
         setName("");
       } catch (e) {
@@ -38,7 +40,7 @@ export function SubcategoryFormDialog({ categoryId }: { categoryId: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button className="flex items-center gap-1 p-1.5 -m-1.5 text-[11px] text-accent hover:underline">
+        <button className="flex items-center gap-1 p-1.5 -m-1.5 text-xs text-accent hover:underline">
           <Plus className="size-3" strokeWidth={1.5} /> Subcategoria
         </button>
       </DialogTrigger>

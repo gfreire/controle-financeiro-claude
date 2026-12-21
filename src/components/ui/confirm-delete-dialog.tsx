@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogActions, DialogTrigger, DialogClose } from "./dialog";
 import { Button } from "./button";
 import { FieldError } from "./input";
+import { showToast } from "@/components/providers/toast";
 
 export function ConfirmDeleteDialog({
   trigger,
@@ -27,7 +28,10 @@ export function ConfirmDeleteDialog({
     startTransition(async () => {
       try {
         const result = await onConfirm();
-        if (result !== false) setOpen(false);
+        if (result !== false) {
+          setOpen(false);
+          showToast("Excluído");
+        }
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao excluir");
       }

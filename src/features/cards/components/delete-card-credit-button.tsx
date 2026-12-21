@@ -12,7 +12,7 @@ export function DeleteCardCreditButton({ creditId, description }: { creditId: st
   return (
     <ConfirmDeleteDialog
       trigger={
-        <button className="p-1.5 -m-1.5 text-text/40 hover:text-danger-600" aria-label="Excluir crédito">
+        <button className="p-1.5 -m-1.5 text-text/70 hover:text-danger-600" aria-label="Excluir crédito">
           <Trash2 className="size-3.5" strokeWidth={1.5} />
         </button>
       }

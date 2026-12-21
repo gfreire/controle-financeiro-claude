@@ -9,6 +9,7 @@ import { Field, Label, Input, FieldError } from "@/components/ui/input";
 import { updateAccountAction } from "../actions";
 import { formatCurrency } from "@/lib/utils/currency";
 import type { AccountDTO, FinancialInstitutionDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 const NONE = "NONE";
 
@@ -78,6 +79,7 @@ export function LimitAdjustDialog({
         try {
           await updateAccountAction(account.id, { name: name.trim() });
           router.refresh();
+          showToast("Conta atualizada");
           setOpen(false);
         } catch (e) {
           setError(e instanceof Error ? e.message : "Erro ao salvar");
@@ -129,6 +131,7 @@ export function LimitAdjustDialog({
             : { overdraftLimit: value ?? 0 }),
         });
         router.refresh();
+        showToast("Conta atualizada");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao salvar");

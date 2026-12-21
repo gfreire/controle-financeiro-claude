@@ -16,6 +16,7 @@ import { monthKey, todayIso } from "@/lib/utils/date";
 import type { AccountDTO, CategoryDTO, DebtDTO } from "@/types/dto";
 import type { DebtKind } from "@/types/database";
 import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
+import { showToast } from "@/components/providers/toast";
 
 const NONE = "NONE";
 
@@ -145,6 +146,7 @@ export function DebtFormDialog({
         try {
           await updateDebtAction(parsed.data);
           router.refresh();
+          showToast("Dívida atualizada");
           setOpen(false);
         } catch (e) {
           setError(e instanceof Error ? e.message : "Erro ao editar dívida");
@@ -163,6 +165,7 @@ export function DebtFormDialog({
         const outcome = await guardNegative((confirmNegative) => createDebtAction(parsed.data, { confirmNegative }));
         if (!outcome.done) return;
         router.refresh();
+        showToast("Dívida criada");
         setOpen(false);
         setAgent(""); setInitialBalance(""); setDefaultCategoryId(NONE); setMonthlyAmount(""); setDueDay("10"); setStartCompetence(monthKey(todayIso())); setMoveMoney(false);
       } catch (e) {
@@ -210,7 +213,7 @@ export function DebtFormDialog({
                   <Label>Conta</Label>
                   <AccountSelect accounts={accounts} value={movementAccountId} onChange={setMovementAccountId} />
                   <AccountBalanceHint accounts={accounts} accountId={movementAccountId} />
-                  <p className="mt-1 text-[11px] opacity-50">
+                  <p className="mt-1 text-xs opacity-70">
                     {effectiveSide === "PAYABLE"
                       ? "Peguei emprestado — o dinheiro entra nessa conta."
                       : "Emprestei — o dinheiro sai dessa conta."}
@@ -239,7 +242,7 @@ export function DebtFormDialog({
             <Field>
               <Label>Mês de competência inicial</Label>
               <Input type="month" value={startCompetence} onChange={(e) => setStartCompetence(e.target.value)} />
-              <p className="mt-1 text-[11px] opacity-50">A partir de quando este parcelamento passa a contar — usado pra saber se está adiantado ou atrasado.</p>
+              <p className="mt-1 text-xs opacity-70">A partir de quando este parcelamento passa a contar — usado pra saber se está adiantado ou atrasado.</p>
             </Field>
           </>
         )}

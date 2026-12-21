@@ -36,7 +36,7 @@ export default function SignupPage() {
           {pending ? "Criando..." : "Criar conta"}
         </Button>
       </form>
-      <p className="text-center text-xs text-text/60">
+      <p className="text-center text-xs text-text/70">
         Já tem conta?{" "}
         <Link href="/login" className="text-accent hover:underline">
           Entrar

@@ -146,7 +146,18 @@ not to rediscover whether a feature exists.
   on the first visit to a screen (one per visit, `localStorage`-tracked), auto-closes after a few
   seconds, and can be replayed from Settings → "Rever dicas das telas".
 - **Settings** — category/subcategory CRUD with guided deletion, curated emoji icon picker,
-  "Rever dicas das telas" (resets the `HelpHint` first-visit flags).
+  "Rever dicas das telas" (resets the `HelpHint` first-visit flags), "Sair da conta" (with a
+  confirmation — the header has no sign-out), and the `is_system` categories in a collapsed
+  "Categorias do sistema" block at the end (never mixed into the user's lists).
+- **Mobile ergonomics (auditoria U1/U3/U5/U9/U15/U17)** — every dialog is a bottom sheet on phones
+  (centered box from `sm:`), with `DialogActions` sticky at the bottom so "Salvar" never scrolls
+  away; a `@layer base` rule in `globals.css` gives every button/link a ≥44×44 invisible hit area
+  on touch screens; secondary text floors at 12px / ~70% opacity; `Input type="number"` sets
+  `inputMode` (decimal vs numeric by `step`/`min`); a toast confirms every save
+  (`components/providers/toast.tsx` — `showToast()`, a card purchase's toast names the invoice
+  month with a "Ver" link); the transaction and card-purchase create forms pre-fill the last
+  account/card and EXPENSE/INCOME category (`lib/utils/form-memory.ts`, localStorage, ids
+  validated against the current lists).
 - **PWA / instalável** — `src/app/manifest.ts` (`MetadataRoute.Manifest`, served at
   `/manifest.webmanifest`, `start_url: /dashboard`, `display: standalone`, steel-blue
   `#2c455d` theme), `public/sw.js` (never caches app routes — this app is always-online and
@@ -218,10 +229,8 @@ the dated reasoning is in `DOC/HISTORY.md`. Current state:
   Submitting exactly `0` fails with a raw Postgres error. Probably align zod to `> 0`.
 - **Mobile audit (2026-12-20)** — 12 bugs, 22 usability issues and 14 feature ideas from a full
   phone-viewport test, each with file:line and a suggested fix: `DOC/AUDITORIA_MOBILE_2026-12.md`
-  (not auto-loaded; mark items ✅ there as they get fixed). B1–B5 and B7–B12 fixed 2026-12-20.
-- **`budgets.month` still exists (nullable, legacy)** until migration `0046_budget_drop_month`
-  is applied — it must run only after the `0045` code is deployed (expand/contract). A bridge
-  trigger fills start/end from `month` for an old-code insert in the meantime; `0046` drops both.
+  (not auto-loaded; mark items ✅ there as they get fixed). B1–B12 fixed 2026-12-20; U1, U3, U5,
+  U6 (row layout only), U9, U10, U11, U13, U15, U17, U19, U21, U22 done 2026-12-21.
 
 ## Migrations changelog (`supabase/migrations/`)
 
@@ -451,11 +460,13 @@ src
  │  │   + CardTitleWithHelp + resetHelpHints — granular per-chart/per-field "?"; auto-opens once
  │  │   per screen visit (localStorage `help-seen:<id>`), auto-closes after a few seconds],
  │  │   confirm-delete-dialog, corner-marks)
- │  ├ layout (sidebar, header, bottom-navigation, nav-items, full-page-message.tsx [the
- │  │   error / 404 screens' shared layout])
+ │  ├ layout (sidebar, header [no sign-out — it lives in Settings], bottom-navigation, nav-items,
+ │  │   full-page-message.tsx [the error / 404 screens' shared layout])
  │  └ providers (navigation-progress.tsx — NavigationProgressProvider/useNavigationProgress,
  │     mounted once in (app)/layout.tsx; every filter/month-nav calls navigate() from this
- │     instead of router.push directly, so searchParams-only changes still show the overlay)
+ │     instead of router.push directly, so searchParams-only changes still show the overlay;
+ │     negative-balance-confirm.tsx; toast.tsx — ToastProvider + useToast()/showToast(), the
+ │     "Salvo" feedback after every save, a no-op outside the (app) layout)
  ├ types (database.ts — raw row shapes; dto.ts — the DTOs below, source of truth)
  └ app
     ├ page.tsx (root — redirects into (auth) or (app) by session state)
@@ -1009,6 +1020,9 @@ type MonthObligationItemDTO = {
   description: string   // "Fatura {cartão}" / fixed-expense name / debt agent
   amount: number
   dueDay?: number       // absent for OVERDUE_BILL → fixed "Atrasada" badge
+  overdueInstallments?: number  // INSTALLMENT_PLAN only, when > 0: competences before the viewed month still open
+  openAmount?: number   // with overdueInstallments: (overdue + this month) × monthlyAmount, capped at remainingBalance —
+                        //   the row's "N parcelas em aberto · R$ X" line; `amount` (and the donut) stays one installment
 }
 type MonthObligationsDTO = {
   month: string          // the viewed month "YYYY-MM"

@@ -83,6 +83,8 @@ export type MonthObligationItemDTO = {
   description: string; // "Fatura Banco do Brasil" / fixed expense name / debt agent
   amount: number;
   dueDay?: number; // day-of-month due (card.dueDay / fixedExpense.dueDay / debt.dueDay); absent for OVERDUE_BILL → the UI shows a fixed "Atrasada" badge
+  overdueInstallments?: number; // INSTALLMENT_PLAN only, set when > 0 — competences before the viewed month still unpaid
+  openAmount?: number; // INSTALLMENT_PLAN only, with overdueInstallments — (overdue + this month) × monthlyAmount, capped at remainingBalance. Informational; `amount` stays this month's installment
 };
 
 export type MonthObligationsDTO = {

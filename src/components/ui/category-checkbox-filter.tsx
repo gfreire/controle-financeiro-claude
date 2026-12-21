@@ -37,8 +37,8 @@ export function CategoryCheckboxFilter({
       <PopoverTrigger
         className={`flex h-9 items-center justify-between border border-divider bg-surface px-2.5 text-sm hover:border-text/45 data-[state=open]:border-accent ${triggerClassName}`}
       >
-        <span className={activeIds.length === 0 ? "text-text/40" : ""}>{label}</span>
-        <ChevronDown className="size-4 opacity-60" />
+        <span className={activeIds.length === 0 ? "text-text/70" : ""}>{label}</span>
+        <ChevronDown className="size-4 opacity-70" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-56 p-0">
         <div className="max-h-72 overflow-y-auto p-2">
@@ -56,12 +56,12 @@ export function CategoryCheckboxFilter({
             <div key={group.label}>
               {groups.length > 1 &&
                 (onToggleGroup && groupIds.length > 0 ? (
-                  <label className="flex cursor-pointer items-center gap-2 px-1 py-1 text-[11px] font-semibold uppercase tracking-wide opacity-60 hover:bg-text/[0.04]">
+                  <label className="flex cursor-pointer items-center gap-2 px-1 py-1 text-xs font-semibold uppercase tracking-wide opacity-70 hover:bg-text/[0.04]">
                     <Checkbox checked={groupState} onCheckedChange={() => onToggleGroup(groupIds, groupState !== true)} />
                     <span>{group.label}</span>
                   </label>
                 ) : (
-                  <p className="px-1 py-1 text-[11px] font-semibold uppercase tracking-wide opacity-50">{group.label}</p>
+                  <p className="px-1 py-1 text-xs font-semibold uppercase tracking-wide opacity-70">{group.label}</p>
                 ))}
               {group.items.map((c) => (
                 <label key={c.id} className="flex cursor-pointer items-center gap-2 px-1 py-1.5 text-sm hover:bg-text/[0.04]">

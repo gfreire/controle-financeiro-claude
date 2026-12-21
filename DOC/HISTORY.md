@@ -822,3 +822,29 @@ B7–B12 e subir. Pontos que não saem do código:
   só o atual e o próximo); o piso das despesas programadas passou a valer na janela inteira da
   linha (máximo entre os meses); a árvore mostra despesas programadas sem orçamento ("sem
   orçamento") em vez de escondê-las; cada orçamento mostra "desde {mês}".
+
+## 2026-12-21 — "Planejar orçamentos" e usabilidade da auditoria mobile (sem migration)
+
+- **"Planejar orçamentos"** tinha dois problemas achados pelo dono: rolagem dupla (o
+  `DialogContent` recebia `overflow-y-auto` por cima da rolagem interna do próprio diálogo) e
+  valores velhos — o estado dos campos vinha de um `useState` inicializado uma vez só, então depois
+  de editar um orçamento por outro caminho o editor seguia mostrando o valor antigo até recarregar
+  a página pelo menu. Agora os valores são remontados a partir dos orçamentos atuais a cada
+  abertura.
+- **Itens de usabilidade liberados pelo dono** (U1, U3, U5, U6, U9, U10, U11, U13, U15, U17, U19,
+  U21, U22 de `AUDITORIA_MOBILE_2026-12.md`):
+  - U1: área de toque mínima de 44×44 por CSS (`@layer base`, só em tela de toque) em vez de
+    aumentar cada botão — o visual não muda, só a área tocável.
+  - U3: diálogos viram bottom sheet no celular, com Cancelar/Salvar fixos embaixo.
+  - U5: aviso "salvo" depois de cada gravação; a compra no cartão diz em que fatura entrou.
+  - U6: só a linha em dois níveis (descrição inteira em cima). O detalhe em bottom sheet ao tocar
+    na linha e o arrastar pra excluir ficaram de fora — o seletor de categoria na linha é regra
+    do Explorer (edição inline obrigatória).
+  - U11: "Sair" foi pra Configurações com confirmação; o espaço no cabeçalho ficou vago de
+    propósito (dono: "o espaço fica vago enquanto isso").
+  - U13: o dono pediu o rótulo de parcela "como fazemos em outros lugares"; o Explorer já tinha
+    "cartão · parcela N/total", então o que faltava era dizer de que é a data: "compra …"/"venc. …".
+  - U19: "N parcelas em aberto" conta a parcela do mês junto, pra bater com o "Atrasado N meses"
+    da tela de Parcelamento Programado (que também conta o mês atual).
+  - U20 (mover "Isento este mês" pro fim): o dono discordou — quando é usado o resto do formulário
+    não importa, então faz sentido vir antes. Fica como está até decidirem.

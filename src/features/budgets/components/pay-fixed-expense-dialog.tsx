@@ -13,6 +13,7 @@ import { formatCurrency } from "@/lib/utils/currency";
 import { textIncludes } from "@/lib/utils/normalize";
 import type { AccountDTO, FixedExpenseDTO } from "@/types/dto";
 import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
+import { showToast } from "@/components/providers/toast";
 
 export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { expense: FixedExpenseDTO; accounts: AccountDTO[]; month: string; trigger: React.ReactNode }) {
   const router = useRouter();
@@ -78,6 +79,7 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
       try {
         await linkExistingTransactionAction(expense.id, selected.id, selected.source);
         router.refresh();
+        showToast("Pagamento vinculado");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao vincular lançamento");
@@ -94,6 +96,7 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
         try {
           await exemptFixedExpenseAction({ fixedExpenseId: expense.id, month, reason: exemptReason });
           router.refresh();
+          showToast("Marcado como isento");
           setOpen(false);
         } catch (e) {
           setError(e instanceof Error ? e.message : "Erro ao registrar isenção");
@@ -124,6 +127,7 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
         );
         if (!outcome.done) return;
         router.refresh();
+        showToast("Pagamento registrado");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao registrar pagamento");
@@ -137,6 +141,7 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
       try {
         await cancelFixedExpensePaymentAction(expense.id, month);
         router.refresh();
+        showToast("Pagamento cancelado");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao cancelar pagamento");
@@ -187,9 +192,9 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar..." />
           </Field>
           {loadingCandidates ? (
-            <p className="text-sm opacity-60">Carregando...</p>
+            <p className="text-sm opacity-70">Carregando...</p>
           ) : filteredCandidates.length === 0 ? (
-            <p className="text-sm opacity-60">Nenhum lançamento sem vínculo encontrado.</p>
+            <p className="text-sm opacity-70">Nenhum lançamento sem vínculo encontrado.</p>
           ) : (
             <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto">
               {filteredCandidates.map((c) => (
@@ -228,7 +233,7 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
         <label className="flex cursor-pointer items-start justify-between gap-3">
           <span className="flex flex-col gap-0.5">
             <span className="text-sm">Isento este mês</span>
-            <span className="text-xs opacity-60">Registra uma movimentação de R$ 0,00 vinculada — o mês conta como resolvido, sem sair dinheiro de nenhuma conta.</span>
+            <span className="text-xs opacity-70">Registra uma movimentação de R$ 0,00 vinculada — o mês conta como resolvido, sem sair dinheiro de nenhuma conta.</span>
           </span>
           <Switch checked={exempt} onCheckedChange={setExempt} />
         </label>
@@ -260,7 +265,7 @@ export function PayFixedExpenseDialog({ expense, accounts, month, trigger }: { e
           </Field>
         </div>
         {isCreditCard && (
-          <p className="-mt-1 text-[11px] opacity-50">
+          <p className="-mt-1 text-xs opacity-70">
             Lançado como uma compra de 1x no cartão — a competência segue o fechamento da fatura (pode cair no mês seguinte).
           </p>
         )}

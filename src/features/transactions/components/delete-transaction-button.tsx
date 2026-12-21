@@ -29,7 +29,7 @@ export function DeleteTransactionButton({
            mean stray taps aimed at "editar"/"estornar" landing on "excluir" instead. Real
            padding grows the button's actual layout size, so the flex gap between buttons keeps
            them from ever overlapping. */
-        <button className="p-2.5 text-text/40 hover:text-danger-600" aria-label="Excluir lançamento">
+        <button className="p-2.5 text-text/70 hover:text-danger-600" aria-label="Excluir lançamento">
           <Trash2 className="size-3.5" strokeWidth={1.5} />
         </button>
       }

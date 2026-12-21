@@ -11,6 +11,7 @@ import { Plus } from "lucide-react";
 import { createReservoirAction, updateReservoirAction } from "../actions";
 import { reservoirSchema, updateReservoirSchema } from "@/lib/validations/reservoirs";
 import type { AccountDTO, CategoryDTO, ReservoirDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 const NONE = "NONE";
 
@@ -76,6 +77,7 @@ export function ReservoirFormDialog({
           setName("");
         }
         router.refresh();
+        showToast("Receita programada salva");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : `Erro ao ${isEdit ? "editar" : "criar"} receita programada`);

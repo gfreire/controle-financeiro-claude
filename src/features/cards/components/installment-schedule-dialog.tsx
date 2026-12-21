@@ -13,6 +13,7 @@ import { formatCurrency } from "@/lib/utils/currency";
 import { addMonthsToIsoDate, formatMonthLabel, monthsBetween } from "@/lib/utils/date";
 import { CalendarRange, Clock } from "lucide-react";
 import type { CardPurchaseDTO, PurchaseInstallmentScheduleDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 function shiftMonth(month: string, delta: number): string {
   return addMonthsToIsoDate(`${month}-01`, delta).slice(0, 7);
@@ -97,6 +98,7 @@ export function InstallmentScheduleDialog({ purchase, trigger }: { purchase: Car
           items: original.map((s, i) => ({ id: s.id, competenceMonth: months[i] })),
         });
         router.refresh();
+        showToast("Parcelas atualizadas");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao salvar a vigência");
@@ -108,7 +110,7 @@ export function InstallmentScheduleDialog({ purchase, trigger }: { purchase: Car
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {trigger ?? (
-          <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Vigência das parcelas">
+          <button className="p-1.5 -m-1.5 text-text/70 hover:text-accent" aria-label="Vigência das parcelas">
             <CalendarRange className="size-3.5" strokeWidth={1.5} />
           </button>
         )}
@@ -125,7 +127,7 @@ export function InstallmentScheduleDialog({ purchase, trigger }: { purchase: Car
         </label>
 
         {loading ? (
-          <p className="text-sm opacity-60">Carregando parcelas…</p>
+          <p className="text-sm opacity-70">Carregando parcelas…</p>
         ) : (
           <div className="max-h-[50vh] divide-y divide-divider overflow-y-auto border border-divider">
             {original.map((s, i) => {
@@ -145,7 +147,7 @@ export function InstallmentScheduleDialog({ purchase, trigger }: { purchase: Car
                         </Badge>
                       )}
                     </p>
-                    <p className="text-xs tabular-nums opacity-60">
+                    <p className="text-xs tabular-nums opacity-70">
                       {formatCurrency(s.amount)}
                       {sameAsPrevious && " · mesma fatura da anterior"}
                       {isChanged && " · alterada"}

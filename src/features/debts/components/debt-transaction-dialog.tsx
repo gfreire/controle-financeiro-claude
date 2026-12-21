@@ -16,6 +16,7 @@ import { addMoney, roundMoney } from "@/lib/utils/money";
 import type { AccountDTO, CategoryDTO, DebtTransactionDTO } from "@/types/dto";
 import type { DebtSide } from "@/types/database";
 import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
+import { showToast } from "@/components/providers/toast";
 
 const NONE = "NONE";
 
@@ -148,6 +149,7 @@ export function DebtTransactionDialog({
           const outcome = await guardNegative((confirmNegative) => updateDebtTransactionAction(parsed.data, { confirmNegative }));
           if (!outcome.done) return;
           router.refresh();
+          showToast("Lançamento atualizado");
           setOpen(false);
         } catch (e) {
           setError(e instanceof Error ? e.message : "Erro ao editar lançamento");
@@ -210,7 +212,7 @@ export function DebtTransactionDialog({
           <Field>
             <Label>Calcular juros (%) — opcional</Label>
             <Input type="number" step="0.01" min="0" value={interestPercentage} onChange={(e) => handleInterestPercentageChange(e.target.value)} />
-            <p className="mt-1 text-[11px] opacity-50">Preenche o valor com {formatCurrency(currentBalance)} × a porcentagem — ainda editável.</p>
+            <p className="mt-1 text-xs opacity-70">Preenche o valor com {formatCurrency(currentBalance)} × a porcentagem — ainda editável.</p>
           </Field>
         )}
         <Field>

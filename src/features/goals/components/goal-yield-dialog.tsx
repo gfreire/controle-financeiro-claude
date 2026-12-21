@@ -10,6 +10,7 @@ import { goalYieldSchema, updateGoalYieldSchema } from "@/lib/validations/goals"
 import { todayIso } from "@/lib/utils/date";
 import { formatCurrency } from "@/lib/utils/currency";
 import type { GoalEntryDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 /**
  * "Informar rendimento" (create) — enter the goal's current real balance; the delta over the
@@ -71,6 +72,7 @@ export function GoalYieldDialog({
         try {
           await updateGoalYieldAction(parsed.data);
           router.refresh();
+          showToast("Rendimento atualizado");
           setOpen(false);
         } catch (e) {
           setError(e instanceof Error ? e.message : "Erro ao editar rendimento");
@@ -88,6 +90,7 @@ export function GoalYieldDialog({
       try {
         await registerGoalYieldAction(parsed.data);
         router.refresh();
+        showToast("Rendimento registrado");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao informar rendimento");
@@ -133,7 +136,7 @@ export function GoalYieldDialog({
               </Field>
             </div>
             {delta !== null && (
-              <p className="-mt-1 text-[11px] opacity-70">
+              <p className="-mt-1 text-xs opacity-70">
                 {delta > 0
                   ? `Rendimento de ${formatCurrency(delta)} será lançado.`
                   : "Sem diferença positiva — nada será lançado."}

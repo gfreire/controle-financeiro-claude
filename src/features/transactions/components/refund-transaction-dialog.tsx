@@ -9,6 +9,7 @@ import { refundTransactionAction } from "../actions";
 import { formatCurrency } from "@/lib/utils/currency";
 import { todayIso } from "@/lib/utils/date";
 import { Undo2 } from "lucide-react";
+import { showToast } from "@/components/providers/toast";
 
 /**
  * Full refund only (AI_CONTEXT.md "Estorno") — amount is always the original expense's own
@@ -28,6 +29,7 @@ export function RefundTransactionDialog({ transactionId, description, amount }: 
       try {
         await refundTransactionAction({ transactionId, refundDate });
         router.refresh();
+        showToast("Lançamento estornado");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao estornar lançamento");
@@ -41,7 +43,7 @@ export function RefundTransactionDialog({ transactionId, description, amount }: 
         {/* Real padding, no negative margin — see delete-transaction-button.tsx for why: these
             sit in a row of up to three, and a negative margin would let hit zones overlap with
             the later (more destructive) button winning taps aimed at this one. */}
-        <button className="p-2.5 text-text/40 hover:text-accent" aria-label="Estornar lançamento">
+        <button className="p-2.5 text-text/70 hover:text-accent" aria-label="Estornar lançamento">
           <Undo2 className="size-3.5" strokeWidth={1.5} />
         </button>
       </DialogTrigger>

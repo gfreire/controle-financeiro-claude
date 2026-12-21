@@ -41,7 +41,7 @@ export async function DebtsView({
       <DebtsCharts debts={debts} {...CHART_TITLES[kind]} />
 
       {debts.length === 0 ? (
-        <p className="text-sm opacity-60">
+        <p className="text-sm opacity-70">
           {sideFilter ? "Nenhuma dívida nesse filtro." : EMPTY_LABEL[kind]}
         </p>
       ) : (

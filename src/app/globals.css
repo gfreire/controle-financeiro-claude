@@ -232,3 +232,24 @@ h1, h2, h3, h4, h5, h6 {
 .corner-tr { top: -6px; right: -6px; }
 .corner-bl { bottom: -6px; left: -6px; }
 .corner-br { bottom: -6px; right: -6px; }
+
+/* Touch targets (auditoria mobile U1): on a touch screen every button/link gets an invisible
+   hit area of at least 44×44 centered on it — the icon or text keeps its size, only the
+   tappable zone grows. In @layer base so any Tailwind `absolute`/`fixed`/`sticky` utility on the
+   element still wins over the `relative` below. */
+@layer base {
+  @media (pointer: coarse) {
+    :where(button, a[href], [role="button"], [role="menuitem"], [role="combobox"]) {
+      position: relative;
+    }
+    :where(button, a[href], [role="button"], [role="menuitem"], [role="combobox"])::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}

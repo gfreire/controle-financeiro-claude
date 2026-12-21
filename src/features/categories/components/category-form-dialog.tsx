@@ -9,10 +9,11 @@ import { Field, Label, Input, FieldError } from "@/components/ui/input";
 import { IconPicker } from "@/components/ui/icon-picker";
 import { CATEGORY_ICONS } from "@/components/ui/icon-set";
 import { ColorPicker, CATEGORY_COLORS } from "@/components/ui/color-picker";
-import { Plus, Pencil } from "lucide-react";
+import { Plus } from "lucide-react";
 import { createCategoryAction, updateCategoryAction } from "../actions";
 import { categorySchema } from "@/lib/validations/categories";
 import type { CategoryDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 export function CategoryFormDialog({
   defaultType = "EXPENSE" as "INCOME" | "EXPENSE",
@@ -66,6 +67,7 @@ export function CategoryFormDialog({
           await createCategoryAction(parsed.data);
         }
         router.refresh();
+        showToast("Categoria salva");
         setOpen(false);
         if (!isEdit) setName("");
       } catch (e) {

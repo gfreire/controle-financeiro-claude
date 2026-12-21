@@ -76,18 +76,21 @@ export function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
         ref={overlayRef}
-        className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-neutral-900/50 p-4 data-[state=open]:animate-in data-[state=open]:fade-in data-[state=closed]:animate-out data-[state=closed]:fade-out"
+        className="fixed inset-0 z-50 grid place-items-end overflow-y-auto bg-neutral-900/50 data-[state=open]:animate-in data-[state=open]:fade-in data-[state=closed]:animate-out data-[state=closed]:fade-out sm:place-items-center sm:p-4"
       >
         <DialogPrimitive.Content
           ref={contentRef}
           className={cn(
-            "relative my-8 flex w-full max-w-[440px] max-h-[calc(100dvh-4rem)] flex-col border border-divider bg-surface shadow-lg",
+            // Phone: a bottom sheet (full width, anchored to the bottom, up to 92% of the screen);
+            // from sm: up, the centered box. Auditoria mobile U3.
+            "relative flex w-full max-h-[92dvh] flex-col border-t border-divider bg-surface shadow-lg",
+            "sm:my-8 sm:max-w-[440px] sm:max-h-[calc(100dvh-4rem)] sm:border",
             "data-[state=open]:animate-in data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:zoom-out-95",
             className
           )}
           {...props}
         >
-          <CornerMarks />
+          <span className="hidden sm:contents"><CornerMarks /></span>
           {/* Scroll isolated to this inner wrapper, never the Content box above — CornerMarks'
               own corner-tl/tr/bl/br decorations sit at negative offsets (see globals.css), and a
               scrollable ancestor counts that bleed as real overflow, producing phantom
@@ -109,6 +112,19 @@ export function DialogDescription({ className, ...props }: React.ComponentPropsW
   return <DialogPrimitive.Description className={cn("text-sm opacity-85", className)} {...props} />;
 }
 
+/**
+ * Cancel/Save row. Sticks to the bottom of the dialog's scroll area (auditoria mobile U3), so a
+ * form that grew (a subcategory field appearing) never pushes "Salvar" out of sight. The negative
+ * margins cancel the scroll wrapper's padding so the bar spans the dialog's full width.
+ */
 export function DialogActions({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("mt-2 flex justify-end gap-2", className)} {...props} />;
+  return (
+    <div
+      className={cn(
+        "sticky -bottom-4 z-10 -mx-4 -mb-4 mt-2 flex justify-end gap-2 border-t border-divider bg-surface px-4 py-3",
+        className
+      )}
+      {...props}
+    />
+  );
 }

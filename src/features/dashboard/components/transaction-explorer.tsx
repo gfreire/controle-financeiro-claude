@@ -30,7 +30,7 @@ function isExemptRow(t: TransactionViewDTO): boolean {
 }
 
 function amountDisplay(t: TransactionViewDTO): { sign: string; className: string } {
-  if (isExemptRow(t)) return { sign: "", className: "text-text/60" };
+  if (isExemptRow(t)) return { sign: "", className: "text-text/70" };
   if (t.type === "TRANSFER") return { sign: "", className: "text-text" };
   if (t.type === "RESERVE") return { sign: "", className: "text-accent-500" };
   if (t.type === "INCOME" || t.type === "REDEEM") return { sign: "+", className: "text-success-600" };
@@ -61,11 +61,15 @@ export function TransactionExplorer({
   transactions,
   categories,
   accounts,
+  installmentDate = "purchase",
 }: {
   transactions: TransactionViewDTO[];
   categories: CategoryDTO[];
   /** Optional — needed only to power the full-edit dialog (amount/date/description/account) on `source: "transaction"` rows. Omit where accounts aren't already loaded and only inline category editing is needed. */
   accounts?: AccountDTO[];
+  /** What a card-installment row's `date` is: the purchase date (dashboard / Movimentações) or the
+   *  invoice due date (reports, `installmentDate: "due"`). Only changes the prefix shown with it. */
+  installmentDate?: "purchase" | "due";
 }) {
   const [search, setSearch] = useState("");
   const filtered = search ? transactions.filter((t) => textIncludes(`${t.description} ${t.category} ${t.account} ${t.destinationAccount ?? ""}`, search)) : transactions;
@@ -99,17 +103,20 @@ export function TransactionExplorer({
                 <DeleteTransactionButton transactionId={t.id} description={t.description} isCardPayment={t.type === "CREDIT_CARD_PAYMENT"} />
               </div>
             ) : (
-              <span className="shrink-0 self-center text-[10px] opacity-40" title={isGoalMovement ? "Edite ou exclua pela tela de Metas" : "Edite ou exclua pela tela de Cartões"}>—</span>
+              <span className="shrink-0 self-center text-xs opacity-40" title={isGoalMovement ? "Edite ou exclua pela tela de Metas" : "Edite ou exclua pela tela de Cartões"}>—</span>
             );
           return (
             <div key={`${t.source}-${t.id}`} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
               <div className="flex items-start justify-between gap-2">
+                {/* Two levels (auditoria U6): the whole description on top, date · account · badges
+                    below — the date no longer eats the start of the description. */}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">
-                    <span className="tabular-nums opacity-60">{formatDate(t.date)}</span>{" "}
+                  <p className="line-clamp-2 text-sm">
                     {displayDescription(t) || <span className="opacity-40">Sem descrição</span>}
                   </p>
-                  <p className="flex flex-wrap items-center gap-1.5 text-xs opacity-60">
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-text/70">
+                    <span className="tabular-nums">{rowDateLabel(t, installmentDate)}</span>
+                    {t.account && <span aria-hidden>·</span>}
                     <AccountLabel t={t} />
                     {t.source === "installment" && <Badge variant="neutral">{installmentBadgeLabel(t)}</Badge>}
                     {t.paidBeforeSystem && <Badge variant="outline">paga antes do sistema</Badge>}
@@ -126,7 +133,7 @@ export function TransactionExplorer({
             </div>
           );
         })}
-        {filtered.length === 0 && <p className="py-8 text-center text-sm opacity-50">Nenhum lançamento encontrado.</p>}
+        {filtered.length === 0 && <p className="py-8 text-center text-sm opacity-70">Nenhum lançamento encontrado.</p>}
       </div>
 
       {/* Tablet/desktop: the original table, with room for every column on one line. */}
@@ -145,7 +152,7 @@ export function TransactionExplorer({
           <TableBody>
             {filtered.map((t) => (
               <TableRow key={`${t.source}-${t.id}`}>
-                <TableCell className="whitespace-nowrap text-xs opacity-70">{formatDate(t.date)}</TableCell>
+                <TableCell className="whitespace-nowrap text-xs opacity-70">{rowDateLabel(t, installmentDate)}</TableCell>
                 <TableCell className="max-w-[220px] truncate">
                   {displayDescription(t) || <span className="opacity-40">Sem descrição</span>}
                   {t.source === "installment" && (
@@ -178,14 +185,14 @@ export function TransactionExplorer({
                       <DeleteTransactionButton transactionId={t.id} description={t.description} isCardPayment={t.type === "CREDIT_CARD_PAYMENT"} />
                     </div>
                   ) : (
-                    <span className="text-[10px] opacity-40" title={t.type === "RESERVE" || t.type === "REDEEM" ? "Edite ou exclua pela tela de Metas" : "Edite ou exclua pela tela de Cartões"}>—</span>
+                    <span className="text-xs opacity-40" title={t.type === "RESERVE" || t.type === "REDEEM" ? "Edite ou exclua pela tela de Metas" : "Edite ou exclua pela tela de Cartões"}>—</span>
                   )}
                 </TableCell>
               </TableRow>
             ))}
             {filtered.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="py-8 text-center text-sm opacity-50">
+                <TableCell colSpan={6} className="py-8 text-center text-sm opacity-70">
                   Nenhum lançamento encontrado.
                 </TableCell>
               </TableRow>
@@ -195,4 +202,14 @@ export function TransactionExplorer({
       </div>
     </Card>
   );
+}
+
+/**
+ * A card installment's date is the purchase date (or, in reports, the invoice due date) — never
+ * the month being viewed — so it gets a prefix saying which (auditoria U13): "compra 01/08/2026"
+ * in December reads as an installment, not as a lost August expense.
+ */
+function rowDateLabel(t: TransactionViewDTO, installmentDate: "purchase" | "due"): string {
+  if (t.source !== "installment") return formatDate(t.date);
+  return `${installmentDate === "due" ? "venc." : "compra"} ${formatDate(t.date)}`;
 }

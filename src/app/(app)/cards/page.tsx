@@ -149,8 +149,8 @@ export default async function CardsPage({
                         </span>
                         {summary.creditLimit !== null && (
                           <>
-                            <span className="text-sm opacity-60 tabular-nums">/ {formatCurrency(summary.creditLimit)}</span>
-                            <span className="text-sm opacity-60 tabular-nums">({formatCurrency(Math.max(0, summary.creditLimit - summary.totalCommitted))})</span>
+                            <span className="text-sm opacity-70 tabular-nums">/ {formatCurrency(summary.creditLimit)}</span>
+                            <span className="text-sm opacity-70 tabular-nums">({formatCurrency(Math.max(0, summary.creditLimit - summary.totalCommitted))})</span>
                           </>
                         )}
                       </div>
@@ -174,7 +174,7 @@ export default async function CardsPage({
                         )}
                         {summary.creditBalance > 0 && (
                           <div className="flex flex-wrap items-center gap-2 text-success-600">
-                            <span>Saldo a favor: <strong className="tabular-nums">{formatCurrency(summary.creditBalance)}</strong> — abate as próximas faturas</span>
+                            <span>Saldo a favor: <strong className="tabular-nums">{formatCurrency(summary.creditBalance)}</strong> — abate as próximas faturas{summary.overdueAmount > 0 ? ", não o valor em atraso" : ""}</span>
                           </div>
                         )}
                       </div>
@@ -187,16 +187,16 @@ export default async function CardsPage({
                   </div>
 
                   {installments.length === 0 && credits.length === 0 ? (
-                    <p className="text-xs opacity-50">Sem compras neste mês.</p>
+                    <p className="text-xs opacity-70">Sem compras neste mês.</p>
                   ) : (
                     <div className="flex flex-col divide-y divide-neutral-200">
                       {credits.map((c) => (
                         <div key={c.id} className="flex items-center gap-3 py-2.5">
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm">
-                              <span className="tabular-nums opacity-60">{formatDate(c.date)}</span> - {c.description}
+                              <span className="tabular-nums opacity-70">{formatDate(c.date)}</span> - {c.description}
                             </p>
-                            <p className="text-xs opacity-50">{c.categoryName || "Crédito"}</p>
+                            <p className="text-xs opacity-70">{c.categoryName || "Crédito"}</p>
                           </div>
                           <div className="w-24 shrink-0 whitespace-nowrap text-right text-sm font-medium tabular-nums text-success-600">
                             +{formatCurrency(c.amount)}
@@ -226,9 +226,9 @@ export default async function CardsPage({
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1">
                                   <p className="truncate text-sm">
-                                    <span className="tabular-nums opacity-60">{formatDate(r.purchaseDate)}</span> - {description}
+                                    <span className="tabular-nums opacity-70">{formatDate(r.purchaseDate)}</span> - {description}
                                   </p>
-                                  <p className="text-xs tabular-nums opacity-50">
+                                  <p className="text-xs tabular-nums opacity-70">
                                     {r.installmentNumber}/{r.totalInstallments}
                                     {r.paidBeforeSystem && <Badge variant="outline" className="ml-2">paga antes do sistema</Badge>}
                                     {purchase?.refundedAt && <Badge variant="accent" className="ml-2">estornada</Badge>}
@@ -246,9 +246,9 @@ export default async function CardsPage({
                             <div className="hidden items-center gap-3 sm:flex">
                               <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm">
-                                  <span className="tabular-nums opacity-60">{formatDate(r.purchaseDate)}</span> - {description}
+                                  <span className="tabular-nums opacity-70">{formatDate(r.purchaseDate)}</span> - {description}
                                 </p>
-                                <p className="text-xs tabular-nums opacity-50">
+                                <p className="text-xs tabular-nums opacity-70">
                                   {r.installmentNumber}/{r.totalInstallments}
                                   {r.paidBeforeSystem && <Badge variant="outline" className="ml-2">paga antes do sistema</Badge>}
                                   {purchase?.refundedAt && <Badge variant="accent" className="ml-2">estornada</Badge>}

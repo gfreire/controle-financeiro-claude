@@ -55,7 +55,7 @@ function DebtPie({
           <button
             type="button"
             onClick={onReset}
-            className="flex items-center gap-1 p-1.5 -m-1.5 text-text/50 hover:text-accent"
+            className="flex items-center gap-1 p-1.5 -m-1.5 text-text/65 hover:text-accent"
             aria-label="Mostrar todas as dívidas"
           >
             <RotateCcw className="size-4" strokeWidth={1.5} />
@@ -101,7 +101,7 @@ function DebtPie({
             </PieChart>
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-[10px] uppercase tracking-wide opacity-60">Total</span>
+            <span className="text-xs uppercase tracking-wide opacity-70">Total</span>
             <span className="text-sm font-semibold tabular-nums">{formatCurrency(total)}</span>
           </div>
         </div>
@@ -119,7 +119,7 @@ function DebtPie({
                   style={{ background: disabled ? "var(--color-divider)" : shades[i % shades.length] }}
                 />
                 <span className={`flex-1 truncate ${disabled ? "line-through" : ""}`}>{d.agent}</span>
-                <span className="opacity-60 tabular-nums">{formatCurrency(d.remainingBalance)}</span>
+                <span className="opacity-70 tabular-nums">{formatCurrency(d.remainingBalance)}</span>
               </li>
             );
           })}

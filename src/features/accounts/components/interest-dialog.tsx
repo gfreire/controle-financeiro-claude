@@ -11,6 +11,7 @@ import { todayIso } from "@/lib/utils/date";
 import { roundMoney } from "@/lib/utils/money";
 import type { AccountDTO } from "@/types/dto";
 import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
+import { showToast } from "@/components/providers/toast";
 
 /**
  * "Lançar Juros" — a dedicated entry point for interest, the same shape as "Informar Rendimento":
@@ -66,6 +67,7 @@ export function InterestForm({ account, onDone }: { account: AccountDTO; onDone:
         const outcome = await guardNegative((confirmNegative) => registerInterestAction(parsed.data, { confirmNegative }));
         if (!outcome.done) return;
         router.refresh();
+        showToast("Juros lançados");
         onDone();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao lançar");
@@ -110,7 +112,7 @@ export function InterestForm({ account, onDone }: { account: AccountDTO; onDone:
               onChange={(e) => { setPercentage(e.target.value); recalc(base, e.target.value); }}
             />
           </div>
-          <p className="mt-1 text-[11px] opacity-50">Preenche o valor com base × porcentagem — ainda editável.</p>
+          <p className="mt-1 text-xs opacity-70">Preenche o valor com base × porcentagem — ainda editável.</p>
         </Field>
         <FieldError>{error}</FieldError>
         <DialogActions>

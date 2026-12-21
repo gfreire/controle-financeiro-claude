@@ -11,7 +11,7 @@ export function DeleteReservoirButton({ reservoirId, name }: { reservoirId: stri
   return (
     <ConfirmDeleteDialog
       trigger={
-        <button type="button" className="p-1.5 -m-1.5 opacity-50 hover:opacity-100 hover:text-danger-600" aria-label="Excluir receita programada">
+        <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100 hover:text-danger-600" aria-label="Excluir receita programada">
           <Trash2 className="size-3.5" strokeWidth={1.5} />
         </button>
       }

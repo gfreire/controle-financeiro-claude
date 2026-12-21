@@ -82,7 +82,7 @@ export default async function ReportPage({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <Link href="/reports" className="inline-flex items-center gap-1 text-xs text-text/60 hover:text-accent">
+          <Link href="/reports" className="inline-flex items-center gap-1 text-xs text-text/70 hover:text-accent">
             <ArrowLeft className="size-3.5" strokeWidth={1.5} /> Relatórios
           </Link>
           <div className="flex items-center gap-2">
@@ -136,7 +136,7 @@ export default async function ReportPage({
         </div>
       )}
 
-      <TransactionExplorer transactions={transactions} categories={categories} accounts={accounts} />
+      <TransactionExplorer transactions={transactions} categories={categories} accounts={accounts} installmentDate={report.cardBasis === "purchase" ? "purchase" : "due"} />
     </div>
   );
 }

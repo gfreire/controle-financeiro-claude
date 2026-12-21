@@ -67,7 +67,7 @@ export async function GoalCard({
               accounts={accounts}
               goal={goal}
               trigger={
-                <button type="button" className="p-1.5 -m-1.5 opacity-50 hover:opacity-100" aria-label="Editar meta">
+                <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar meta">
                   <Pencil className="size-3.5" strokeWidth={1.5} />
                 </button>
               }
@@ -75,15 +75,15 @@ export async function GoalCard({
             <DeleteGoalButton goalId={goal.id} name={goal.name} />
           </div>
           <div className="text-xl font-semibold tabular-nums">{formatCurrency(goal.currentBalance)}</div>
-          <p className="text-xs opacity-60">
+          <p className="text-xs opacity-70">
             {goal.progressPercent}% de {formatCurrency(goal.goalTarget)}
             {goal.monthlyContribution !== undefined && ` · ${formatCurrency(goal.monthlyContribution)}/mês`}
           </p>
           {goal.yieldTotal > 0 && (
-            <p className="text-xs opacity-60">Rendimento acumulado: {formatCurrency(goal.yieldTotal)}</p>
+            <p className="text-xs opacity-70">Rendimento acumulado: {formatCurrency(goal.yieldTotal)}</p>
           )}
           {goal.status !== "REACHED" && goal.projectedCompletionMonth && (
-            <p className="text-xs opacity-60">Previsão: {formatMonthLabel(goal.projectedCompletionMonth)}</p>
+            <p className="text-xs opacity-70">Previsão: {formatMonthLabel(goal.projectedCompletionMonth)}</p>
           )}
           {goal.endDate && (
             <div className="mt-1">
@@ -151,7 +151,7 @@ export async function GoalCard({
                         currentBalance={goal.currentBalance}
                         entry={entry}
                         trigger={
-                          <button type="button" className="p-1.5 -m-1.5 opacity-60 hover:opacity-100" aria-label="Editar rendimento">
+                          <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar rendimento">
                             <Pencil className="size-3" strokeWidth={1.5} />
                           </button>
                         }
@@ -162,7 +162,7 @@ export async function GoalCard({
                         entry={entry}
                         accounts={accounts}
                         trigger={
-                          <button type="button" className="p-1.5 -m-1.5 opacity-60 hover:opacity-100" aria-label="Editar lançamento">
+                          <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100" aria-label="Editar lançamento">
                             <Pencil className="size-3" strokeWidth={1.5} />
                           </button>
                         }

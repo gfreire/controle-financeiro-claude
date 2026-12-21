@@ -14,6 +14,7 @@ import {
   deleteSubcategoryWithReassignmentAction,
 } from "../actions";
 import type { CategoryDTO, CategoryUsageDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 type Target =
   | { kind: "category"; id: string; name: string }
@@ -63,6 +64,7 @@ export function DeleteCategoryDialog({ target, categories }: { target: Target; c
           });
         }
         router.refresh();
+        showToast("Categoria excluída");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao excluir");
@@ -74,7 +76,7 @@ export function DeleteCategoryDialog({ target, categories }: { target: Target; c
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <button
-          className="p-1.5 -m-1.5 text-text/40 hover:text-danger-600"
+          className="p-1.5 -m-1.5 text-text/70 hover:text-danger-600"
           aria-label={target.kind === "category" ? "Excluir categoria" : "Excluir subcategoria"}
         >
           <Trash2 className="size-3.5" strokeWidth={1.5} />
@@ -83,7 +85,7 @@ export function DeleteCategoryDialog({ target, categories }: { target: Target; c
       <DialogContent>
         <DialogTitle>Excluir &quot;{target.name}&quot;</DialogTitle>
         {usage === null ? (
-          <p className="text-sm opacity-60">Carregando...</p>
+          <p className="text-sm opacity-70">Carregando...</p>
         ) : usage.count === 0 && !usage.budgetsCount && !usage.fixedExpensesCount && !usage.reservoirsCount && !usage.debtsCount ? (
           <DialogDescription>Nada usa esta categoria — pode excluir com segurança.</DialogDescription>
         ) : (
@@ -136,7 +138,7 @@ export function DeleteCategoryDialog({ target, categories }: { target: Target; c
             </div>
 
             {usage.preview.length > 0 && (
-              <ul className="max-h-32 overflow-y-auto text-xs opacity-60">
+              <ul className="max-h-32 overflow-y-auto text-xs opacity-70">
                 {usage.preview.map((p) => (
                   <li key={p.id}>{p.date} — {p.description || "sem descrição"}</li>
                 ))}

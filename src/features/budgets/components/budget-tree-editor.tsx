@@ -43,11 +43,24 @@ export function BudgetTreeEditor({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
-  const [amounts, setAmounts] = useState<Record<RowKey, string>>(() => {
+  // Rebuilt from the current `budgets` every time the dialog opens — a useState initializer alone
+  // ran once, so after a save elsewhere the editor kept showing the old amounts until the page was
+  // reloaded from the menu.
+  function amountsFromBudgets(): Record<RowKey, string> {
     const initial: Record<RowKey, string> = {};
     for (const [key, b] of budgetByKey) initial[key] = String(b.plannedAmount);
     return initial;
-  });
+  }
+  const [amounts, setAmounts] = useState<Record<RowKey, string>>(amountsFromBudgets);
+
+  function handleOpenChange(next: boolean) {
+    if (next) {
+      setAmounts(amountsFromBudgets());
+      setNotices([]);
+      setErrors([]);
+    }
+    setOpen(next);
+  }
   const [notices, setNotices] = useState<string[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -129,7 +142,7 @@ export function BudgetTreeEditor({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {/* Primary weight (mobile audit 2026-08-26): of the three top-level actions on
             /budgets, this is the one that plans a whole category + subcategory tree in one
@@ -137,7 +150,7 @@ export function BudgetTreeEditor({
             started — the other two (nova despesa/novo orçamento) are one-off, secondary edits. */}
         <Button size="sm"><ListTree className="size-3.5" strokeWidth={1.5} /> Planejar orçamentos</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
+      <DialogContent>
         <DialogTitle>Planejar orçamentos</DialogTitle>
         <DialogDescription>
           Defina o valor de cada categoria e, se quiser, reparta entre subcategorias — o que sobrar fica livre dentro da categoria. Deixe em branco o que não quiser planejar agora, ou apague o valor de um orçamento já existente para removê-lo.

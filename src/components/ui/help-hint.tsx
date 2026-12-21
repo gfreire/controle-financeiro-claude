@@ -151,7 +151,7 @@ export function HelpHint({
         <button
           type="button"
           className={cn(
-            "inline-flex shrink-0 items-center justify-center rounded-full border border-divider text-text/50 hover:border-accent hover:text-accent",
+            "inline-flex shrink-0 items-center justify-center rounded-full border border-divider text-text/65 hover:border-accent hover:text-accent",
             variant === "field" ? "size-4" : "size-6",
             className
           )}

@@ -9,6 +9,7 @@ import { registerCardCreditAction } from "../actions";
 import { cardCreditSchema } from "@/lib/validations/cards";
 import { calculateInstallmentCompetences, monthKey, todayIso } from "@/lib/utils/date";
 import type { AccountDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 /**
  * "Lançar crédito" — a standalone credit on the card's invoice (AI_CONTEXT.md "Crédito no Cartão"):
@@ -68,6 +69,7 @@ export function CardCreditForm({ card, onDone }: { card: AccountDTO; onDone: () 
       try {
         await registerCardCreditAction(parsed.data);
         router.refresh();
+        showToast("Crédito lançado");
         onDone();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao lançar crédito");
@@ -98,7 +100,7 @@ export function CardCreditForm({ card, onDone }: { card: AccountDTO; onDone: () 
           value={competenceMonth}
           onChange={(e) => { setCompetenceMonth(e.target.value); setCompetenceManuallyEdited(true); }}
         />
-        <p className="mt-1 text-[11px] opacity-50">
+        <p className="mt-1 text-xs opacity-70">
           Sugerida pela data e pelo fechamento do cartão. Mude se o crédito caiu em outra fatura (ex.: fechamento num fim de semana).
         </p>
       </Field>

@@ -34,7 +34,7 @@ export function CategoryTreeItem({ category, initialChecked }: { category: Categ
     <div className="border border-divider">
       <label
         className={`flex items-center gap-2 px-2.5 py-2 text-sm font-medium ${
-          category.alreadyImported ? "opacity-60" : "cursor-pointer hover:bg-text/[0.04]"
+          category.alreadyImported ? "opacity-70" : "cursor-pointer hover:bg-text/[0.04]"
         }`}
       >
         <input
@@ -57,7 +57,7 @@ export function CategoryTreeItem({ category, initialChecked }: { category: Categ
             <label
               key={sub.id}
               className={`flex items-center gap-2 px-2 py-1 text-[13px] ${
-                sub.alreadyImported ? "opacity-60" : "cursor-pointer hover:bg-text/[0.04]"
+                sub.alreadyImported ? "opacity-70" : "cursor-pointer hover:bg-text/[0.04]"
               }`}
             >
               <input

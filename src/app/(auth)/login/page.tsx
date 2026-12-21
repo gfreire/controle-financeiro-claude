@@ -44,7 +44,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ li
           {pending ? "Entrando..." : "Entrar"}
         </Button>
       </form>
-      <p className="text-center text-xs text-text/60">
+      <p className="text-center text-xs text-text/70">
         Não tem conta?{" "}
         <Link href="/signup" className="text-accent hover:underline">
           Criar conta

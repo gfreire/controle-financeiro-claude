@@ -10,6 +10,7 @@ import { formatCurrency } from "@/lib/utils/currency";
 import { todayIso } from "@/lib/utils/date";
 import { Undo2 } from "lucide-react";
 import type { CardPurchaseDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 /**
  * Full refund only (AI_CONTEXT.md "Estorno") — the amount is always the purchase's own total,
@@ -30,6 +31,7 @@ export function RefundPurchaseDialog({ purchase, trigger }: { purchase: CardPurc
       try {
         await refundCardPurchaseAction({ purchaseId: purchase.id, refundDate });
         router.refresh();
+        showToast("Compra estornada");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao estornar compra");
@@ -41,7 +43,7 @@ export function RefundPurchaseDialog({ purchase, trigger }: { purchase: CardPurc
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {trigger ?? (
-          <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Estornar compra">
+          <button className="p-1.5 -m-1.5 text-text/70 hover:text-accent" aria-label="Estornar compra">
             <Undo2 className="size-3.5" strokeWidth={1.5} />
           </button>
         )}

@@ -16,6 +16,7 @@ import { reportSchema } from "@/lib/validations/reports";
 import { createReportAction, updateReportAction } from "../actions";
 import { CARD_BASIS_LABELS, PERIOD_OPTIONS } from "../period-labels";
 import type { AccountDTO, CategoryDTO, ReportDTO, ReportPeriodPreset } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 const ACCOUNT_GROUP_LABELS: Record<AccountDTO["type"], string> = {
   CASH: "Dinheiro",
@@ -184,10 +185,12 @@ export function ReportFormDialog({
       try {
         if (isEdit) {
           await updateReportAction(report.id, parsed.data);
+          showToast("Relatório salvo");
           setOpen(false);
           router.refresh();
         } else {
           const id = await createReportAction(parsed.data);
+          showToast("Relatório criado");
           setOpen(false);
           router.push(`/reports/${id}`);
         }
@@ -249,7 +252,7 @@ export function ReportFormDialog({
               />
             </div>
             {(form.periodStartToday || form.periodEndToday) && (
-              <p className="text-xs opacity-60">“Sempre hoje” acompanha o dia em que você abrir o relatório.</p>
+              <p className="text-xs opacity-70">“Sempre hoje” acompanha o dia em que você abrir o relatório.</p>
             )}
           </div>
         )}
@@ -278,7 +281,7 @@ export function ReportFormDialog({
               triggerClassName="w-full"
             />
             {selectedSubcategoryIds.length > 0 && (
-              <p className="text-xs opacity-60">Só entram lançamentos dessas subcategorias — receitas não têm subcategoria, então ficam de fora.</p>
+              <p className="text-xs opacity-70">Só entram lançamentos dessas subcategorias — receitas não têm subcategoria, então ficam de fora.</p>
             )}
           </Field>
         )}
@@ -322,7 +325,7 @@ export function ReportFormDialog({
               </button>
             ))}
           </div>
-          <p className="text-xs opacity-60">
+          <p className="text-xs opacity-70">
             {form.cardBasis === "competence"
               ? "Cada parcela entra no mês da fatura — mostra o impacto mês a mês."
               : "Cada compra entra uma vez, pelo valor total, na data da compra — mostra quanto aquilo custou."}
@@ -332,7 +335,7 @@ export function ReportFormDialog({
         <label className="flex cursor-pointer items-start justify-between gap-3">
           <span className="flex flex-col gap-0.5">
             <span className="text-sm">Incluir despesas previstas</span>
-            <span className="text-xs opacity-60">Despesas programadas e parcelamentos ainda não pagos, do mês atual em diante — igual ao dashboard.</span>
+            <span className="text-xs opacity-70">Despesas programadas e parcelamentos ainda não pagos, do mês atual em diante — igual ao dashboard.</span>
           </span>
           <Switch checked={form.includeProjections} onCheckedChange={(v) => update("includeProjections", v)} />
         </label>

@@ -11,7 +11,7 @@ export function DeleteGoalButton({ goalId, name }: { goalId: string; name: strin
   return (
     <ConfirmDeleteDialog
       trigger={
-        <button type="button" className="p-1.5 -m-1.5 opacity-50 hover:opacity-100 hover:text-danger-600" aria-label="Excluir meta">
+        <button type="button" className="p-1.5 -m-1.5 opacity-70 hover:opacity-100 hover:text-danger-600" aria-label="Excluir meta">
           <Trash2 className="size-3.5" strokeWidth={1.5} />
         </button>
       }

@@ -37,7 +37,7 @@ function CardLimitDonut({ cardEntries }: { cardEntries: { account: AccountDTO; s
     return (
       <Card elevation="sm">
         <CardTitle>Limite usado nos cartões</CardTitle>
-        <p className="flex-1 text-sm opacity-60">Nenhum cartão de crédito cadastrado.</p>
+        <p className="flex-1 text-sm opacity-70">Nenhum cartão de crédito cadastrado.</p>
       </Card>
     );
   }
@@ -69,7 +69,7 @@ function CardLimitDonut({ cardEntries }: { cardEntries: { account: AccountDTO; s
           <button
             type="button"
             onClick={() => setSelectedIds(new Set())}
-            className="flex items-center gap-1 p-1.5 -m-1.5 text-text/50 hover:text-accent"
+            className="flex items-center gap-1 p-1.5 -m-1.5 text-text/65 hover:text-accent"
             aria-label="Mostrar todos os cartões"
           >
             <RotateCcw className="size-4" strokeWidth={1.5} />
@@ -111,7 +111,7 @@ function CardLimitDonut({ cardEntries }: { cardEntries: { account: AccountDTO; s
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-lg font-semibold tabular-nums">{formatCurrency(totalUsed)}</span>
-            {totalLimit > 0 && <span className="text-[11px] opacity-60">de {formatCurrency(totalLimit)}</span>}
+            {totalLimit > 0 && <span className="text-xs opacity-70">de {formatCurrency(totalLimit)}</span>}
           </div>
         </div>
         <ul className="flex flex-col gap-1.5 text-xs">
@@ -129,7 +129,7 @@ function CardLimitDonut({ cardEntries }: { cardEntries: { account: AccountDTO; s
                   style={{ background: dimmed ? "var(--color-divider)" : account.institutionColor ?? CATEGORY_COLORS[i % CATEGORY_COLORS.length] }}
                 />
                 <span className="flex-1 truncate">{account.name}</span>
-                <span className="opacity-60 tabular-nums">{formatCurrency(summary.totalCommitted)}</span>
+                <span className="opacity-70 tabular-nums">{formatCurrency(summary.totalCommitted)}</span>
               </li>
             );
           })}

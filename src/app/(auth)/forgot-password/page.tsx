@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
           </Button>
         </form>
       )}
-      <p className="text-center text-xs text-text/60">
+      <p className="text-center text-xs text-text/70">
         <Link href="/login" className="inline-block py-2 text-accent hover:underline">
           Voltar para o login
         </Link>

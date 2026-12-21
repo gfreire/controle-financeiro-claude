@@ -13,6 +13,7 @@ import { formatCurrency } from "@/lib/utils/currency";
 import { AccountBalanceHint } from "@/components/ui/account-select";
 import type { AccountDTO } from "@/types/dto";
 import { useNegativeBalanceGuard } from "@/components/providers/negative-balance-confirm";
+import { showToast } from "@/components/providers/toast";
 
 export function PaymentFormDialog({
   card,
@@ -85,6 +86,7 @@ export function PaymentForm({
         );
         if (!outcome.done) return;
         router.refresh();
+        showToast("Pagamento da fatura salvo");
         onDone();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao registrar pagamento");

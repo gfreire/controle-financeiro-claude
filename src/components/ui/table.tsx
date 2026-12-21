@@ -24,7 +24,7 @@ export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTable
 export function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn("border-b border-divider px-2 py-2 text-left text-[11px] font-normal uppercase tracking-[0.08em] text-text/60", className)}
+      className={cn("border-b border-divider px-2 py-2 text-left text-xs font-normal uppercase tracking-[0.08em] text-text/70", className)}
       {...props}
     />
   );

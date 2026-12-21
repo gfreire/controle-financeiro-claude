@@ -12,6 +12,7 @@ import { createRecurringIncomeAction, updateRecurringIncomeAction } from "../act
 import { recurringIncomeSchema } from "@/lib/validations/recurring-incomes";
 import { monthKey, todayIso } from "@/lib/utils/date";
 import type { AccountDTO, CategoryDTO, RecurringIncomeDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 const NONE = "NONE";
 
@@ -74,6 +75,7 @@ export function RecurringIncomeFormDialog({
         if (isEdit) await updateRecurringIncomeAction({ id: income.id, ...parsed.data });
         else await createRecurringIncomeAction(parsed.data);
         router.refresh();
+        showToast(isEdit ? "Receita recorrente atualizada" : "Receita recorrente criada");
         setOpen(false);
         if (!isEdit) { setName(""); setAmount(""); }
       } catch (e) {
@@ -86,7 +88,7 @@ export function RecurringIncomeFormDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {isEdit ? (
-          <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Editar receita recorrente">
+          <button className="p-1.5 -m-1.5 text-text/70 hover:text-accent" aria-label="Editar receita recorrente">
             <Pencil className="size-3.5" strokeWidth={1.5} />
           </button>
         ) : (

@@ -37,7 +37,7 @@ export function PurchaseActions({ purchase, cards, cardTotals, categories, varia
           categories={categories}
           purchase={purchase}
           trigger={
-            <button className="p-1.5 -m-1.5 text-text/40 hover:text-accent" aria-label="Editar compra">
+            <button className="p-1.5 -m-1.5 text-text/70 hover:text-accent" aria-label="Editar compra">
               <Pencil className="size-3.5" strokeWidth={1.5} />
             </button>
           }
@@ -66,7 +66,7 @@ export function PurchaseActions({ purchase, cards, cardTotals, categories, varia
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="-my-2.5 -mr-2 flex size-11 shrink-0 items-center justify-center text-text/50 hover:text-accent"
+          className="-my-2.5 -mr-2 flex size-11 shrink-0 items-center justify-center text-text/65 hover:text-accent"
           aria-label={`Ações da compra ${purchase.description || ""}`.trim()}
         >
           <MoreVertical className="size-4" strokeWidth={1.5} />

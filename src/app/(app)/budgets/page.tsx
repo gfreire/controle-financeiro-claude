@@ -59,7 +59,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
       </div>
 
       {!isEditableMonth && (
-        <p className="text-xs opacity-60">Mês passado — somente consulta. Para mudar um orçamento, abra o mês atual ou um mês à frente.</p>
+        <p className="text-xs opacity-70">Mês passado — somente consulta. Para mudar um orçamento, abra o mês atual ou um mês à frente.</p>
       )}
 
       {/* Despesas programadas não pertencem a um mês específico (elas têm sua própria janela de
@@ -88,7 +88,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
           Orçamentos por categoria
         </CardTitleWithHelp>
         {tree.length === 0 ? (
-          <p className="text-sm opacity-60">
+          <p className="text-sm opacity-70">
             {isEditableMonth
               ? "Nenhum orçamento definido para este mês. Use os botões acima para planejar."
               : "Nenhum orçamento foi definido para este mês."}
@@ -140,7 +140,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
                     <button
                       className={cn(
                         "p-1.5 -m-1.5",
-                        f.isPaidThisMonth ? "text-success-600 hover:text-success-600/70" : "text-text/40 hover:text-accent"
+                        f.isPaidThisMonth ? "text-success-600 hover:text-success-600/70" : "text-text/70 hover:text-accent"
                       )}
                       aria-label={f.isExemptThisMonth ? "Ver isenção" : f.isPaidThisMonth ? "Ver pagamento" : "Registrar pagamento"}
                     >

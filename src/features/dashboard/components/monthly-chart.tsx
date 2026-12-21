@@ -13,7 +13,7 @@ function ValuesTable({ data, showReserved, bucketLabel }: { data: MonthlyEvoluti
   return (
     <table className="w-full text-right text-xs tabular-nums sm:text-sm">
       <thead>
-        <tr className="text-text/50">
+        <tr className="text-text/65">
           <th className="py-1 text-left font-medium">{bucketLabel}</th>
           <th className="py-1 font-medium">
             <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-success-500" />Receitas</span>
@@ -133,7 +133,7 @@ export function MonthlyChart({
       <button
         type="button"
         onClick={() => setListOpen((v) => !v)}
-        className="mt-1 flex w-full items-center justify-center gap-1 border-t border-divider/60 py-2 text-xs text-text/60 hover:text-text sm:text-sm"
+        className="mt-1 flex w-full items-center justify-center gap-1 border-t border-divider/60 py-2 text-xs text-text/70 hover:text-text sm:text-sm"
       >
         {listOpen ? "Ocultar lista ▲" : "Exibir lista ▼"}
       </button>

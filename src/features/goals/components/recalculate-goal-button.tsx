@@ -8,6 +8,7 @@ import { RefreshCw } from "lucide-react";
 import { updateGoalAction } from "../actions";
 import { formatMonthLabel } from "@/lib/utils/date";
 import { formatCurrency } from "@/lib/utils/currency";
+import { showToast } from "@/components/providers/toast";
 
 /**
  * "Recalcular" — snapshots the schedule to today: the aporte mensal is recomputed from what's
@@ -36,6 +37,7 @@ export function RecalculateGoalButton({
       try {
         await updateGoalAction({ id: goalId, rebase: true });
         router.refresh();
+        showToast("Meta recalculada");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao recalcular");
@@ -46,7 +48,7 @@ export function RecalculateGoalButton({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button type="button" className="inline-flex items-center gap-1 text-[11px] text-accent underline hover:opacity-80">
+        <button type="button" className="inline-flex items-center gap-1 text-xs text-accent underline hover:opacity-80">
           <RefreshCw className="size-3" strokeWidth={1.5} /> Recalcular
         </button>
       </DialogTrigger>

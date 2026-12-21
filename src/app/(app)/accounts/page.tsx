@@ -42,7 +42,7 @@ export default async function AccountsPage({
       </div>
 
       {accounts.length === 0 ? (
-        <p className="text-sm opacity-60">Nenhuma conta cadastrada ainda. Crie sua primeira conta para começar.</p>
+        <p className="text-sm opacity-70">Nenhuma conta cadastrada ainda. Crie sua primeira conta para começar.</p>
       ) : (
         <>
           <AccountsOverviewCharts

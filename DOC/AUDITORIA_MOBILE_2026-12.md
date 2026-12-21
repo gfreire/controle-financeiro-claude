@@ -46,6 +46,9 @@ mar/2027).
 ## Bugs
 
 **Status em 20/12/2026**: B1–B12 corrigidos ✅ (B6 com o redesenho dos orçamentos, migration 0045).
+**21/12/2026**: U1, U3, U5, U6 (só o layout da linha — o detalhe em bottom sheet e o arrastar pra
+excluir ficaram de fora), U9, U10, U11, U13, U15, U17, U19, U21, U22 ✅. U20 em discussão com o dono
+(manter o "Isento este mês" no topo, já que quando usado o resto do formulário não importa).
 
 | ID | Sev. | Onde | Resumo |
 |---|---|---|---|
@@ -215,7 +218,7 @@ mar/2027).
 
 ## Usabilidade
 
-### U1 — Alvos de toque pequenos (o problema mais espalhado)
+### U1 ✅ — Alvos de toque pequenos (o problema mais espalhado)
 
 Apple e Google recomendam 44–48 px. Medido: Dashboard com 28 alvos abaixo disso ("Pagar" 43×26, "?"
 de ajuda 24×24, setas do mês 28×28, "Sair" 53×28, "Ver metas" 52×16); em Contas, ícones de 14×14 e o
@@ -234,7 +237,7 @@ Movimentações só aceita Carteira e conta bancária. É o fluxo mais usado do 
 caixa.
 **Sugestão**: F1 + F2.
 
-### U3 — "Salvar" some da tela nos diálogos
+### U3 ✅ — "Salvar" some da tela nos diálogos
 
 O diálogo é centralizado, com rolagem interna, e os botões não ficam fixos
 (`src/components/ui/dialog.tsx:78`, `:89`, `:107`). Ao escolher a categoria aparece o campo
@@ -250,7 +253,7 @@ Ajustar Saldo / Pagar Fatura) e logo abaixo outro (Despesa / Receita / Transfer�
 **Sugestão**: um controle só no topo, "Despesa | Receita | Transferência | Mais ▾", com rendimento,
 juros, ajuste e fatura dentro de "Mais".
 
-### U5 — Nenhum retorno depois de salvar
+### U5 ✅ — Nenhum retorno depois de salvar
 
 O diálogo fecha e pronto. Não existe toast no app (`@radix-ui/react-toast` está instalado e não é
 usado). O pior caso: compra no cartão depois do fechamento cai na fatura seguinte; salvei "Teste
@@ -258,7 +261,7 @@ auditoria mobile" olhando dezembro e ela simplesmente não apareceu (foi pra jan
 **Sugestão**: toast "Compra salva na fatura de jan/2027 · Ver"; "Salvo ✓" nos demais casos;
 "Excluído · Desfazer" (F9).
 
-### U6 — Lista de lançamentos difícil de ler e de usar
+### U6 ✅ — Lista de lançamentos difícil de ler e de usar
 
 Descrições truncadas ("Alime…"), um select de categoria editável em cada linha (fácil trocar sem
 querer ao rolar, e pesado: 25 comboboxes numa página de 12 linhas), ícones de editar/excluir
@@ -282,7 +285,7 @@ donut enorme de Metas pra uma meta só; o relatório "Todo o período" tem 13.26
 **Sugestão**: com uma fatia só, mostrar só o número; donuts menores no celular (ou lado a lado, ou
 carrossel); seções recolhíveis.
 
-### U9 — Texto pequeno e contraste baixo
+### U9 ✅ — Texto pequeno e contraste baixo
 
 Rótulos de 10–11 px em vários cards; valores dos gráficos chegam a 8,2 px (piso responsivo do
 `monthly-chart`) e 9,9 px nos relatórios. No Dashboard, 42 de 131 textos medidos ficaram abaixo de
@@ -291,14 +294,14 @@ mais pesa.
 **Sugestão**: texto com no mínimo 12 px (11 px só em eixo de gráfico); escurecer o cinza secundário
 até ≥ 4,5:1 nos dois temas.
 
-### U10 — Informação escondida em ícone e tooltip
+### U10 ✅ — Informação escondida em ícone e tooltip
 
 O ⚠ de inconsistência em Contas só explica no `title`, que não existe no toque; "(R$ 2.760,10)" ao
 lado do limite não diz que é o disponível; vários ícones sem texto.
 **Sugestão**: texto curto visível ("Disponível R$ 2.760,10"; "⚠ abaixo do limite"), com toque
 abrindo a explicação.
 
-### U11 — "Sair" no cabeçalho, sem confirmação
+### U11 ✅ — "Sair" no cabeçalho, sem confirmação
 
 Um toque errado desloga (e no app instalado logar de novo é chato).
 **Sugestão**: levar pra Configurações, com confirmação, e usar o espaço do cabeçalho pra algo útil
@@ -312,7 +315,7 @@ Relatórios, Configurações. Três são o mesmo assunto (dívidas).
 abas Pessoais / Em atraso / Parcelamentos · Relatórios · Configurações). Avaliar se Orçamentos não
 merece a vaga de Contas na barra de baixo.
 
-### U13 — Parcela aparece com a data da compra
+### U13 ✅ — Parcela aparece com a data da compra
 
 No Explorador do Dashboard de dezembro, a parcela de uma compra de agosto aparece como "01/08/2026",
 parecendo um lançamento perdido de outro mês.
@@ -324,7 +327,7 @@ parecendo um lançamento perdido de outro mês.
 "Todo o período" carrega todas as linhas do Explorador de uma vez.
 **Sugestão**: "Carregar mais" de 30 em 30, ou agrupar por mês com cabeçalho fixo.
 
-### U15 — Teclado dos campos de valor
+### U15 ✅ — Teclado dos campos de valor
 
 47 ocorrências de `type="number"` no código e nenhuma de `inputMode` ou `enterKeyHint`. No Chrome
 emulado, "12,50" virou 12.50 certinho, mas no Android o teclado numérico às vezes vem sem vírgula e
@@ -338,7 +341,7 @@ O campo de mês tem fonte de 13 px (no iPhone, campo abaixo de 16 px dá zoom na
 setas ‹ › têm 28×28.
 **Sugestão**: 16 px no celular, setas com 44×44, e deslizar pro lado pra trocar de mês.
 
-### U17 — Nada é lembrado
+### U17 ✅ — Nada é lembrado
 
 A conta vem vazia e a categoria também, toda vez.
 **Sugestão**: lembrar a última conta/cartão e a última categoria por tipo; permitir uma conta padrão.
@@ -350,7 +353,7 @@ excluir (12 escondidos). A versão desktop e a mobile vão juntas no HTML e uma 
 em celular simples.
 **Sugestão**: um layout só, que se adapta por CSS.
 
-### U19 — Parcelamento atrasado parece pequeno no Dashboard
+### U19 ✅ — Parcelamento atrasado parece pequeno no Dashboard
 
 "Loja Magazine" está "Atrasado 5 meses" em Parcelamento Programado, mas "Despesas de dezembro"
 mostra só R$ 100 (a parcela do mês). Pela regra é isso mesmo (o item vale `monthlyAmount`), mas a
@@ -363,7 +366,7 @@ O diálogo "Pagar" de despesa programada abre com o switch "Isento este mês" co
 caso comum (pagar) fica atrás do raro.
 **Sugestão**: mover o switch pro fim do formulário, ou virar um link "Este mês foi isento?".
 
-### U21 — "Em atraso" e "Saldo a favor" juntos sem explicação
+### U21 ✅ — "Em atraso" e "Saldo a favor" juntos sem explicação
 
 O Cartão Teste Evolução mostra "Em atraso R$ 100" e "Saldo a favor R$ 800" ao mesmo tempo. Está
 certo pela regra (o crédito está na fatura de janeiro), mas em Contas falta a frase que Cartões tem
@@ -371,7 +374,7 @@ certo pela regra (o crédito está na fatura de janeiro), mas em Contas falta a 
 **Sugestão**: repetir a explicação em Contas e, quando os dois aparecem juntos, dizer onde o crédito
 entra ("R$ 800 de crédito na fatura de jan").
 
-### U22 — Categorias do sistema misturadas em Configurações
+### U22 ✅ — Categorias do sistema misturadas em Configurações
 
 Juros, Ajuste, Estorno, Rendimentos etc. aparecem na mesma lista das categorias da pessoa, só que
 sem poder editar.

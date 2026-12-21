@@ -165,20 +165,20 @@ export function MonthObligationsCard({
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-lg font-semibold tabular-nums">{formatCurrency(data.total)}</span>
-          <span className="text-[11px] opacity-60">
+          <span className="text-xs opacity-70">
             {data.remainingTotal > 0 ? `${formatCurrency(data.remainingTotal)} a pagar` : "total"}
           </span>
         </div>
       </div>
 
       {data.items.length === 0 ? (
-        <p className="text-sm opacity-60">Tudo pago neste mês.</p>
+        <p className="text-sm opacity-70">Tudo pago neste mês.</p>
       ) : (
         <ul className="flex flex-col gap-2.5 sm:gap-2">
           {listItems.map((item) => (
             <li
               key={item.id}
-              className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-2"
+              className="flex flex-col gap-1 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2"
             >
               {/* Linha 1: cor + descrição + valor */}
               <span className="flex min-w-0 items-center gap-2 sm:flex-1">
@@ -192,6 +192,11 @@ export function MonthObligationsCard({
                 <DueBadge dueDay={item.dueDay} month={data.month} />
                 {renderAction(item)}
               </span>
+              {item.overdueInstallments !== undefined && item.openAmount !== undefined && (
+                <span className="pl-[18px] text-xs text-danger-600 sm:basis-full">
+                  {item.overdueInstallments + 1} parcelas em aberto (contando a deste mês) · {formatCurrency(item.openAmount)}
+                </span>
+              )}
             </li>
           ))}
         </ul>

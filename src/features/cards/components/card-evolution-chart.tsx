@@ -17,7 +17,7 @@ function ValuesTable({ data, stacked }: { data: ChartRow[]; stacked: boolean }) 
   return (
     <table className="w-full text-right text-xs tabular-nums sm:text-sm">
       <thead>
-        <tr className="text-text/50">
+        <tr className="text-text/65">
           <th className="py-1 text-left font-medium">Mês</th>
           {stacked ? (
             <th className="py-1 font-medium">Total</th>
@@ -109,7 +109,7 @@ export function CardEvolutionChart({ data, categories }: { data: CardMonthlyEvol
         />
       </div>
       {!stacked && (
-        <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-text/60">
+        <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-text/70">
           <span className="flex items-center gap-1.5">
             <span className="inline-block size-2.5" style={{ background: "var(--color-success-500)" }} /> Pago
           </span>
@@ -159,7 +159,7 @@ export function CardEvolutionChart({ data, categories }: { data: CardMonthlyEvol
       <button
         type="button"
         onClick={() => setListOpen((v) => !v)}
-        className="mt-1 flex w-full items-center justify-center gap-1 border-t border-divider/60 py-2 text-xs text-text/60 hover:text-text sm:text-sm"
+        className="mt-1 flex w-full items-center justify-center gap-1 border-t border-divider/60 py-2 text-xs text-text/70 hover:text-text sm:text-sm"
       >
         {listOpen ? "Ocultar lista ▲" : "Exibir lista ▼"}
       </button>

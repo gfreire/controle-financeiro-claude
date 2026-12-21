@@ -32,7 +32,7 @@ export default async function OnboardingAccountPage() {
       <p className="text-sm opacity-80">
         Já criamos a conta <strong>&quot;{wallet.name}&quot;</strong> (dinheiro) pra você começar. Quanto você tem nela agora?
       </p>
-      <p className="text-xs opacity-60">
+      <p className="text-xs opacity-70">
         Você pode cadastrar quantas contas bancárias e cartões de crédito quiser depois, em Contas e Cartões — isso aqui é só pra não começar do zero.
       </p>
       <OnboardingAccountForm accountId={wallet.id} />

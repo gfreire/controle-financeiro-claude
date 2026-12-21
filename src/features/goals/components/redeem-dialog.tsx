@@ -11,6 +11,7 @@ import { goalRedeemSchema } from "@/lib/validations/goals";
 import { todayIso } from "@/lib/utils/date";
 import { formatCurrency } from "@/lib/utils/currency";
 import type { AccountDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 /**
  * Resgate — money leaves the goal back into a CASH/BANK account. The reason toggle
@@ -74,6 +75,7 @@ export function RedeemDialog({
       try {
         await redeemGoalAction(parsed.data);
         router.refresh();
+        showToast("Resgate registrado");
         setOpen(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erro ao registrar resgate");

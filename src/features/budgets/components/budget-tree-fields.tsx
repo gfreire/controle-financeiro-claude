@@ -60,7 +60,7 @@ export function BudgetTreeFields({
                   value={amounts[rowKey(category.id)] ?? ""}
                   onChange={(e) => onChange(rowKey(category.id), e.target.value)}
                 />
-                {floor > 0 && <span className="mt-0.5 text-[10px] opacity-50">mín. {formatCurrency(floor)}</span>}
+                {floor > 0 && <span className="mt-0.5 text-xs opacity-70">mín. {formatCurrency(floor)}</span>}
               </div>
             </div>
             {category.subcategories.length > 0 && (
@@ -80,7 +80,7 @@ export function BudgetTreeFields({
                           value={amounts[rowKey(category.id, sub.id)] ?? ""}
                           onChange={(e) => onChange(rowKey(category.id, sub.id), e.target.value)}
                         />
-                        {subFloor > 0 && <span className="mt-0.5 text-[10px] opacity-50">mín. {formatCurrency(subFloor)}</span>}
+                        {subFloor > 0 && <span className="mt-0.5 text-xs opacity-70">mín. {formatCurrency(subFloor)}</span>}
                       </div>
                     </div>
                   );

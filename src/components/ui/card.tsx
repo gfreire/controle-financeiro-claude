@@ -21,7 +21,7 @@ export function Card({ className, frame = true, elevation, ...props }: React.HTM
 }
 
 export function CardKicker({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("text-[10px] font-semibold uppercase tracking-[0.1em] text-accent", className)} {...props} />;
+  return <div className={cn("text-xs font-semibold uppercase tracking-[0.1em] text-accent", className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
@@ -33,5 +33,5 @@ export function CardBody({ className, ...props }: React.HTMLAttributes<HTMLParag
 }
 
 export function CardMeta({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex items-center gap-1.5 text-[11px] text-text/50", className)} {...props} />;
+  return <div className={cn("flex items-center gap-1.5 text-xs text-text/65", className)} {...props} />;
 }

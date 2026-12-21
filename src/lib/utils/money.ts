@@ -26,6 +26,11 @@ export function sumMoney(values: number[]): number {
   return fromCents(values.reduce((total, value) => total + toCents(value), 0));
 }
 
+/** `amount` × a whole number of times (e.g. a monthly installment × months), in cents. */
+export function multiplyMoney(amount: number, times: number): number {
+  return fromCents(toCents(amount) * times);
+}
+
 export function roundMoney(value: number): number {
   return fromCents(toCents(value));
 }

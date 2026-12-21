@@ -10,6 +10,7 @@ import { reservoirAccrualSchema, updateReservoirAccrualSchema } from "@/lib/vali
 import { calculateGrossNetSplit } from "@/lib/utils/money";
 import { todayIso } from "@/lib/utils/date";
 import type { ReservoirTransactionDTO } from "@/types/dto";
+import { showToast } from "@/components/providers/toast";
 
 export function AccrualDialog({
   reservoirId,
@@ -108,6 +109,7 @@ export function AccrualDialog({
         try {
           await updateReservoirAccrualAction(parsed.data);
           router.refresh();
+          showToast("Acúmulo atualizado");
           setOpen(false);
         } catch (e) {
           setError(e instanceof Error ? e.message : "Erro ao editar acúmulo");
@@ -132,6 +134,7 @@ export function AccrualDialog({
       try {
         await addReservoirAccrualAction(parsed.data);
         router.refresh();
+        showToast("Acúmulo registrado");
         setOpen(false);
         resetToDefaults();
       } catch (e) {
