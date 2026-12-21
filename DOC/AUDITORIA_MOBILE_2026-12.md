@@ -45,8 +45,7 @@ mar/2027).
 
 ## Bugs
 
-**Status em 20/12/2026**: B1–B5 e B7–B12 corrigidos ✅. B6 espera o redesenho dos orçamentos (decisão
-registrada no próprio item).
+**Status em 20/12/2026**: B1–B12 corrigidos ✅ (B6 com o redesenho dos orçamentos, migration 0045).
 
 | ID | Sev. | Onde | Resumo |
 |---|---|---|---|
@@ -133,7 +132,7 @@ registrada no próprio item).
 
 ### B6 — Despesas programadas somem de Orçamentos (Média)
 
-⏸️ **Decisão do usuário (20/12/2026)**: não remendar a árvore. Os orçamentos vão ficar perpétuos, com início e fim de competência como as despesas programadas. Editar um orçamento em dezembro fecha a linha antiga em novembro e abre uma nova de dezembro em diante, porque o passado não pode ser editado. Ainda não implementado.
+✅ **Corrigido em 20/12/2026** (decisão do usuário): orçamentos perpétuos, com início e fim de competência como as despesas programadas (migration 0045). Editar um orçamento em dezembro fecha a linha antiga em novembro e abre uma nova de dezembro em diante, porque o passado não pode ser editado. Despesas programadas sem orçamento no mês aparecem na árvore marcadas "sem orçamento".
 
 - **O que acontece**: em dezembro/2026, `/budgets` mostrava só Saúde/Unimed. Aluguel e Streaming X,
   que o Dashboard lista como "Atrasada" em "Despesas de dezembro", não apareciam, e é em `/budgets`

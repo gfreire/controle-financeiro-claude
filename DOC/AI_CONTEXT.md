@@ -1048,28 +1048,29 @@ center) + a list of what's still unpaid, each row with a "Pagar" button.
 
 # Budgets
 
-Each `budgets` row belongs to exactly one month (`budgets.month`, migration `0009` — replaced
-the old "standing target", which let raising a budget silently overwrite history).
+**A budget is perpetual** (migration `0045`, user's decision 2026-12-20): each `budgets` row is
+a competence window `start_competence` → `end_competence` (`NULL` = em diante), like
+`fixed_expenses`. A row is in effect in month M when `active AND start <= M AND (end IS NULL OR end
+>= M)`; at most one active row per (user, category, subcategory) per month (`EXCLUDE` constraint).
+**"Não pode editar o passado"**: every change applies from the month open on screen (M) on —
+editing the amount of a row that started before M closes it at M−1 and inserts a new row from M
+to the old row's end; deleting closes it at M−1 (or deactivates it, if it started in M). A row
+that starts in M is just updated/deactivated in place. The UI shows "desde {mês}" on each budget.
 
 - Never generates a transaction. Purely informational.
 - `actualAmount` = real sum of that category's `transactions` + `card_installments` in the
   month.
 - `status = EXCEEDED` when `actualAmount > plannedAmount`. Alerts only, never blocks.
 
-## Which months can be planned, and cloning
+## Which months can be planned
 
-Only two months are directly creatable/editable:
-- **The current real calendar month** — always plannable, even the first time (a brand-new
-  user with zero budgets is normal).
-- **The next calendar month** — unlocks only once the current month has ≥1 active budget row
-  (`getBudgetMonthWindow().hasCurrentMonthBudget`).
-- **Every earlier month is read-only history** — browsable via the shared `MonthNav`.
-
-**Cloning** (`CloneBudgetButton`) copies every active row from one month to another verbatim
-— offered when the viewed editable month is empty and a prior month exists. The source is
-always `lastRegisteredMonth` (`MAX(month)` over active budgets), **not** the literal previous
-calendar month (someone who planned January and returns in April gets April cloned from
-January).
+- **The current real month and any later month** are plannable; a change there applies from
+  that month on (and stops at the next row the same line already has further ahead).
+- **Every earlier month is read-only history** — browsable via the shared `MonthNav`
+  (`assertEditableBudgetMonth` refuses it server-side too).
+- There is no cloning anymore — a budget simply keeps going.
+- A budget covers many months, so its floor (below) is the **max** over its whole window
+  (`getBudgetFloorOverWindow`), not just the first month.
 
 ## Category ceilings are never computed — only ever real or absent
 
@@ -1108,7 +1109,8 @@ expenses already registered under it.
 - **A fixed expense attached directly to a category (no subcategory)** still
   auto-creates/raises **that category's** row at the sum of its committed fixed expenses,
   with a notice, never a block. Scoped to the current month always + next month if a budget
-  already exists at that same level there.
+  already exists at that same level there. Raising follows the same "from this month on" split
+  (the old amount stays in the earlier months).
 - **A fixed expense attached to a *subcategory*** only ever raises/creates **the
   subcategory's** row — never the category's (creating one when no category budget exists
   must not conjure a number the user never set). The category is only ever touched afterward
@@ -1128,8 +1130,8 @@ expenses already registered under it.
 - **Saving a subcategory budget — or raising one via a subcategory-level fixed expense —
   never raises or creates the parent category's row.** `deactivateCategoryBudgetIfOverCommitted`
   replaces raising with erasing: if the new subcategory total reaches *or* exceeds the
-  category's existing explicit row, that row is deactivated with a notice — the category goes
-  back to having no number of its own. Re-creating one afterward must still be `>=` the
+  category's existing explicit row, that row is ended from that month on with a notice (earlier
+  months keep it) — the category goes back to having no number of its own. Re-creating one afterward must still be `>=` the
   subcategory sum. **A category with direct fixed expenses is never auto-deactivated** — its
   floor can't be silently orphaned.
 - **A budget row that's the committed floor for one or more fixed expenses can never be

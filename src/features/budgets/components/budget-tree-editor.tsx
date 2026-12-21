@@ -8,6 +8,7 @@ import { ListTree } from "lucide-react";
 import { createBudgetAction, updateBudgetAction, deactivateBudgetAction } from "../actions";
 import { BudgetTreeFields, rowKey, type RowKey } from "./budget-tree-fields";
 import { formatCurrency } from "@/lib/utils/currency";
+import { formatMonthLabel } from "@/lib/utils/date";
 import type { BudgetDTO, CategoryDTO, FixedExpenseDTO } from "@/types/dto";
 
 /**
@@ -85,7 +86,7 @@ export function BudgetTreeEditor({
         if (raw === undefined || raw.trim() === "") {
           if (existing) {
             try {
-              await deactivateBudgetAction(existing.id);
+              await deactivateBudgetAction(existing.id, month);
             } catch (e) {
               allErrors.push(`${label}: ${e instanceof Error ? e.message : "erro ao excluir"}`);
             }
@@ -105,7 +106,7 @@ export function BudgetTreeEditor({
 
         try {
           const result = existing
-            ? await updateBudgetAction({ id: existing.id, amount })
+            ? await updateBudgetAction({ id: existing.id, amount, month })
             : await createBudgetAction({ categoryId, subcategoryId, amount, month });
           allNotices.push(...result.notices);
         } catch (e) {
@@ -141,6 +142,9 @@ export function BudgetTreeEditor({
         <DialogDescription>
           Defina o valor de cada categoria e, se quiser, reparta entre subcategorias — o que sobrar fica livre dentro da categoria. Deixe em branco o que não quiser planejar agora, ou apague o valor de um orçamento já existente para removê-lo.
         </DialogDescription>
+        <p className="text-[12px] text-accent">
+          Vale de {formatMonthLabel(month)} em diante, até você mudar de novo. Os meses anteriores não mudam.
+        </p>
 
         <BudgetTreeFields categories={categories} amounts={amounts} onChange={setAmount} fixedExpenses={fixedExpenses} />
 

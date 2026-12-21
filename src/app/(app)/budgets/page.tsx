@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils/cn";
 import { BudgetFormDialog } from "@/features/budgets/components/budget-form-dialog";
 import { BudgetTreeEditor } from "@/features/budgets/components/budget-tree-editor";
 import { BudgetTree } from "@/features/budgets/components/budget-tree";
-import { CloneBudgetButton } from "@/features/budgets/components/clone-budget-button";
 import { FixedExpenseFormDialog } from "@/features/budgets/components/fixed-expense-form-dialog";
 import { PayFixedExpenseDialog } from "@/features/budgets/components/pay-fixed-expense-dialog";
 import { DeactivateBudgetButton } from "@/features/budgets/components/deactivate-budget-button";
@@ -40,12 +39,10 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
     getBudgets(monthDate),
     getTransactionsFiltered({ periodStart: startOfMonth(monthDate), periodEnd: endOfMonth(monthDate) }),
   ]);
-  // AI_CONTEXT.md "Budgets": only the current real month and the next one (once the current
-  // month has a budget) can be created/edited/cloned — every other month is read-only history.
-  const isCurrentMonth = month === monthKey(monthWindow.currentMonth);
-  const isNextMonth = month === monthKey(monthWindow.nextMonth);
-  const isEditableMonth = isCurrentMonth || (isNextMonth && monthWindow.hasCurrentMonthBudget);
-  const canClone = isEditableMonth && tree.length === 0 && !!monthWindow.lastRegisteredMonth && monthWindow.lastRegisteredMonth !== startOfMonth(monthDate);
+  // AI_CONTEXT.md "Budgets": a budget goes on month after month; the current month and later
+  // ones can be planned (a change applies from the month open on screen on), earlier months are
+  // read-only history.
+  const isEditableMonth = monthDate >= monthWindow.currentMonth;
 
   return (
     <div className="flex flex-col gap-4">
@@ -53,20 +50,16 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
         <div className="flex items-center gap-2">
           <h1 className="font-heading text-2xl font-semibold">Orçamentos e despesas programadas</h1>
           <HelpButton title="Orçamentos e despesas programadas">
-            <p>Orçamento é um teto de gasto planejado por categoria/mês — só serve de alerta, nunca bloqueia.</p>
+            <p>Orçamento é um teto de gasto mensal por categoria — só serve de alerta, nunca bloqueia. Depois de criado, vale todo mês até você mudar.</p>
+            <p>Mudar ou excluir vale do mês aberto em diante; os meses anteriores ficam como estavam (histórico).</p>
             <p>Despesa programada (aluguel, streaming) é um compromisso que empurra o orçamento da sua categoria pra cima automaticamente, dentro do período de início/fim que você definir.</p>
-            <p>Só o mês atual e o próximo podem ser editados — meses anteriores ficam como histórico.</p>
           </HelpButton>
         </div>
         <MonthNav />
       </div>
 
       {!isEditableMonth && (
-        <p className="text-xs opacity-60">
-          {isCurrentMonth || isNextMonth
-            ? "Este mês ainda não está disponível para planejamento — o mês seguinte só é liberado depois que o mês corrente tiver um orçamento."
-            : "Histórico — somente consulta. Só é possível planejar o mês corrente e o próximo."}
-        </p>
+        <p className="text-xs opacity-60">Mês passado — somente consulta. Para mudar um orçamento, abra o mês atual ou um mês à frente.</p>
       )}
 
       {/* Despesas programadas não pertencem a um mês específico (elas têm sua própria janela de
@@ -76,7 +69,6 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
           separadas: despesa programada já aparece aninhada dentro da categoria/subcategoria
           dela, decidido 2026-08-08. */}
       <div className="flex flex-wrap justify-end gap-2">
-        {isEditableMonth && canClone && <CloneBudgetButton fromMonth={monthWindow.lastRegisteredMonth!} toMonth={monthDate} />}
         {isEditableMonth && <BudgetTreeEditor categories={categories} budgets={budgets} fixedExpenses={fixedExpenses} month={monthDate} />}
         <FixedExpenseFormDialog categories={categories} accounts={accounts} />
         {isEditableMonth && <BudgetFormDialog categories={categories} month={monthDate} />}
@@ -88,7 +80,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
           helpTitle="Orçamentos por categoria"
           help={
             <>
-              <p>Um teto de gasto planejado por categoria/mês — só serve de alerta, nunca bloqueia.</p>
+              <p>Um teto de gasto mensal por categoria — só serve de alerta, nunca bloqueia. Vale todo mês até você mudar.</p>
               <p>Use &quot;Planejar orçamentos&quot; para preencher a árvore inteira de uma vez, ou &quot;Novo orçamento&quot; para uma linha só.</p>
             </>
           }
@@ -116,7 +108,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
                       />
                       {/* A budget with direct fixed expenses can't be deleted, only raised — deleting it would orphan their floor (AI_CONTEXT.md "Budget hierarchy"). */}
                       {c.directFixedExpenses.length === 0 && (
-                        <DeactivateBudgetButton budgetId={c.budget!.id} label={c.categoryName} />
+                        <DeactivateBudgetButton budgetId={c.budget!.id} label={c.categoryName} month={monthDate} />
                       )}
                     </div>
                   )
@@ -132,7 +124,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
                         budget={{ id: s.budgetId, categoryId: c.categoryId, subcategoryId: s.subcategoryId, plannedAmount: s.plannedAmount }}
                       />
                       {s.fixedExpenses.length === 0 && (
-                        <DeactivateBudgetButton budgetId={s.budgetId} label={`${c.categoryName} · ${s.subcategoryName}`} />
+                        <DeactivateBudgetButton budgetId={s.budgetId} label={`${c.categoryName} · ${s.subcategoryName}`} month={monthDate} />
                       )}
                     </div>
                   )

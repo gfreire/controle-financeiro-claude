@@ -271,7 +271,8 @@ export interface BudgetRow {
   category_id: string | null;
   subcategory_id: string | null;
   amount: number;
-  month: string; // migration 0009 — NOT NULL, first day of the month this budget row belongs to
+  start_competence: string; // migration 0045 — first month (1st day) this amount is in effect
+  end_competence: string | null; // last month; null = open-ended
   active: boolean;
   created_at: string;
 }

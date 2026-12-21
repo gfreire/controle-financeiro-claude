@@ -44,18 +44,28 @@ function BudgetTransactionsList({ transactions }: { transactions: TransactionVie
 // placeholder used elsewhere, e.g. the fixed-expense form dialog's own prefill, to keep monthly
 // totals from looking like nothing is due yet). Decided 2026-08-08: a full bar here must mean
 // "paid," not "this is what I expect to owe."
-function FixedExpenseRow({ f, actions }: { f: FixedExpenseDTO; actions?: ReactNode }) {
+function FixedExpenseRow({ f, actions, unbudgeted }: { f: FixedExpenseDTO; actions?: ReactNode; unbudgeted?: boolean }) {
   return (
     <ProgressRow
       indent
       label={`↳ ${f.name}`}
-      meta={`${f.isExemptThisMonth ? "isento" : f.isPaidThisMonth ? "pago" : `vence dia ${f.dueDay}`}${f.endCompetence ? ` · até ${formatMonthLabel(f.endCompetence)}` : ""}`}
+      meta={`${f.isExemptThisMonth ? "isento" : f.isPaidThisMonth ? "pago" : `vence dia ${f.dueDay}`}${f.endCompetence ? ` · até ${formatMonthLabel(f.endCompetence)}` : ""}${unbudgeted ? " · sem orçamento" : ""}`}
       planned={f.plannedAmount}
       actual={f.actualAmount}
       status={f.status}
       actions={actions}
     />
   );
+}
+
+/** "desde Set/2026" — a budget keeps going month after month until changed (migration 0045). */
+function sinceLabel(startCompetence: string): string {
+  return `desde ${formatMonthLabel(startCompetence, true)}`;
+}
+
+/** Fixed expenses whose level has no budget in effect this month — listed anyway (audit B6). */
+function UnbudgetedFixedExpenses({ c, render }: { c: BudgetTreeCategoryDTO; render?: (f: FixedExpenseDTO) => ReactNode }) {
+  return <>{c.unbudgetedFixedExpenses.map((f) => <FixedExpenseRow key={f.id} f={f} unbudgeted actions={render?.(f)} />)}</>;
 }
 
 /**
@@ -65,8 +75,9 @@ function FixedExpenseRow({ f, actions }: { f: FixedExpenseDTO; actions?: ReactNo
  * - `budget !== null`: real headroom is guaranteed (see AI_CONTEXT.md), so nest normally.
  * - `budget === null` and exactly one subcategory: merge into a single box — no separate,
  *   number-less category line for just one child.
- * - `budget === null` and 2+ subcategories: a bare category-name divider, then each subcategory
- *   as its own standalone box.
+ * - `budget === null` and 2+ subcategories (or none, only fixed expenses): a bare category-name
+ *   divider, then each subcategory as its own standalone box.
+ * `unbudgetedFixedExpenses` close every category block, marked "sem orçamento".
  * Fixed expenses are the tree's only leaf level — there's no separate "despesas fixas" list
  * anywhere else in the app; `renderFixedExpenseActions` is how a page wires up pay/edit/delete
  * directly on each nested fixed-expense row (decided 2026-08-08, replacing the old tabbed layout).
@@ -100,6 +111,7 @@ export function BudgetTree({
                 planned={c.budget.plannedAmount}
                 actual={c.budget.actualAmount}
                 status={c.budget.status}
+                meta={sinceLabel(c.budget.startCompetence)}
                 actions={renderCategoryActions?.(c)}
               />
               {transactions && <BudgetTransactionsList transactions={transactionsFor(transactions, c.categoryId)} />}
@@ -111,6 +123,7 @@ export function BudgetTree({
                     planned={s.plannedAmount}
                     actual={s.actualAmount}
                     status={s.status}
+                    meta={sinceLabel(s.startCompetence)}
                     actions={renderSubcategoryActions?.(c, s)}
                   />
                   {transactions && <BudgetTransactionsList transactions={transactionsFor(transactions, c.categoryId, s.subcategoryId)} />}
@@ -118,6 +131,7 @@ export function BudgetTree({
                 </div>
               ))}
               {c.directFixedExpenses.map((f) => <FixedExpenseRow key={f.id} f={f} actions={renderFixedExpenseActions?.(f)} />)}
+              <UnbudgetedFixedExpenses c={c} render={renderFixedExpenseActions} />
             </div>
           );
         }
@@ -131,10 +145,12 @@ export function BudgetTree({
                 planned={s.plannedAmount}
                 actual={s.actualAmount}
                 status={s.status}
+                meta={sinceLabel(s.startCompetence)}
                 actions={renderSubcategoryActions?.(c, s)}
               />
               {transactions && <BudgetTransactionsList transactions={transactionsFor(transactions, c.categoryId, s.subcategoryId)} />}
               {s.fixedExpenses.map((f) => <FixedExpenseRow key={f.id} f={f} actions={renderFixedExpenseActions?.(f)} />)}
+              <UnbudgetedFixedExpenses c={c} render={renderFixedExpenseActions} />
             </div>
           );
         }
@@ -149,12 +165,14 @@ export function BudgetTree({
                   planned={s.plannedAmount}
                   actual={s.actualAmount}
                   status={s.status}
+                  meta={sinceLabel(s.startCompetence)}
                   actions={renderSubcategoryActions?.(c, s)}
                 />
                 {transactions && <BudgetTransactionsList transactions={transactionsFor(transactions, c.categoryId, s.subcategoryId)} />}
                 {s.fixedExpenses.map((f) => <FixedExpenseRow key={f.id} f={f} actions={renderFixedExpenseActions?.(f)} />)}
               </div>
             ))}
+            <UnbudgetedFixedExpenses c={c} render={renderFixedExpenseActions} />
           </div>
         );
       })}

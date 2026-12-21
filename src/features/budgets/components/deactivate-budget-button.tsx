@@ -3,9 +3,11 @@
 import { useRouter } from "next/navigation";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { deactivateBudgetAction } from "../actions";
+import { formatMonthLabel } from "@/lib/utils/date";
 import { Trash2 } from "lucide-react";
 
-export function DeactivateBudgetButton({ budgetId, label }: { budgetId: string; label: string }) {
+/** Removes the budget from `month` (the month open on screen) on — earlier months keep it. */
+export function DeactivateBudgetButton({ budgetId, label, month }: { budgetId: string; label: string; month: string }) {
   const router = useRouter();
 
   return (
@@ -16,8 +18,9 @@ export function DeactivateBudgetButton({ budgetId, label }: { budgetId: string; 
         </button>
       }
       title={`Excluir orçamento de "${label}"?`}
+      description={`Sai de ${formatMonthLabel(month)} em diante. Os meses anteriores continuam com este orçamento.`}
       onConfirm={async () => {
-        await deactivateBudgetAction(budgetId);
+        await deactivateBudgetAction(budgetId, month);
         router.refresh();
       }}
     />

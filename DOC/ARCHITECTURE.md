@@ -122,9 +122,10 @@ not to rediscover whether a feature exists.
   ledger entries editable/deletable with direction locked; `INSTALLMENT_PLAN` ahead/behind
   badge by competence. The PERSONAL create form has an optional "Movimentar uma conta agora"
   toggle that opens the debt with a linked money movement in/out of a CASH/BANK account.
-- **Budgets / Despesas Programadas** — month-scoped budgets (`MonthNav` browses any month;
-  only the current real month + the next once the current has a budget are editable; earlier
-  is read-only). "Clonar de {mês}" from `lastRegisteredMonth`. A category's number is always
+- **Budgets / Despesas Programadas** — perpetual budgets (`0045`: start/end competence window,
+  "desde {mês}"; `MonthNav` browses any month; the current month and later are editable, a change
+  applies from the open month on and the past is never rewritten; earlier months are read-only).
+  Fixed expenses with no budget row in effect still show ("sem orçamento"). A category's number is always
   real-or-absent, never an implicit sum. A fixed expense is a committed floor
   (auto-raises/creates a budget with a notice, never blocks; lowering below the floor is a
   hard block; a budget that's a fixed-expense floor can't be deleted, only raised). One
@@ -178,9 +179,9 @@ the dated reasoning is in `DOC/HISTORY.md`. Current state:
   `initial_balance + SUM(transactions)`.
 - **`credit_cards.credit_limit` is required and `> 0`** (`0007`/`0008`), reversing the
   original "optional" design. Only the purchase-exceeds-limit *warning* is soft-enforced.
-- **`budgets` is month-scoped** (`budgets.month`, `0009`) — the original spec's "month is a
-  query parameter, never a column" no longer applies to this table. A category's ceiling is
-  never a computed sum of its subcategories.
+- **`budgets` rows are competence windows** (`start_competence`/`end_competence`, `0045`, which
+  replaced `0009`'s one-row-per-month `budgets.month`). A category's ceiling is never a computed
+  sum of its subcategories.
 - **`profiles.onboarding_completed`** (`0004`) + the `on_auth_user_created` trigger (`0003`,
   updated `0025` to also create the "Carteira" account).
 - **The `is_system` category seed lives only in `seed.sql`**, not duplicated in `schema.sql`.
@@ -218,13 +219,9 @@ the dated reasoning is in `DOC/HISTORY.md`. Current state:
 - **Mobile audit (2026-12-20)** — 12 bugs, 22 usability issues and 14 feature ideas from a full
   phone-viewport test, each with file:line and a suggested fix: `DOC/AUDITORIA_MOBILE_2026-12.md`
   (not auto-loaded; mark items ✅ there as they get fixed). B1–B5 and B7–B12 fixed 2026-12-20.
-- **Audit B6 — a fixed expense can be missing from `/budgets`**: `getBudgetTree` builds the tree
-  only from that month's `budgets` rows, so in a month where the category has no budget row the
-  fixed expense (and its pay/edit/delete buttons) doesn't show there, while the dashboard still
-  lists it as due. `directFixedExpenses` ⇒ `budget !== null` only holds in the months the floor
-  auto-created. **Planned fix (user's decision 2026-12-20, not built)**: budgets become perpetual
-  with a start/end competence, like fixed expenses; editing a budget in month M closes the old row
-  at M−1 and opens a new one from M — "não pode editar o passado".
+- **`budgets.month` still exists (nullable, legacy)** until migration `0046_budget_drop_month`
+  is applied — it must run only after the `0045` code is deployed (expand/contract). A bridge
+  trigger fills start/end from `month` for an old-code insert in the meantime; `0046` drops both.
 
 ## Migrations changelog (`supabase/migrations/`)
 
@@ -277,6 +274,8 @@ Applied in order; each additive (a new file corrects an old one, never a rewrite
 | 0042 | `reports` | `reports` (saved report filters: `period_preset`/`period_start`/`period_end`, `card_basis`, `include_projections`, `category_ids`/`subcategory_ids`/`account_ids` `uuid[]` without FK, `description_search`); RLS `auth.uid() = user_id`; reloads the schema cache |
 | 0043 | `fixed_expense_exemption` | `transactions.is_exempt` + `CHECK (amount > 0 OR (is_exempt AND amount = 0))` + `CHECK (NOT is_exempt OR (type = 'EXPENSE' AND amount = 0))` — "Isento este mês" numa despesa programada; reloads the schema cache |
 | 0044 | `report_dynamic_today` | `reports.period_start_today`/`period_end_today` — each end of a custom period is a fixed date XOR "hoje" (`reports_custom_period` CHECK rewritten); reloads the schema cache |
+| 0045 | `budget_competence_window` | `budgets.start_competence` (NOT NULL) / `end_competence` (NULL = em diante) + CHECK + `EXCLUDE` (btree_gist) against two active rows of a line in one month; converts month rows into windows (equal consecutive months merged, the user's latest plan open-ended); `month` made nullable + bridge trigger; drops the month indexes |
+| 0046 | `budget_drop_month` | drops `budgets.month` + the bridge trigger — apply only after the `0045` code is live |
 
 ---
 
@@ -405,7 +404,7 @@ src
  │  │   ["Planejar orçamentos" — clearing a field deletes that row, same guards],
  │  │   budget-tree-fields [shared with the onboarding budget step], budget-tree [the only
  │  │   list on /budgets; renderFixedExpenseActions slot per nested fixed-expense row],
- │  │   progress-row, clone-budget-button, deactivate-budget-button [hidden + blocked when
+ │  │   progress-row, deactivate-budget-button [ends the budget from the open month on; hidden + blocked when
  │  │   fixed expenses depend on the row], delete-fixed-expense-button [hard delete],
  │  │   pay-fixed-expense-dialog [branches on isPaidThisMonth: pay form / summary +
  │  │   "Cancelar pagamento"/"Cancelar isenção"; "Isento este mês" switch + optional reason;
@@ -842,23 +841,28 @@ deactivateDebt(id)   -- soft delete; called automatically on settle-to-zero and 
 
 ## budgets.service.ts
 ```
-createBudget(data) → { id, notices[] }   -- data includes month (immutable after creation)
-updateBudget(id, data) → { notices[] }
-  -- both apply the hierarchy floor before saving: amount < floor (Σ subcategory budgets + Σ
-  -- direct fixed expenses, same month) → throws (HARD BLOCK). After saving a SUBcategory
-  -- budget, calls deactivateCategoryBudgetIfOverCommitted (never reconcileBudgetFloors — a
-  -- subcategory must never create/raise the category, only invalidate an insufficient row).
-deactivateBudget(id)   -- soft delete; blocks if the row is the floor of an active fixed expense
-getBudgets(month) → BudgetDTO[]
+-- Rows are competence windows (0045): in effect in M when active AND start <= M <= end (NULL = ∞).
+-- Every write refuses a month before the current real one (assertEditableBudgetMonth).
+createBudget(data) → { id, notices[] }   -- data.month = first month; open-ended, or up to the month
+  -- before a later row of the same line. Refuses if a row is already in effect in that month.
+updateBudget(id, { amount, month }) → { notices[] }
+  -- new amount FROM `month` on: a row that starts in `month` is updated in place; an older one is
+  -- closed at month−1 and a new row [month..old end] is inserted (setBudgetAmountFrom). Category/
+  -- subcategory never change.
+  -- both apply the hierarchy floor first, as the MAX over the row's whole window
+  -- (getBudgetFloorOverWindow) → throws (HARD BLOCK). After saving a SUBcategory budget, calls
+  -- deactivateCategoryBudgetIfOverCommitted (never reconcileBudgetFloors).
+deactivateBudget(id, month)   -- ends the row from `month` on (closed at month−1, or deactivated if it
+  -- starts in `month`); blocks if a fixed expense of its level is in effect anywhere in that span
+getBudgets(month) → BudgetDTO[]   -- rows in effect in the month
 getBudgetTree(month, fixedExpenses) → BudgetTreeCategoryDTO[]
   -- grouped/tree read for /budgets and the dashboard panel. Each category's `budget` is the
-  -- real row or null, never an implicit sum.
-getBudgetMonthWindow() → BudgetMonthWindowDTO
-  -- currentMonth/nextMonth/hasCurrentMonthBudget/lastRegisteredMonth (MAX(month) over active budgets)
-cloneBudgetMonth(fromMonth, toMonth) → { count }   -- copies every active row verbatim, no floor re-validation
-getBudgetFloor(categoryId, subcategoryId, month) → number
-  -- thin wrapper over getCategoryBudgetFloor/getSubcategoryBudgetFloor, exposed via
-  -- getBudgetFloorAction so the client shows/applies the floor on the value input.
+  -- real row or null, never an implicit sum. Categories that only have fixed expenses in the month
+  -- are included (unbudgetedFixedExpenses) and sorted last.
+getBudgetMonthWindow() → BudgetMonthWindowDTO   -- currentMonth + hasCurrentMonthBudget (onboarding guard)
+getBudgetFloor(categoryId, subcategoryId, month, budgetId?) → number
+  -- the floor the save would enforce (over the edited row's window, or a new row's), exposed via
+  -- getBudgetFloorAction so the client shows/applies it on the value input.
 ```
 
 ## fixed-expenses.service.ts
@@ -949,6 +953,11 @@ evolution chart "project every bar"), an array (reports) projects exactly those 
 ## _shared.ts
 ```
 getActualAmountForCategory(...)   -- reused by budgets and fixed-expenses for the month's actualAmount
+-- Budget window helpers (0045): inEffectFilter(month) (the `.or()` half of "in effect in M"),
+-- assertEditableBudgetMonth, findBudgetInEffect, budgetWindowEndFrom, insertBudgetFrom,
+-- setBudgetAmountFrom (split at M — never rewrites earlier months), endBudgetFrom (close at M−1 or
+-- deactivate), getBudgetFloorOverWindow (max floor over a row's window, evaluated at each start
+-- of a fixed expense / subcategory budget inside it).
 getCategoryBudgetFloor(supabase, userId, categoryId, month) → number
   -- Σ active subcategory budgets of the category for `month` + Σ active fixed expenses
   -- directly on the category, within their start/end competence window for `month`.
@@ -965,9 +974,9 @@ reconcileFixedExpenseFloors(supabase, userId, categoryId, subcategoryId) → str
   -- reconcileBudgetFloors per month.
 deactivateCategoryBudgetIfOverCommitted(supabase, userId, categoryId, month) → string | null
   -- called after creating/editing a SUBcategory budget or raising a subcategory via a fixed
-  -- expense — never creates or raises the category, only deactivates the category's active row
-  -- (for `month`) if it isn't LARGER than the Σ of its subcategories (an exact fill also
-  -- deactivates). Never deactivates a category with direct fixed expenses.
+  -- expense — never creates or raises the category, only ends the category's row in effect
+  -- from `month` on if it isn't LARGER than the Σ of its subcategories (an exact fill also
+  -- counts). Never touches a category with direct fixed expenses.
 ```
 
 ---
@@ -1155,6 +1164,7 @@ type BudgetDTO = {
   plannedAmount: number   // budgets.amount
   actualAmount: number    // real month sum (transactions + card_installments) for that category/subcategory
   status: "OK" | "EXCEEDED"
+  startCompetence: string; endCompetence?: string   // "YYYY-MM" window (0045); no end = open-ended
 }
 type FixedExpenseDTO = {
   id: string; name: string; categoryId: string; categoryName: string
@@ -1183,18 +1193,17 @@ type RecurringIncomeDTO = {     // migration 0038 — mirror of FixedExpenseDTO 
 type BudgetTreeSubcategoryDTO = {
   budgetId: string; subcategoryId: string; subcategoryName: string
   plannedAmount: number; actualAmount: number; status: "OK" | "EXCEEDED"
+  startCompetence: string       // "YYYY-MM" — "desde {mês}"
   fixedExpenses: FixedExpenseDTO[]
 }
 type BudgetTreeCategoryDTO = {
   categoryId: string; categoryName: string; icon: string | null
-  budget: { id: string; plannedAmount: number; actualAmount: number; status: "OK" | "EXCEEDED" } | null   // null = no active category row (never a computed sum)
+  budget: { id: string; plannedAmount: number; actualAmount: number; status: "OK" | "EXCEEDED"; startCompetence: string } | null   // null = no row in effect (never a computed sum)
   subcategories: BudgetTreeSubcategoryDTO[]
-  directFixedExpenses: FixedExpenseDTO[]   // implies budget !== null — only in months the floor created the row (audit B6)
+  directFixedExpenses: FixedExpenseDTO[]   // only when budget !== null
+  unbudgetedFixedExpenses: FixedExpenseDTO[]   // fixed expenses whose level has no row in effect — listed "sem orçamento" (audit B6)
 }
-type BudgetMonthWindowDTO = {
-  currentMonth: string; nextMonth: string
-  hasCurrentMonthBudget: boolean; lastRegisteredMonth: string | null
-}
+type BudgetMonthWindowDTO = { currentMonth: string; hasCurrentMonthBudget: boolean }
 
 type ReportPeriodPreset = "month" | "lastMonth" | "last3" | "last6" | "last12" | "year" | "lastYear" | "all" | "custom"
 type ReportDTO = {

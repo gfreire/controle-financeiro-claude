@@ -576,10 +576,10 @@ CREATE TABLE public.goal_yields (
 
 -- ============================================================
 -- BUDGETS
--- ALTERADO (0009, 2026-08-08): agora tem coluna `month` — cada linha pertence a exatamente um
--- mês, então subir um valor (ex: aluguel) nunca mais sobrescreve o histórico do mês anterior.
--- Antes disso era um "alvo permanente" sem coluna de mês (o mês era só parâmetro de consulta) —
--- essa frase não vale mais para esta tabela.
+-- ALTERADO (0045, 2026-12-20): orçamento perpétuo — cada linha vale de start_competence até
+-- end_competence (NULL = em diante). Mudar o valor no mês M fecha a linha em M-1 e abre outra a
+-- partir de M, então o histórico nunca é reescrito. Substituiu a coluna `month` da 0009 (uma
+-- linha por mês, que exigia clonar todo mês). `month` sai na 0046.
 -- ============================================================
 CREATE TABLE public.budgets (
   id uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -587,24 +587,28 @@ CREATE TABLE public.budgets (
   category_id uuid,
   subcategory_id uuid,
   amount numeric(14,2) NOT NULL,
-  month date NOT NULL, -- ADICIONADO (0009): primeiro dia do mês ao qual este orçamento pertence
+  start_competence date NOT NULL, -- 0045: primeiro mês em que este valor vale (1º dia)
+  end_competence date, -- 0045: último mês; NULL = em diante. Editar no mês M fecha em M-1 e abre linha nova (não edita o passado)
   active boolean DEFAULT true, -- CORRIGIDO: faltava, mesma inconsistência do reservoirs
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT budgets_pkey PRIMARY KEY (id),
   CONSTRAINT budgets_subcategory_id_fkey FOREIGN KEY (subcategory_id) REFERENCES public.subcategories(id),
   CONSTRAINT budgets_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id),
-  CONSTRAINT budgets_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id)
+  CONSTRAINT budgets_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id),
+  CONSTRAINT budgets_competence_window CHECK (end_competence IS NULL OR end_competence >= start_competence)
 );
--- Índice único PARCIAL (WHERE active = true), não uma constraint UNIQUE simples: budgets usa o
--- mesmo soft-delete (`active`) do resto do schema, e o mecanismo de auto-desativação
--- (deactivateCategoryBudgetIfOverCommitted, _shared.ts) pode deixar uma linha desativada pra
--- trás numa tupla (user_id, category_id, subcategory_id, month) que uma linha NOVA ativa
--- reaproveita depois — uma constraint simples colidiria errado contra a linha antiga inativa.
-CREATE UNIQUE INDEX IF NOT EXISTS budgets_user_category_subcategory_month_unique
-  ON public.budgets (user_id, category_id, subcategory_id, month)
-  NULLS NOT DISTINCT
-  WHERE active = true;
-CREATE INDEX IF NOT EXISTS budgets_user_month_idx ON public.budgets (user_id, month);
+-- 0045: orçamento perpétuo (janela start/end, como fixed_expenses). Duas linhas ATIVAS da mesma
+-- (usuário, categoria, subcategoria) nunca valem no mesmo mês — EXCLUDE parcial (WHERE active),
+-- pelo mesmo motivo do antigo índice único parcial: linhas desativadas ficam pra trás.
+CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA extensions;
+ALTER TABLE public.budgets
+  ADD CONSTRAINT budgets_no_overlap EXCLUDE USING gist (
+    user_id WITH =,
+    category_id WITH =,
+    (coalesce(subcategory_id, '00000000-0000-0000-0000-000000000000'::uuid)) WITH =,
+    daterange(start_competence, end_competence, '[]') WITH &&
+  ) WHERE (active);
+CREATE INDEX IF NOT EXISTS budgets_user_start_idx ON public.budgets (user_id, start_competence);
 
 -- ============================================================
 -- ÍNDICES DE PERFORMANCE (migration 0013, 2026-08-10)

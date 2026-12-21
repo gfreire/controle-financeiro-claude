@@ -803,3 +803,22 @@ B7–B12 e subir. Pontos que não saem do código:
   wrappers compartilhados `DialogTrigger`/`PopoverTrigger`/`DropdownMenuTrigger`
   (`useResolvedChild`, desembrulha todos os níveis antes), o que cobre qualquer tela que passe
   `trigger` de um Server Component.
+
+## 2026-12-20 — Orçamentos perpétuos (auditoria B6, migrations 0045/0046)
+
+- **Antes**: uma linha de `budgets` por mês (`0009`). Mês novo começava vazio até o usuário clicar
+  em "Clonar de {mês}", e nesses meses as despesas programadas da categoria sumiam de `/budgets`
+  (auditoria B6) — ainda que o Dashboard as listasse como atrasadas.
+- **Decisão do usuário**: o orçamento fica "infinito", como as despesas programadas, com início e
+  fim. Editar em dezembro deixa a linha antiga até novembro e cria outra de dezembro em diante —
+  "isto é importante pois não pode editar o passado". Excluir num mês encerra no mês anterior.
+- **Conversão dos dados (0045)**: por linha (usuário, categoria, subcategoria), meses seguidos com
+  o mesmo valor viraram um período só; o período que terminava no último mês planejado do usuário
+  ficou em aberto. Um período que acabava antes (o usuário parou de planejar aquela linha) ficou
+  fechado — ex.: um orçamento só de agosto continua só em agosto.
+- **Expand/contract**: `0045` deixou `month` nulo com um trigger-ponte (código antigo em produção
+  ainda inseria por mês); `0046` remove a coluna depois do deploy.
+- **Mudou junto**: o botão "Clonar" sumiu; qualquer mês do atual em diante pode ser planejado (antes
+  só o atual e o próximo); o piso das despesas programadas passou a valer na janela inteira da
+  linha (máximo entre os meses); a árvore mostra despesas programadas sem orçamento ("sem
+  orçamento") em vez de escondê-las; cada orçamento mostra "desde {mês}".

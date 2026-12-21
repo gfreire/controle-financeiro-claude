@@ -3,12 +3,14 @@ import { sumMoney } from "@/lib/utils/money";
 import { formatCurrency } from "@/lib/utils/currency";
 import { startOfMonth, todayIso, addMonthsToIsoDate } from "@/lib/utils/date";
 
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
 /**
  * Real spend for a category/subcategory in a month: transactions (by date) +
  * card_installments (by competence, never purchase_date — see AI_CONTEXT.md).
  */
 export async function getActualAmountForCategory(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: Supabase,
   userId: string,
   categoryId: string,
   subcategoryId: string | null | undefined,
@@ -49,19 +51,154 @@ export async function getActualAmountForCategory(
 }
 
 /**
+ * Budgets are competence windows (migration 0045): a row is in effect in month M when
+ * start_competence <= M <= end_competence (NULL = open-ended). This is the `.or()` half of that
+ * filter — always paired with `.lte("start_competence", M)`.
+ */
+export function inEffectFilter(monthStart: string): string {
+  return `end_competence.is.null,end_competence.gte.${monthStart}`;
+}
+
+export type BudgetWindowRow = {
+  id: string;
+  category_id: string;
+  subcategory_id: string | null;
+  amount: number;
+  start_competence: string;
+  end_competence: string | null;
+};
+const BUDGET_WINDOW_COLUMNS = "id, category_id, subcategory_id, amount, start_competence, end_competence";
+
+/** A month before the current real month is history: budgets there are never written (user's rule, 2026-12-20). */
+export function assertEditableBudgetMonth(month: string): void {
+  if (startOfMonth(month) < startOfMonth(todayIso())) {
+    throw new Error("Meses anteriores não podem ser alterados — o orçamento de um mês passado fica como histórico.");
+  }
+}
+
+/** The active row of this (category, subcategory) in effect in `month`, if any. */
+export async function findBudgetInEffect(
+  supabase: Supabase,
+  userId: string,
+  categoryId: string,
+  subcategoryId: string | null | undefined,
+  month: string
+): Promise<BudgetWindowRow | null> {
+  const monthStart = startOfMonth(month);
+  let query = supabase
+    .from("budgets")
+    .select(BUDGET_WINDOW_COLUMNS)
+    .eq("user_id", userId)
+    .eq("category_id", categoryId)
+    .eq("active", true)
+    .lte("start_competence", monthStart)
+    .or(inEffectFilter(monthStart));
+  query = subcategoryId ? query.eq("subcategory_id", subcategoryId) : query.is("subcategory_id", null);
+  const { data, error } = await query.maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as BudgetWindowRow | null) ?? null;
+}
+
+/** Last month a new row starting in `month` may cover: the month before the next row of the same line, or open-ended. */
+export async function budgetWindowEndFrom(
+  supabase: Supabase,
+  userId: string,
+  categoryId: string,
+  subcategoryId: string | null | undefined,
+  month: string
+): Promise<string | null> {
+  let query = supabase
+    .from("budgets")
+    .select("start_competence")
+    .eq("user_id", userId)
+    .eq("category_id", categoryId)
+    .eq("active", true)
+    .gt("start_competence", startOfMonth(month))
+    .order("start_competence", { ascending: true })
+    .limit(1);
+  query = subcategoryId ? query.eq("subcategory_id", subcategoryId) : query.is("subcategory_id", null);
+  const { data, error } = await query.maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? addMonthsToIsoDate(data.start_competence, -1) : null;
+}
+
+/** New row from `month` on (up to the next row of the same line, if one is already planned). */
+export async function insertBudgetFrom(
+  supabase: Supabase,
+  userId: string,
+  categoryId: string,
+  subcategoryId: string | null | undefined,
+  month: string,
+  amount: number
+): Promise<string> {
+  const monthStart = startOfMonth(month);
+  const end = await budgetWindowEndFrom(supabase, userId, categoryId, subcategoryId, monthStart);
+  const { data, error } = await supabase
+    .from("budgets")
+    .insert({ user_id: userId, category_id: categoryId, subcategory_id: subcategoryId ?? null, start_competence: monthStart, end_competence: end, amount })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  return data.id;
+}
+
+/**
+ * New amount from `month` on, never touching the months before it: a row that started in
+ * `month` is updated in place; an older one is closed at `month − 1` and a new row carries the
+ * new amount from `month` to the old row's end.
+ */
+export async function setBudgetAmountFrom(supabase: Supabase, userId: string, row: BudgetWindowRow, month: string, amount: number): Promise<void> {
+  const monthStart = startOfMonth(month);
+  if (row.start_competence >= monthStart) {
+    const { error } = await supabase.from("budgets").update({ amount }).eq("id", row.id);
+    if (error) throw new Error(error.message);
+    return;
+  }
+  const { error: closeError } = await supabase.from("budgets").update({ end_competence: addMonthsToIsoDate(monthStart, -1) }).eq("id", row.id);
+  if (closeError) throw new Error(closeError.message);
+  const { error: insertError } = await supabase.from("budgets").insert({
+    user_id: userId,
+    category_id: row.category_id,
+    subcategory_id: row.subcategory_id,
+    start_competence: monthStart,
+    end_competence: row.end_competence,
+    amount,
+  });
+  if (insertError) throw new Error(insertError.message);
+}
+
+/** Stops a row from `month` on: closed at `month − 1`, or deactivated when it starts in `month` (or later). */
+export async function endBudgetFrom(supabase: Supabase, row: BudgetWindowRow, month: string): Promise<void> {
+  const monthStart = startOfMonth(month);
+  const { error } =
+    row.start_competence >= monthStart
+      ? await supabase.from("budgets").update({ active: false }).eq("id", row.id)
+      : await supabase.from("budgets").update({ end_competence: addMonthsToIsoDate(monthStart, -1) }).eq("id", row.id);
+  if (error) throw new Error(error.message);
+}
+
+/**
  * Budget hierarchy floor — see AI_CONTEXT.md "Budget hierarchy". A category's budget must always
- * be >= the sum of its subcategory budgets (in `month`) plus its own directly-attached (no
- * subcategory) fixed expenses (fixed expenses aren't month-scoped — they're perpetual).
+ * be >= the sum of its subcategory budgets in effect in `month` plus its own directly-attached (no
+ * subcategory) fixed expenses in effect in `month`.
  */
 export async function getCategoryBudgetFloor(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: Supabase,
   userId: string,
   categoryId: string,
   month: string
 ): Promise<number> {
   const monthStart = startOfMonth(month);
   const [{ data: subBudgets, error: subError }, { data: fixedExpenses, error: feError }] = await Promise.all([
-    supabase.from("budgets").select("amount").eq("user_id", userId).eq("category_id", categoryId).eq("month", monthStart).eq("active", true).not("subcategory_id", "is", null),
+    supabase
+      .from("budgets")
+      .select("amount")
+      .eq("user_id", userId)
+      .eq("category_id", categoryId)
+      .eq("active", true)
+      .not("subcategory_id", "is", null)
+      .lte("start_competence", monthStart)
+      .or(inEffectFilter(monthStart)),
     supabase
       .from("fixed_expenses")
       .select("amount")
@@ -69,7 +206,7 @@ export async function getCategoryBudgetFloor(
       .eq("category_id", categoryId)
       .is("subcategory_id", null)
       .lte("start_competence", monthStart)
-      .or(`end_competence.is.null,end_competence.gte.${monthStart}`),
+      .or(inEffectFilter(monthStart)),
   ]);
   if (subError) throw new Error(subError.message);
   if (feError) throw new Error(feError.message);
@@ -83,7 +220,7 @@ export async function getCategoryBudgetFloor(
  * AI_CONTEXT.md "Despesas Programadas — janela de competência").
  */
 export async function getSubcategoryBudgetFloor(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: Supabase,
   userId: string,
   subcategoryId: string,
   month: string
@@ -95,13 +232,58 @@ export async function getSubcategoryBudgetFloor(
     .eq("user_id", userId)
     .eq("subcategory_id", subcategoryId)
     .lte("start_competence", monthStart)
-    .or(`end_competence.is.null,end_competence.gte.${monthStart}`);
+    .or(inEffectFilter(monthStart));
   if (error) throw new Error(error.message);
   return sumMoney((data ?? []).map((f) => f.amount));
 }
 
+/**
+ * A budget row covers every month from `from` to `to` (NULL = open-ended), so its amount must
+ * clear the floor of each of them, not just the first. The floor only changes when a fixed
+ * expense or (for a category) a subcategory budget starts, so it's evaluated at `from` and at
+ * each of those starts inside the window — the max is the real minimum.
+ */
+export async function getBudgetFloorOverWindow(
+  supabase: Supabase,
+  userId: string,
+  categoryId: string,
+  subcategoryId: string | null | undefined,
+  from: string,
+  to: string | null
+): Promise<number> {
+  const fromStart = startOfMonth(from);
+  let feStarts = supabase.from("fixed_expenses").select("start_competence").eq("user_id", userId).gt("start_competence", fromStart);
+  feStarts = subcategoryId ? feStarts.eq("subcategory_id", subcategoryId) : feStarts.eq("category_id", categoryId).is("subcategory_id", null);
+  if (to) feStarts = feStarts.lte("start_competence", to);
+  const { data: feRows, error: feError } = await feStarts;
+  if (feError) throw new Error(feError.message);
+  const starts = new Set<string>([fromStart, ...(feRows ?? []).map((r) => r.start_competence)]);
+
+  if (!subcategoryId) {
+    let subStarts = supabase
+      .from("budgets")
+      .select("start_competence")
+      .eq("user_id", userId)
+      .eq("category_id", categoryId)
+      .eq("active", true)
+      .not("subcategory_id", "is", null)
+      .gt("start_competence", fromStart);
+    if (to) subStarts = subStarts.lte("start_competence", to);
+    const { data: subRows, error: subError } = await subStarts;
+    if (subError) throw new Error(subError.message);
+    for (const r of subRows ?? []) starts.add(r.start_competence);
+  }
+
+  const floors = await Promise.all(
+    [...starts].map((m) =>
+      subcategoryId ? getSubcategoryBudgetFloor(supabase, userId, subcategoryId, m) : getCategoryBudgetFloor(supabase, userId, categoryId, m)
+    )
+  );
+  return Math.max(0, ...floors);
+}
+
 async function raiseOrCreateBudgetToFloor(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: Supabase,
   userId: string,
   categoryId: string,
   subcategoryId: string | null,
@@ -110,28 +292,18 @@ async function raiseOrCreateBudgetToFloor(
   floor: number
 ): Promise<string | null> {
   if (floor <= 0) return null;
-  const monthStart = startOfMonth(month);
-
-  let query = supabase.from("budgets").select("id, amount").eq("user_id", userId).eq("category_id", categoryId).eq("month", monthStart).eq("active", true);
-  query = subcategoryId ? query.eq("subcategory_id", subcategoryId) : query.is("subcategory_id", null);
-  const { data: existing, error } = await query.maybeSingle();
-  if (error) throw new Error(error.message);
+  const existing = await findBudgetInEffect(supabase, userId, categoryId, subcategoryId, month);
 
   if (!existing) {
-    const { error: insertError } = await supabase
-      .from("budgets")
-      .insert({ user_id: userId, category_id: categoryId, subcategory_id: subcategoryId, month: monthStart, amount: floor });
-    if (insertError) throw new Error(insertError.message);
+    await insertBudgetFrom(supabase, userId, categoryId, subcategoryId, month, floor);
     return `Orçamento de ${label} criado em ${formatCurrency(floor)} para acomodar a(s) despesa(s) fixa(s) registrada(s).`;
   }
   if (existing.amount < floor) {
-    const { error: updateError } = await supabase.from("budgets").update({ amount: floor }).eq("id", existing.id);
-    if (updateError) throw new Error(updateError.message);
+    await setBudgetAmountFrom(supabase, userId, existing, month, floor);
     return `Orçamento de ${label} foi aumentado de ${formatCurrency(existing.amount)} para ${formatCurrency(floor)} para acomodar o que já está comprometido.`;
   }
   return null;
 }
-
 /**
  * Called after any fixed-expense create/update, for one specific `month`, and returns
  * human-readable notices for the UI to surface. Never blocks. `subcategoryId` is the level a
@@ -147,7 +319,7 @@ async function raiseOrCreateBudgetToFloor(
  *   category's own floor is raised/created as before — there's no subcategory level to defer to.
  */
 export async function reconcileBudgetFloors(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: Supabase,
   userId: string,
   categoryId: string | null | undefined,
   subcategoryId: string | null | undefined,
@@ -188,7 +360,7 @@ export async function reconcileBudgetFloors(
  * that subcategory raised, not be skipped because no category row existed to gate on.
  */
 export async function reconcileFixedExpenseFloors(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: Supabase,
   userId: string,
   categoryId: string | null | undefined,
   subcategoryId: string | null | undefined
@@ -199,16 +371,7 @@ export async function reconcileFixedExpenseFloors(
 
   const notices = await reconcileBudgetFloors(supabase, userId, categoryId, subcategoryId, currentMonth);
 
-  let nextMonthQuery = supabase
-    .from("budgets")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("category_id", categoryId)
-    .eq("month", nextMonth)
-    .eq("active", true);
-  nextMonthQuery = subcategoryId ? nextMonthQuery.eq("subcategory_id", subcategoryId) : nextMonthQuery.is("subcategory_id", null);
-  const { data: nextMonthBudget, error } = await nextMonthQuery.maybeSingle();
-  if (error) throw new Error(error.message);
+  const nextMonthBudget = await findBudgetInEffect(supabase, userId, categoryId, subcategoryId, nextMonth);
 
   if (nextMonthBudget) {
     notices.push(...(await reconcileBudgetFloors(supabase, userId, categoryId, subcategoryId, nextMonth)));
@@ -225,33 +388,33 @@ export async function reconcileFixedExpenseFloors(
  * sum to **at least** that row's amount — including an exact fill with zero headroom left, not
  * only strictly exceeding it (tightened 2026-08-10 at the user's request: a category number is
  * only meaningful while it still represents real unallocated headroom over its subcategories) —
- * the category row is deactivated (never a "clamp"/silent value change) and a notice is returned.
+ * the category row is ended from `month` on (never a "clamp"/silent value change; earlier months
+ * keep it) and a notice is returned.
  * A category with direct fixed expenses (no subcategory) is never touched here — the
  * fixed-expense auto-create guarantees its row exists for a real floor, and that floor must never
  * be silently orphaned.
  */
 export async function deactivateCategoryBudgetIfOverCommitted(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: Supabase,
   userId: string,
   categoryId: string,
   month: string
 ): Promise<string | null> {
   const monthStart = startOfMonth(month);
 
-  const { data: categoryBudget, error: catError } = await supabase
-    .from("budgets")
-    .select("id, amount")
-    .eq("user_id", userId)
-    .eq("category_id", categoryId)
-    .eq("month", monthStart)
-    .eq("active", true)
-    .is("subcategory_id", null)
-    .maybeSingle();
-  if (catError) throw new Error(catError.message);
+  const categoryBudget = await findBudgetInEffect(supabase, userId, categoryId, null, monthStart);
   if (!categoryBudget) return null;
 
   const [{ data: subBudgets, error: subError }, { data: directFixedExpenses, error: feError }] = await Promise.all([
-    supabase.from("budgets").select("amount").eq("user_id", userId).eq("category_id", categoryId).eq("month", monthStart).eq("active", true).not("subcategory_id", "is", null),
+    supabase
+      .from("budgets")
+      .select("amount")
+      .eq("user_id", userId)
+      .eq("category_id", categoryId)
+      .eq("active", true)
+      .not("subcategory_id", "is", null)
+      .lte("start_competence", monthStart)
+      .or(inEffectFilter(monthStart)),
     supabase
       .from("fixed_expenses")
       .select("id")
@@ -270,8 +433,8 @@ export async function deactivateCategoryBudgetIfOverCommitted(
   if (categoryBudget.amount > subcategorySum) return null;
 
   const { data: category } = await supabase.from("categories").select("name").eq("id", categoryId).single();
-  const { error: deactivateError } = await supabase.from("budgets").update({ active: false }).eq("id", categoryBudget.id);
-  if (deactivateError) throw new Error(deactivateError.message);
+  // From `month` on only — the category's number in earlier months stays as it was.
+  await endBudgetFrom(supabase, categoryBudget, monthStart);
 
   return `O orçamento de ${category?.name ?? "categoria"} foi removido porque as subcategorias já ocupam todo o valor cadastrado (${formatCurrency(subcategorySum)}), sem espaço livre.`;
 }

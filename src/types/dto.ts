@@ -335,6 +335,8 @@ export type BudgetDTO = {
   plannedAmount: number;
   actualAmount: number;
   status: "OK" | "EXCEEDED";
+  startCompetence: string; // "YYYY-MM" — first month this row (this amount) is in effect
+  endCompetence?: string; // "YYYY-MM" — last month; absent = open-ended (migration 0045)
 };
 
 export type FixedExpenseDTO = {
@@ -392,6 +394,7 @@ export type BudgetTreeSubcategoryDTO = {
   plannedAmount: number;
   actualAmount: number;
   status: "OK" | "EXCEEDED";
+  startCompetence: string; // "YYYY-MM" — since when this amount is in effect
   fixedExpenses: FixedExpenseDTO[];
 };
 
@@ -399,18 +402,19 @@ export type BudgetTreeCategoryDTO = {
   categoryId: string;
   categoryName: string;
   icon: string | null;
-  budget: { id: string; plannedAmount: number; actualAmount: number; status: "OK" | "EXCEEDED" } | null;
-  subcategories: BudgetTreeSubcategoryDTO[]; // always real rows
-  directFixedExpenses: FixedExpenseDTO[]; // implies budget !== null, by construction
+  budget: { id: string; plannedAmount: number; actualAmount: number; status: "OK" | "EXCEEDED"; startCompetence: string } | null;
+  subcategories: BudgetTreeSubcategoryDTO[]; // always real rows in effect in the month
+  directFixedExpenses: FixedExpenseDTO[]; // only when budget !== null — nested under the category's own row
+  /** Fixed expenses with no budget row of their own level in effect this month (category or
+   * subcategory) — still listed, so they never vanish from /budgets (audit B6). */
+  unbudgetedFixedExpenses: FixedExpenseDTO[];
 };
 
-// Drives which months are plannable right now and what a "clonar orçamento" action copies from —
-// see getBudgetMonthWindow (budgets.service.ts) and AI_CONTEXT.md "Budgets".
+// Past months are read-only; the current month and later ones are plannable — see
+// getBudgetMonthWindow (budgets.service.ts) and AI_CONTEXT.md "Budgets".
 export type BudgetMonthWindowDTO = {
   currentMonth: string;
-  nextMonth: string;
   hasCurrentMonthBudget: boolean;
-  lastRegisteredMonth: string | null;
 };
 
 /* Additional DTOs — needed by Accounts/Categories/Cards screens, not

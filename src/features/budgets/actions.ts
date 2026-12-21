@@ -7,8 +7,8 @@ import * as fixedExpensesService from "@/services/fixed-expenses.service";
 import { budgetSchema, updateBudgetSchema, type BudgetInput } from "@/lib/validations/budgets";
 import { fixedExpenseSchema, updateFixedExpenseSchema, type FixedExpenseInput } from "@/lib/validations/fixed-expenses";
 
-export async function getBudgetFloorAction(categoryId: string, subcategoryId: string | undefined, month: string) {
-  return budgetsService.getBudgetFloor(categoryId, subcategoryId ?? null, month);
+export async function getBudgetFloorAction(categoryId: string, subcategoryId: string | undefined, month: string, budgetId?: string) {
+  return budgetsService.getBudgetFloor(categoryId, subcategoryId ?? null, month, budgetId);
 }
 
 export async function createBudgetAction(input: BudgetInput) {
@@ -19,7 +19,7 @@ export async function createBudgetAction(input: BudgetInput) {
   return result;
 }
 
-export async function updateBudgetAction(input: { id: string } & Partial<BudgetInput>) {
+export async function updateBudgetAction(input: { id: string; amount: number; month: string }) {
   const { id, ...rest } = updateBudgetSchema.parse(input);
   const result = await budgetsService.updateBudget(id, rest);
   revalidatePath("/budgets");
@@ -43,17 +43,10 @@ export async function updateFixedExpenseAction(input: { id: string } & Partial<F
   return result;
 }
 
-export async function deactivateBudgetAction(id: string) {
-  await budgetsService.deactivateBudget(id);
+export async function deactivateBudgetAction(id: string, month: string) {
+  await budgetsService.deactivateBudget(id, month);
   revalidatePath("/budgets");
   revalidatePath("/dashboard");
-}
-
-export async function cloneBudgetMonthAction(fromMonth: string, toMonth: string) {
-  const result = await budgetsService.cloneBudgetMonth(fromMonth, toMonth);
-  revalidatePath("/budgets");
-  revalidatePath("/dashboard");
-  return result;
 }
 
 export async function deleteFixedExpenseAction(id: string) {
