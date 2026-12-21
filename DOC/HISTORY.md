@@ -886,3 +886,5 @@ B7–B12 e subir. Pontos que não saem do código:
   preferência: é uma lista curta lida junto do perfil, e a próxima preferência (ações rápidas do "+",
   F1) entra sem migration. Telas novas aparecem sozinhas no fim da ordem salva. O "+" ainda está em
   discussão — o dono quer deixar espaço pra um assistente de IA no futuro.
+- **F1 descartado (21/12/2026)**: o "+" flutuante só ganharia um toque e ocuparia a tela o tempo todo.
+  O lugar do botão flutuante fica guardado pra um futuro assistente de IA sobre os dados do usuário.
