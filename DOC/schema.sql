@@ -31,8 +31,11 @@ CREATE TABLE public.profiles (
   email text,
   phone text,
   onboarding_completed boolean NOT NULL DEFAULT false,
+  -- (0047) preferências de interface: { navOrder?: string[], ... } — validado no app (zod)
+  preferences jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT profiles_pkey PRIMARY KEY (user_id),
+  CONSTRAINT profiles_preferences_object CHECK (jsonb_typeof(preferences) = 'object'),
   CONSTRAINT profiles_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id)
 );
 

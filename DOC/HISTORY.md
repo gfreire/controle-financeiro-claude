@@ -880,3 +880,9 @@ B7–B12 e subir. Pontos que não saem do código:
 - **U7, segunda parte**: com o exemplo do "Editar filtros" do relatório o dono entendeu o botão e
   pediu nas três telas ("é um clique a mais mas entendi a parte de duas linhas"). Feito só abaixo de
   `sm:` — no computador sobra espaço e os filtros seguem em linha.
+- **U12 → menu ordenável (21/12/2026)**: o dono recusou agrupar o "Mais" ("parece só mais clique")
+  e pediu que cada usuário escolha a ordem das telas em Configurações, guardada na conta. Escolhido
+  um `profiles.preferences jsonb` (migration 0047) em vez de uma tabela ou uma coluna por
+  preferência: é uma lista curta lida junto do perfil, e a próxima preferência (ações rápidas do "+",
+  F1) entra sem migration. Telas novas aparecem sozinhas no fim da ordem salva. O "+" ainda está em
+  discussão — o dono quer deixar espaço pra um assistente de IA no futuro.

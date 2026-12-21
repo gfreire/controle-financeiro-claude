@@ -322,6 +322,11 @@ Relatórios, Configurações. Três são o mesmo assunto (dívidas).
 **Sugestão**: agrupar (Planejamento: Orçamentos, Metas, Receita Programada · Dívidas: uma tela com
 abas Pessoais / Em atraso / Parcelamentos · Relatórios · Configurações). Avaliar se Orçamentos não
 merece a vaga de Contas na barra de baixo.
+✅ **Feito de outro jeito (21/12/2026)**: o dono achou que agrupar só põe clique a mais. Em vez
+disso, Configurações → "Menu" deixa cada usuário ordenar as telas (↑/↓); as 4 primeiras vão pra
+barra de baixo, o resto pro "Mais" na mesma ordem, e o menu lateral do computador segue igual.
+Guardado na conta (`profiles.preferences.navOrder`, migration 0047). Configurações fica sempre por
+último.
 
 ### U13 ✅ — Parcela aparece com a data da compra
 
@@ -405,6 +410,9 @@ Botão flutuante em toda tela, acima da barra de baixo. Abre direto no valor, co
 aberto; depois "Como pagou" em chips (Carteira, conta, cartões; escolher cartão vira compra 1x, com
 opção de parcelar) e as categorias mais usadas em chips; data = hoje, descrição opcional. Meta: o
 gasto comum em até 4 toques. Usa o que já existe (`createTransaction` / `createCardPurchase`).
+**Em discussão (21/12/2026)**: o dono prefere um "+" com ações rápidas escolhidas em Configurações
+(até 4, 4 por padrão; nenhuma = o botão some), guardadas em `profiles.preferences.quickActions`.
+Dúvida em aberto: o espaço do botão flutuante vs. um futuro assistente de IA no app.
 
 ### F2 — Lembrar e sugerir
 

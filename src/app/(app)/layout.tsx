@@ -9,6 +9,7 @@ import { NavigationProgressProvider } from "@/components/providers/navigation-pr
 import { HelpTourProvider } from "@/components/ui/help-hint";
 import { NegativeBalanceConfirmProvider } from "@/components/providers/negative-balance-confirm";
 import { ToastProvider } from "@/components/providers/toast";
+import { resolveNavOrder } from "@/components/layout/nav-items";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
@@ -22,12 +23,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect("/onboarding/account");
   }
 
+  // The user's menu order (Configurações → Menu), resolved here once and handed to both menus as
+  // ids — the client menus look the icons up themselves (components can't cross as props).
+  const navIds = resolveNavOrder(profile.preferences.navOrder).map((item) => item.id);
+
   return (
     <NavigationProgressProvider>
       <NegativeBalanceConfirmProvider>
       <ToastProvider>
         <div className="flex min-h-svh">
-          <Sidebar />
+          <Sidebar navIds={navIds} />
           <div className="flex min-w-0 flex-1 flex-col">
             <Header userName={profile.name} userEmail={user.email ?? null} />
             <InstallAppBanner />
@@ -35,7 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <HelpTourProvider>{children}</HelpTourProvider>
             </main>
           </div>
-          <BottomNavigation />
+          <BottomNavigation navIds={navIds} />
         </div>
       </ToastProvider>
       </NegativeBalanceConfirmProvider>

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { ALL_NAV } from "./nav-items";
+import { ALL_NAV, type NavId } from "./nav-items";
 import { Wallet2 } from "lucide-react";
 
-export function Sidebar() {
+export function Sidebar({ navIds }: { navIds: NavId[] }) {
   const pathname = usePathname();
+  const items = navIds.map((id) => ALL_NAV.find((item) => item.id === id)!).filter(Boolean);
 
   return (
     <aside className="hidden w-56 shrink-0 flex-col gap-6 border-r border-divider p-4 md:flex">
@@ -16,7 +17,7 @@ export function Sidebar() {
         <span className="font-heading text-lg font-semibold">Finanças</span>
       </div>
       <nav className="flex flex-col gap-0.5">
-        {ALL_NAV.map((item) => {
+        {items.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
           return (

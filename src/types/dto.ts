@@ -457,7 +457,10 @@ export type CategoryDTO = {
 
 export type SubcategoryDTO = { id: string; categoryId: string; name: string; active: boolean };
 
-export type ProfileDTO = { name: string | null; email: string | null; phone: string | null; onboardingCompleted: boolean };
+export type ProfileDTO = {
+  name: string | null; email: string | null; phone: string | null; onboardingCompleted: boolean
+  preferences: { navOrder?: string[] }   // profiles.preferences (0047) — interface preferences, lenient-parsed
+};
 
 export type CategoryUsageDTO = {
   count: number;

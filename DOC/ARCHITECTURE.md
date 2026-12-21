@@ -146,6 +146,12 @@ not to rediscover whether a feature exists.
   ("?") on every chart (and, planned, on the trickier form fields). A `HelpHint` auto-opens once
   on the first visit to a screen (one per visit, `localStorage`-tracked), auto-closes after a few
   seconds, and can be replayed from Settings → "Rever dicas das telas".
+- **Menu order** — Configurações → "Menu" (`features/settings/components/nav-order-editor.tsx`, ↑/↓)
+  saves `profiles.preferences.navOrder` (migration 0047). `nav-items.ts#resolveNavOrder` applies it:
+  saved ids first, then any screen the list doesn't know yet (a menu added later) in its default
+  position, then Configurações, always last. The `(app)` layout resolves it once and hands the ids to
+  `Sidebar` (whole list) and `BottomNavigation` (first `BOTTOM_BAR_SIZE` = 4 in the bar, the rest
+  under "Mais"). A new screen = a new `NavId` in `NAV_IDS` + `ALL_NAV`; never rename an id.
 - **Settings** — category/subcategory CRUD with guided deletion, curated emoji icon picker,
   "Rever dicas das telas" (resets the `HelpHint` first-visit flags), "Sair da conta" (beside "Trocar senha", with a
   confirmation — the header has no sign-out), and the `is_system` categories in a collapsed
@@ -237,8 +243,8 @@ the dated reasoning is in `DOC/HISTORY.md`. Current state:
 - **Mobile audit (2026-12-20)** — 12 bugs, 22 usability issues and 14 feature ideas from a full
   phone-viewport test, each with file:line and a suggested fix: `DOC/AUDITORIA_MOBILE_2026-12.md`
   (not auto-loaded; mark items ✅ there as they get fixed). B1–B12 fixed 2026-12-20; U1, U3, U5,
-  U6 (row layout only), U8, U9, U10, U11, U13, U14, U15, U16, U17, U18, U19, U21, U22, F4 done
-  2026-12-21. F5 (due-date push reminders) is wanted but pending; F2 dropped by the owner.
+  U6 (row layout only), U7, U8, U9, U10, U11, U12 (as a user-ordered menu), U13, U14, U15, U16, U17, U18,
+  U19, U21, U22, F4 done 2026-12-21; U20 closed unchanged. F5 (due-date push reminders) is wanted but pending; F2 dropped by the owner.
 
 ## Migrations changelog (`supabase/migrations/`)
 
@@ -293,6 +299,7 @@ Applied in order; each additive (a new file corrects an old one, never a rewrite
 | 0044 | `report_dynamic_today` | `reports.period_start_today`/`period_end_today` — each end of a custom period is a fixed date XOR "hoje" (`reports_custom_period` CHECK rewritten); reloads the schema cache |
 | 0045 | `budget_competence_window` | `budgets.start_competence` (NOT NULL) / `end_competence` (NULL = em diante) + CHECK + `EXCLUDE` (btree_gist) against two active rows of a line in one month; converts month rows into windows (equal consecutive months merged, the user's latest plan open-ended); `month` made nullable + bridge trigger; drops the month indexes |
 | 0046 | `budget_drop_month` | drops `budgets.month` + the bridge trigger — apply only after the `0045` code is live |
+| 0047 | `profile_preferences` | `profiles.preferences jsonb NOT NULL DEFAULT '{}'` (CHECK object) — interface preferences per user, one jsonb so each new one needs no migration; first key `navOrder` |
 
 ---
 
@@ -714,8 +721,11 @@ deleteCategory(id) / deleteSubcategory(id)   -- only succeeds once reassignCateg
 
 ## profile.service.ts
 ```
-getProfile() → ProfileDTO   -- self-healing: creates the profiles row on first call if absent
+getProfile() → ProfileDTO   -- self-healing: creates the profiles row on first call if absent;
+  -- preferences parsed leniently (parsePreferences — a bad value is dropped, never crashes)
 updateProfile({ name?, phone? })
+updatePreferences(patch)   -- merges into profiles.preferences (other keys kept); navOrder validated by
+  -- lib/validations/preferences.ts (known NavIds, no repeats, Configurações stripped)
 markOnboardingCompleted()
 ```
 
@@ -1258,7 +1268,7 @@ type AccountDTO = {
   creditLimit?: number | null            // CREDIT_CARD — required and > 0; null only on non-CREDIT_CARD
 }
 type FinancialInstitutionDTO = { id: string; name: string; color: string | null }
-type ProfileDTO = { name: string | null; email: string | null; phone: string | null; onboardingCompleted: boolean }
+type ProfileDTO = { name: string | null; email: string | null; phone: string | null; onboardingCompleted: boolean; preferences: { navOrder?: string[] } }
 type CategoryDTO = {
   id: string; name: string; type: CategoryType; color: string; icon: string | null
   isSystem: boolean; isDefault: boolean; active: boolean

@@ -11,6 +11,8 @@ import { User, PackagePlus, Pencil, KeyRound } from "lucide-react";
 import { HelpButton } from "@/components/ui/help-button";
 import { ResetHelpHintsButton } from "@/features/settings/components/reset-help-hints-button";
 import { SignOutButton } from "@/features/settings/components/sign-out-button";
+import { NavOrderEditor } from "@/features/settings/components/nav-order-editor";
+import { resolveNavOrder } from "@/components/layout/nav-items";
 import type { CategoryDTO } from "@/types/dto";
 
 export default async function SettingsPage() {
@@ -43,6 +45,14 @@ export default async function SettingsPage() {
           <SignOutButton />
         </div>
       </Card>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-heading text-lg font-semibold">Menu</h2>
+        <p className="text-xs opacity-70">
+          Coloque em cima o que você mais usa. As 4 primeiras telas ficam na barra de baixo do celular, o resto no &quot;Mais&quot;, nessa ordem. No computador o menu lateral segue a mesma ordem.
+        </p>
+        <NavOrderEditor initialIds={resolveNavOrder(profile.preferences.navOrder).map((item) => item.id)} />
+      </section>
 
       <section className="flex flex-col gap-2">
         <h2 className="font-heading text-lg font-semibold">Ajuda</h2>

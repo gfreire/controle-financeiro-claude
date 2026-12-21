@@ -1,14 +1,21 @@
 import type { LucideIcon } from "lucide-react";
 import { LayoutDashboard, ArrowLeftRight, Wallet, CreditCard, Vault, HandCoins, FileWarning, CalendarClock, PiggyBank, Target, Settings, ChartColumn } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon };
+/** `id` is stable and is what `profiles.preferences.navOrder` stores — never rename one. */
+export type NavItem = { id: NavId; href: string; label: string; icon: LucideIcon };
 
-/** Bottom nav (mobile): Dashboard, Transactions, Accounts, Cards, More. Sidebar (desktop) adds Receita Programada, Debts, Budgets, Settings. */
+export const NAV_IDS = [
+  "dashboard", "transactions", "accounts", "cards", "reservoirs", "goals", "debts", "overdue-bills",
+  "installment-plans", "budgets", "reports", "settings",
+] as const;
+export type NavId = (typeof NAV_IDS)[number];
+
+/** Default order: these four in the mobile bottom bar, the rest under "Mais". */
 export const PRIMARY_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/transactions", label: "Movimentações", icon: ArrowLeftRight },
-  { href: "/accounts", label: "Contas", icon: Wallet },
-  { href: "/cards", label: "Cartões", icon: CreditCard },
+  { id: "dashboard", href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "transactions", href: "/transactions", label: "Movimentações", icon: ArrowLeftRight },
+  { id: "accounts", href: "/accounts", label: "Contas", icon: Wallet },
+  { id: "cards", href: "/cards", label: "Cartões", icon: CreditCard },
 ];
 
 // "Receita Programada" is the display name for the `reservoirs` feature (route/table/DTO names
@@ -22,14 +29,42 @@ export const PRIMARY_NAV: NavItem[] = [
 // INSTALLMENT_PLAN → /installment-plans. Every domain rule is unchanged — this is presentation
 // only (see AI_CONTEXT.md "Dívidas — subtipos" → "Telas separadas").
 export const SECONDARY_NAV: NavItem[] = [
-  { href: "/reservoirs", label: "Receita Programada", icon: Vault },
-  { href: "/goals", label: "Metas", icon: Target },
-  { href: "/debts", label: "Dívidas Pessoais", icon: HandCoins },
-  { href: "/overdue-bills", label: "Contas em Atraso", icon: FileWarning },
-  { href: "/installment-plans", label: "Parcelamento Programado", icon: CalendarClock },
-  { href: "/budgets", label: "Orçamentos", icon: PiggyBank },
-  { href: "/reports", label: "Relatórios", icon: ChartColumn },
-  { href: "/settings", label: "Configurações", icon: Settings },
+  { id: "reservoirs", href: "/reservoirs", label: "Receita Programada", icon: Vault },
+  { id: "goals", href: "/goals", label: "Metas", icon: Target },
+  { id: "debts", href: "/debts", label: "Dívidas Pessoais", icon: HandCoins },
+  { id: "overdue-bills", href: "/overdue-bills", label: "Contas em Atraso", icon: FileWarning },
+  { id: "installment-plans", href: "/installment-plans", label: "Parcelamento Programado", icon: CalendarClock },
+  { id: "budgets", href: "/budgets", label: "Orçamentos", icon: PiggyBank },
+  { id: "reports", href: "/reports", label: "Relatórios", icon: ChartColumn },
+  { id: "settings", href: "/settings", label: "Configurações", icon: Settings },
 ];
 
 export const ALL_NAV: NavItem[] = [...PRIMARY_NAV, ...SECONDARY_NAV];
+
+/** How many screens the mobile bottom bar shows before "Mais". */
+export const BOTTOM_BAR_SIZE = 4;
+
+/** Configurações is never reorderable: always last (in "Mais" on phones), so nobody locks it away. */
+export const SETTINGS_NAV_ID: NavId = "settings";
+
+/**
+ * The user's menu order (`profiles.preferences.navOrder`) applied to the known screens: saved ids
+ * first, in their order (unknown/removed ids dropped), then any screen the list doesn't mention yet
+ * — a menu added after the user saved — in its default position, then Configurações. Pure, so
+ * the server layout and the Settings editor resolve the same list.
+ */
+export function resolveNavOrder(saved: readonly string[] | undefined): NavItem[] {
+  const byId = new Map(ALL_NAV.map((item) => [item.id, item]));
+  const ordered: NavItem[] = [];
+  const seen = new Set<string>([SETTINGS_NAV_ID]);
+  for (const id of saved ?? []) {
+    const item = byId.get(id as NavId);
+    if (item && !seen.has(id)) {
+      ordered.push(item);
+      seen.add(id);
+    }
+  }
+  for (const item of ALL_NAV) if (!seen.has(item.id)) ordered.push(item);
+  ordered.push(byId.get(SETTINGS_NAV_ID)!);
+  return ordered;
+}

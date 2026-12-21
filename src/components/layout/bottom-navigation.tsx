@@ -4,13 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/utils/cn";
-import { PRIMARY_NAV, SECONDARY_NAV } from "./nav-items";
+import { ALL_NAV, BOTTOM_BAR_SIZE, type NavId } from "./nav-items";
 import { MoreHorizontal } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-export function BottomNavigation() {
+/** The first BOTTOM_BAR_SIZE screens of the user's order sit in the bar; the rest, in order, under "Mais". */
+export function BottomNavigation({ navIds }: { navIds: NavId[] }) {
   const pathname = usePathname();
-  const items = [...PRIMARY_NAV];
+  const ordered = navIds.map((id) => ALL_NAV.find((item) => item.id === id)!).filter(Boolean);
+  const items = ordered.slice(0, BOTTOM_BAR_SIZE);
+  const moreItems = ordered.slice(BOTTOM_BAR_SIZE);
+  const moreActive = moreItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
   const [moreOpen, setMoreOpen] = useState(false);
 
   // Client-side navigation doesn't unmount the popover, so close it whenever the route changes
@@ -38,12 +42,12 @@ export function BottomNavigation() {
         );
       })}
       <Popover open={moreOpen} onOpenChange={setMoreOpen}>
-        <PopoverTrigger className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] text-text/70">
+        <PopoverTrigger className={cn("flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]", moreActive ? "text-accent" : "text-text/70")}>
           <MoreHorizontal className="size-5" strokeWidth={1.5} />
           Mais
         </PopoverTrigger>
         <PopoverContent side="top" align="end" className="mb-2 flex w-44 flex-col gap-0.5">
-          {SECONDARY_NAV.map((item) => {
+          {moreItems.map((item) => {
             const Icon = item.icon;
             return (
               <Link
