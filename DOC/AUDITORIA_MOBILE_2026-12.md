@@ -47,8 +47,8 @@ mar/2027).
 
 **Status em 20/12/2026**: B1–B12 corrigidos ✅ (B6 com o redesenho dos orçamentos, migration 0045).
 **21/12/2026**: U1, U3, U5, U6 (só o layout da linha — o detalhe em bottom sheet e o arrastar pra
-excluir ficaram de fora), U9, U10, U11, U13, U15, U17, U19, U21, U22 ✅. U20 em discussão com o dono
-(manter o "Isento este mês" no topo, já que quando usado o resto do formulário não importa).
+excluir ficaram de fora), U9, U10, U11, U13, U15, U17, U19, U21, U22 ✅. U20 encerrado sem mudança
+(o dono mantém o "Isento este mês" no topo, já que quando usado o resto do formulário não importa).
 U8, U14, U16, U18 e F4 ✅ (21/12/2026). F2 descartado pelo dono. F5 pendente (depois do e-mail de
 recuperação de senha no Supabase).
 
@@ -379,6 +379,8 @@ pessoa perde a noção do tamanho do atraso.
 O diálogo "Pagar" de despesa programada abre com o switch "Isento este mês" como primeiro campo. O
 caso comum (pagar) fica atrás do raro.
 **Sugestão**: mover o switch pro fim do formulário, ou virar um link "Este mês foi isento?".
+**Decisão do dono (21/12/2026)**: fica como está, no topo — quando a despesa é isenta o resto do
+formulário não importa, então essa resposta vem antes. Encerrado sem mudança.
 
 ### U21 ✅ — "Em atraso" e "Saldo a favor" juntos sem explicação
 

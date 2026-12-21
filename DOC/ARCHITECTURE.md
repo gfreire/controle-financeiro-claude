@@ -147,7 +147,7 @@ not to rediscover whether a feature exists.
   on the first visit to a screen (one per visit, `localStorage`-tracked), auto-closes after a few
   seconds, and can be replayed from Settings → "Rever dicas das telas".
 - **Settings** — category/subcategory CRUD with guided deletion, curated emoji icon picker,
-  "Rever dicas das telas" (resets the `HelpHint` first-visit flags), "Sair da conta" (with a
+  "Rever dicas das telas" (resets the `HelpHint` first-visit flags), "Sair da conta" (beside "Trocar senha", with a
   confirmation — the header has no sign-out), and the `is_system` categories in a collapsed
   "Categorias do sistema" block at the end (never mixed into the user's lists).
 - **Mobile ergonomics (auditoria U1/U3/U5/U9/U15/U17)** — every dialog is a bottom sheet on phones

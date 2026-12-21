@@ -17,7 +17,7 @@ export function SignOutButton() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="danger" size="sm" className="self-start">
+        <Button variant="danger" size="sm">
           <LogOut className="size-3.5" strokeWidth={1.5} /> Sair da conta
         </Button>
       </DialogTrigger>

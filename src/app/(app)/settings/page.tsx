@@ -35,10 +35,13 @@ export default async function SettingsPage() {
         <CardKicker className="flex items-center gap-1"><User className="size-3" strokeWidth={1.5} /> Perfil</CardKicker>
         <CardTitle>{profile.name ?? "Sem nome"}</CardTitle>
         <p className="text-sm opacity-70">{profile.email}</p>
-        <Button asChild variant="secondary" size="sm" className="self-start">
-          <Link href="/reset-password"><KeyRound className="size-3.5" strokeWidth={1.5} /> Trocar senha</Link>
-        </Button>
-        <SignOutButton />
+        {/* Side by side (owner, 2026-12-21) — "Sair" used to sit alone on the line below. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/reset-password"><KeyRound className="size-3.5" strokeWidth={1.5} /> Trocar senha</Link>
+          </Button>
+          <SignOutButton />
+        </div>
       </Card>
 
       <section className="flex flex-col gap-2">
