@@ -633,9 +633,9 @@ the remaining installments scheduled), a bank reimbursement, cashback.
   "Lançar Crédito" / "Pagar Fatura"; the last three add a card picker.
 - **`/transactions`** ("Nova transação", `TransactionFormDialog`): **one** "Tipo de transação" picker
   (audit U4 — there used to be a second "Tipo" field under it), in three groups:
-  - *Movimentações bancárias*: "Despesa (conta ou dinheiro)" (default) / "Receita" / "Transferência
-    entre contas" — the plain form; switching among them keeps what was typed. Never a bare
-    "Despesa": next to "Compra no cartão" it would read as including the card.
+  - *Movimentações bancárias*: "Despesa" (default) / "Receita" / "Transferência entre contas" — the
+    plain form; switching among them keeps what was typed. The group headers are what tell "Despesa"
+    apart from a card purchase (owner's call: no "(conta ou dinheiro)" suffix needed).
   - *Cartão de crédito*: "Compra no cartão" (`PurchaseForm`, own card picker, `cardTotals` from the
     page) / "Pagar fatura" (`PaymentForm`; suggestion = `getCardBalanceThroughMonth(card,
     todayMonth)`, same as `/cards`) / "Lançar crédito no cartão" (`CardCreditForm`).

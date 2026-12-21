@@ -261,8 +261,7 @@ Ajustar Saldo / Pagar Fatura) e logo abaixo outro (Despesa / Receita / Transfer�
 **Sugestão**: um controle só no topo, "Despesa | Receita | Transferência | Mais ▾", com rendimento,
 juros, ajuste e fatura dentro de "Mais".
 ✅ **Feito em 21/12/2026**: um seletor só, em três grupos (Movimentações bancárias / Cartão de crédito /
-Juros e ajustes). "Despesa" virou "Despesa (conta ou dinheiro)", pra não confundir com cartão (pedido
-do dono). Entrou "Lançar crédito no cartão", e "Lançar juros" vale pra conta ou cartão.
+Juros e ajustes). Os nomes dos grupos separam "Despesa" de compra no cartão. Entrou "Lançar crédito no cartão", e "Lançar juros" vale pra conta ou cartão.
 
 ### U5 ✅ — Nenhum retorno depois de salvar
 

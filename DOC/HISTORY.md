@@ -912,3 +912,4 @@ B7–B12 e subir. Pontos que não saem do código:
   viraram uma opção só; crédito no cartão entrou na lista. Na calculadora de juros, editar o valor à
   mão limpa base e %. U2 encerrado: o que faltava já tinha sido resolvido por U3, U17 e pela compra no
   cartão em Transações.
+  Depois de ver na tela, o dono preferiu só "Despesa": o separador dos grupos já faz o trabalho.

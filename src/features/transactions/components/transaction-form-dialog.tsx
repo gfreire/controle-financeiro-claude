@@ -28,8 +28,7 @@ type PlainType = Extract<TransactionType, "EXPENSE" | "INCOME" | "TRANSFER">;
 type MovementKind = PlainType | "CARD_PURCHASE" | "CARD_PAYMENT" | "CARD_CREDIT" | "INTEREST" | "YIELD" | "RECONCILE";
 
 const PLAIN_LABEL: Record<PlainType, string> = {
-  // Never a bare "Despesa": next to "Compra no cartão" it must be clear this one leaves an account.
-  EXPENSE: "Despesa (conta ou dinheiro)",
+  EXPENSE: "Despesa",
   INCOME: "Receita",
   TRANSFER: "Transferência entre contas",
 };
