@@ -4,6 +4,7 @@ import type { AccountDTO, CategoryDTO } from "@/types/dto";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CategoryCheckboxFilter } from "@/components/ui/category-checkbox-filter";
 import { useUrlFilters } from "@/components/ui/use-url-filters";
+import { FiltersBar } from "@/components/ui/filters-bar";
 import { accountFilterGroups, categoryFilterGroups, setGroupIds, subcategoryFilterGroups, toggleId } from "@/lib/utils/filter-groups";
 
 /**
@@ -28,10 +29,10 @@ export function TransactionFilters({ accounts, categories }: { accounts: Account
     setParams({ categoryId: next, subcategoryId: subcategoryIds.filter((id) => stillOffered.has(id)) });
   }
 
-  const hasFilters = activeType || accountIds.length || categoryIds.length || subcategoryIds.length;
+  const activeCount = [activeType, accountIds.length, categoryIds.length, subcategoryIds.length].filter(Boolean).length;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <FiltersBar activeCount={activeCount} onClear={() => setParams({ type: null, accountId: null, categoryId: null, subcategoryId: null })}>
       <CategoryCheckboxFilter
         groups={accountFilterGroups(accounts)}
         activeIds={accountIds}
@@ -74,14 +75,6 @@ export function TransactionFilters({ accounts, categories }: { accounts: Account
         />
       )}
 
-      {hasFilters ? (
-        <button
-          onClick={() => setParams({ type: null, accountId: null, categoryId: null, subcategoryId: null })}
-          className="p-1.5 -m-1.5 text-xs text-accent hover:underline"
-        >
-          Limpar filtros
-        </button>
-      ) : null}
-    </div>
+    </FiltersBar>
   );
 }

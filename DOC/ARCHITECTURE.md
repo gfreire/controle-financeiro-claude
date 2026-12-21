@@ -463,7 +463,8 @@ src
  │  │   useChartScroll (min px per bar → horizontal scroll, opens at the end; reports only) —
  │  │   the per-month value-labels-above-bars + responsive-font mechanics shared by the
  │  │   dashboard's monthly-chart and the Cards page's card-evolution-chart, so both read
- │  │   as one visual system], category-checkbox-filter [generic additive multi-select popover — every category/subcategory/
+ │  │   as one visual system], filters-bar.tsx [FiltersBar — list-page filters inline from sm:, a "Filtros (N)" button + bottom
+ │  │   sheet on phones], category-checkbox-filter [generic additive multi-select popover — every category/subcategory/
  │  │   account/card filter (countLabel; options from lib/utils/filter-groups.ts, URL state via
  │  │   use-url-filters.ts); optional
  │  │   onToggleGroup for the group select-all], donut-with-total.tsx [+ negativeEntries: red

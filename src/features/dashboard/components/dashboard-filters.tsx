@@ -7,6 +7,7 @@ import { monthKey, todayIso } from "@/lib/utils/date";
 import { CategoryCheckboxFilter } from "@/components/ui/category-checkbox-filter";
 import { accountFilterGroups, parseIdList, setGroupIds, toggleId } from "@/lib/utils/filter-groups";
 import { MonthPicker } from "@/components/ui/month-picker";
+import { FiltersBar } from "@/components/ui/filters-bar";
 import { useNavigationProgress } from "@/components/providers/navigation-progress";
 import { CategoryMultiSelect } from "@/features/dashboard/components/category-multi-select";
 
@@ -44,11 +45,25 @@ export function DashboardFilters({
   const activeCategoryIds = (searchParams.get("categories") ?? "").split(",").filter(Boolean);
   const currentMonth = searchParams.get("month") ?? month ?? monthKey(todayIso());
 
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {/* Month-by-month browser — the only period control on the dashboard now. */}
-      <MonthPicker month={currentMonth} onChange={(value) => setParam("month", value)} />
+  function clearFilters() {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("accounts");
+    params.delete("categories");
+    params.delete("subcategories");
+    params.delete("type");
+    navigate(`${pathname}?${params.toString()}`);
+  }
 
+  const activeCount = [activeAccountIds.length, activeCategoryIds.length].filter(Boolean).length;
+
+  return (
+    <FiltersBar
+      activeCount={activeCount}
+      onClear={clearFilters}
+      // Month-by-month browser — the only period control on the dashboard now. Outside the
+      // filters sheet: it's navigation, used all the time.
+      leading={<MonthPicker month={currentMonth} onChange={(value) => setParam("month", value)} />}
+    >
       {/* "Tipo" (Receitas/Despesas) was folded into the category filter's group checkboxes
           on 2026-08-28 — selecting a whole "Receitas"/"Despesas" group is the new "só receitas"
           / "só despesas". */}
@@ -68,21 +83,6 @@ export function DashboardFilters({
 
       <CategoryMultiSelect categories={categories} />
 
-      {(activeAccountIds.length > 0 || activeCategoryIds.length > 0) && (
-        <button
-          onClick={() => {
-            const params = new URLSearchParams(searchParams.toString());
-            params.delete("accounts");
-            params.delete("categories");
-            params.delete("subcategories");
-            params.delete("type");
-            navigate(`${pathname}?${params.toString()}`);
-          }}
-          className="p-1.5 -m-1.5 text-xs text-accent hover:underline"
-        >
-          Limpar filtros
-        </button>
-      )}
-    </div>
+    </FiltersBar>
   );
 }

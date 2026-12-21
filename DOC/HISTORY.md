@@ -877,3 +877,6 @@ B7–B12 e subir. Pontos que não saem do código:
   valores, como o de categorias do Dashboard. Feito em Dashboard (contas), Movimentações e Cartões
   (contas/cartões, categorias, subcategorias); os parâmetros da URL mantêm o nome antigo com ids
   separados por vírgula, então links antigos continuam valendo. O sheet não foi feito.
+- **U7, segunda parte**: com o exemplo do "Editar filtros" do relatório o dono entendeu o botão e
+  pediu nas três telas ("é um clique a mais mas entendi a parte de duas linhas"). Feito só abaixo de
+  `sm:` — no computador sobra espaço e os filtros seguem em linha.

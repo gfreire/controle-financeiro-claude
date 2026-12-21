@@ -281,7 +281,9 @@ parecido.
 com "×".
 **Dono (21/12/2026)**: não quis o sheet; pediu que os filtros aceitem vários valores, como o de
 categorias do Dashboard. ✅ Contas/cartões, categorias e subcategorias com seleção múltipla em
-Dashboard, Movimentações e Cartões. O sheet "Filtros (2)" não foi feito.
+Dashboard, Movimentações e Cartões. Depois o dono entendeu a proposta e pediu o botão também: no
+celular os filtros das três telas viraram "Filtros (N)" + sheet (`FiltersBar`); no computador seguem
+em linha.
 
 ### U8 ✅ — Páginas longas e gráficos que não dizem nada
 

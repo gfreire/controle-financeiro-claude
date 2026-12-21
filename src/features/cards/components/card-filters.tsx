@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { CategoryCheckboxFilter } from "@/components/ui/category-checkbox-filter";
 import { useUrlFilters } from "@/components/ui/use-url-filters";
+import { FiltersBar } from "@/components/ui/filters-bar";
 import { categoryFilterGroups, setGroupIds, subcategoryFilterGroups, toggleId } from "@/lib/utils/filter-groups";
 
 /**
@@ -50,8 +51,13 @@ export function CardFilters({ cards, categories }: { cards: AccountDTO[]; catego
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
+  const activeCount = [cardIds.length, categoryIds.length, subcategoryIds.length, activePurchaseType, q].filter(Boolean).length;
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <FiltersBar
+      activeCount={activeCount}
+      onClear={() => setParams({ cardId: null, categoryId: null, subcategoryId: null, purchaseType: null, q: null })}
+    >
       <CategoryCheckboxFilter
         groups={[{ label: "Cartões", items: cards.map((c) => ({ id: c.id, name: c.name, icon: null })) }]}
         activeIds={cardIds}
@@ -92,14 +98,6 @@ export function CardFilters({ cards, categories }: { cards: AccountDTO[]; catego
 
       <Input placeholder="Buscar..." value={q} onChange={(e) => setQ(e.target.value)} className="h-9 w-40" />
 
-      {(cardIds.length || categoryIds.length || subcategoryIds.length || activePurchaseType || q) ? (
-        <button
-          onClick={() => setParams({ cardId: null, categoryId: null, subcategoryId: null, purchaseType: null, q: null })}
-          className="p-1.5 -m-1.5 text-xs text-accent hover:underline"
-        >
-          Limpar filtros
-        </button>
-      ) : null}
-    </div>
+    </FiltersBar>
   );
 }
