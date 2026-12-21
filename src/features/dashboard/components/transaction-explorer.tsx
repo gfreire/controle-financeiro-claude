@@ -80,7 +80,7 @@ export function TransactionExplorer({
   return (
     <Card elevation="sm" className="gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle>Movimentações ({filtered.length})</CardTitle>
+        <CardTitle>Transações ({filtered.length})</CardTitle>
         <Input
           placeholder="Buscar..."
           value={search}
@@ -97,7 +97,7 @@ export function TransactionExplorer({
           CSS grid: below `sm:` a two-level card (description + amount + actions on top, the
           category selects below, via `order`); from `sm:` up the same elements line up as table
           columns under the header. Only the date/account text is repeated (tiny spans). */}
-      <div role="table" aria-label="Movimentações" className="flex flex-col divide-y divide-text/[0.08]">
+      <div role="table" aria-label="Transações" className="flex flex-col divide-y divide-text/[0.08]">
         <div role="row" className={`hidden pb-2 text-xs font-medium uppercase tracking-wide text-text/70 sm:grid ${ROW_GRID}`}>
           <span role="columnheader">Data</span>
           <span role="columnheader">Descrição</span>

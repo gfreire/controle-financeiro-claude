@@ -47,8 +47,8 @@ export default async function TransactionsPage({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h1 className="font-heading text-2xl font-semibold">Movimentações</h1>
-          <HelpButton title="Movimentações">
+          <h1 className="font-heading text-2xl font-semibold">Transações</h1>
+          <HelpButton title="Transações">
             <p>Tudo do mês num lugar só — receitas, despesas, transferências e as compras no cartão que caem na fatura do mês (com a data da compra e a parcela).</p>
             <p>Categoria e descrição podem ser editadas direto na lista. Pra editar valor, parcelas ou excluir uma compra no cartão, use a tela Cartões.</p>
           </HelpButton>

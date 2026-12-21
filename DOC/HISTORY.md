@@ -895,3 +895,7 @@ B7–B12 e subir. Pontos que não saem do código:
   `transactions`). O dono quis ver tudo ali, "como no dashboard": agora entram também as parcelas de
   cartão da fatura do mês, com a data da compra. A parte das parcelas foi separada de
   `getTransactionsFiltered` em `getCardInstallmentRows`, usada pelas duas telas.
+- **Movimentações → Transações (21/12/2026)**: com a tela listando tudo (inclusive cartão), o dono
+  renomeou a aba, o título e o botão pra "Transações" / "Nova transação". A primeira opção do seletor,
+  que era "Movimentação", virou "Movimentações Bancárias" — deixa claro que é o que mexe em conta. Rota
+  e código continuam `/transactions`; o "Nova movimentação" de Cartões não mudou.

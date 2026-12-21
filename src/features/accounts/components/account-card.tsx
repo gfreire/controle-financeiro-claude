@@ -35,8 +35,8 @@ export function AccountCard({ account, institutions, cardSummary, cardSummaryMon
         <div className="flex items-center gap-2">
           <Link
             href={`/transactions?accountId=${account.id}`}
-            title="Ver movimentações desta conta"
-            aria-label="Ver movimentações desta conta"
+            title="Ver transações desta conta"
+            aria-label="Ver transações desta conta"
             className="text-text/65 hover:text-accent"
           >
             <ArrowLeftRight className="size-3.5" strokeWidth={1.5} />

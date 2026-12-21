@@ -26,7 +26,7 @@ const NONE = "NONE";
 type MovementKind = "TRANSACTION" | "CARD_PURCHASE" | "YIELD" | "INTEREST" | "RECONCILE" | "CARD_PAYMENT";
 
 const KIND_LABEL: Record<MovementKind, string> = {
-  TRANSACTION: "Movimentação",
+  TRANSACTION: "Movimentações Bancárias",
   // The Cards page's purchase form, so a card purchase doesn't need a trip to /cards (the useful
   // half of audit F1, without a floating button). It has its own card picker.
   CARD_PURCHASE: "Compra no cartão",
@@ -95,17 +95,17 @@ export function TransactionFormDialog({
           </button>
         ) : (
           // Short label on phones: next to the month picker + "Hoje" the full one didn't fit in 375px.
-          <Button size="sm" aria-label="Nova movimentação">
-            <Plus className="size-3.5" strokeWidth={1.5} /> <span className="sm:hidden">Nova</span><span className="hidden sm:inline">Nova movimentação</span>
+          <Button size="sm" aria-label="Nova transação">
+            <Plus className="size-3.5" strokeWidth={1.5} /> <span className="sm:hidden">Nova</span><span className="hidden sm:inline">Nova transação</span>
           </Button>
         )}
       </DialogTrigger>
       <DialogContent>
-        <DialogTitle>{isCardPaymentEdit ? "Editar pagamento de fatura" : isEdit ? "Editar movimentação" : "Nova movimentação"}</DialogTitle>
+        <DialogTitle>{isCardPaymentEdit ? "Editar pagamento de fatura" : isEdit ? "Editar transação" : "Nova transação"}</DialogTitle>
 
         {!isEdit && (
           <Field>
-            <Label>Tipo de movimentação</Label>
+            <Label>Tipo de transação</Label>
             <Select value={kind} onValueChange={(v) => handleKindChange(v as MovementKind)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -258,7 +258,7 @@ function TransactionForm({
               <SelectItem value="TRANSFER">Transferência</SelectItem>
             </SelectContent>
           </Select>
-          {!isEdit && <p className="mt-1 text-xs opacity-70">Pra pagar fatura de cartão, escolha &quot;Pagar Fatura&quot; no Tipo de movimentação acima.</p>}
+          {!isEdit && <p className="mt-1 text-xs opacity-70">Pra pagar fatura de cartão, escolha &quot;Pagar Fatura&quot; no Tipo de transação acima.</p>}
         </Field>
 
         <div className="grid grid-cols-2 gap-2">

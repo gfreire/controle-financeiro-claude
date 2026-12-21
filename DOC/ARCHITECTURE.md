@@ -80,11 +80,11 @@ not to rediscover whether a feature exists.
   columns above), 30 rows at a time with "Carregar mais". A "Metas"
   block of compact donuts + a "Guardado (metas)" evolution bar + a "guardado em metas" Saldo
   sub-line.
-- **Transactions** (`/transactions`) — month-scoped like Cards/Dashboard; lists **everything** of the
+- **Transactions** (`/transactions`, UI label "Transações" — was "Movimentações"; button "Nova transação") — month-scoped like Cards/Dashboard; lists **everything** of the
   month (`getMonthMovements`): every `transactions` type + the card installments billed in the month,
   dated on the purchase date with the "parcela N/total" badge, like the dashboard Explorer (card rows
   edit/delete on /cards); create/edit/delete;
-  "Nova movimentação" opens with a type picker (Movimentação / Compra no cartão [the Cards
+  "Nova transação" opens with a type picker (Movimentações Bancárias / Compra no cartão [the Cards
   `PurchaseForm`] / Informar Rendimento / Lançar Juros / Ajustar Saldo / Pagar Fatura + an
   account/card picker for the last four);
   "Pagar Fatura" reuses the Cards `PaymentForm` (`registerCardPayment`), never the plain form. `CREDIT_CARD_PAYMENT` rows show a fixed "Pagamento de Cartão"

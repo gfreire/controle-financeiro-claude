@@ -13,7 +13,7 @@ export type NavId = (typeof NAV_IDS)[number];
 /** Default order: these four in the mobile bottom bar, the rest under "Mais". */
 export const PRIMARY_NAV: NavItem[] = [
   { id: "dashboard", href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { id: "transactions", href: "/transactions", label: "Movimentações", icon: ArrowLeftRight },
+  { id: "transactions", href: "/transactions", label: "Transações", icon: ArrowLeftRight },
   { id: "accounts", href: "/accounts", label: "Contas", icon: Wallet },
   { id: "cards", href: "/cards", label: "Cartões", icon: CreditCard },
 ];

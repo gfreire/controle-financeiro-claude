@@ -116,7 +116,7 @@ redundant next to the "parcela N/total" badge.
 **Dashboard analytics only ever read from `transactions` (`type in ('INCOME','EXPENSE')`) and
 `card_installments`.**
 
-**Movimentações lists everything of the month** (owner's call, 2026-12-21): every `transactions`
+**The "Transações" screen (`/transactions`; called "Movimentações" until 2026-12-21) lists everything of the month** (owner's call, 2026-12-21): every `transactions`
 type plus the card installments billed in the month's invoices, dated on the purchase date — the
 same card rows as the dashboard Explorer. A list, not a total, so a card payment and the
 installments it pays both show. Cartões stays the place to edit/delete a purchase.
@@ -630,7 +630,7 @@ the remaining installments scheduled), a bank reimbursement, cashback.
 
 - **`/cards`** (`CardMovementDialog`): "Compra" (default — the purchase form) / "Informar Juros" /
   "Lançar Crédito" / "Pagar Fatura"; the last three add a card picker.
-- **`/transactions`** (`TransactionFormDialog`, create mode only): "Movimentação" (default — the
+- **`/transactions`** (`TransactionFormDialog`, create mode only): "Movimentações Bancárias" (default — the
   INCOME/EXPENSE/TRANSFER form) / "Compra no cartão" (the Cards `PurchaseForm`, own card picker,
   `cardTotals` from the page; hidden with no card — so a card purchase never needs a trip to /cards;
   it lands in Cartões, not in this list, and its toast names the invoice) / "Informar Rendimento" / "Lançar Juros" (BANK accounts) /
