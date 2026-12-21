@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle, DialogActions, DialogTrigger, DialogClose } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Field, Label, Input, Textarea, FieldError } from "@/components/ui/input";
 import { CategorySelect, SubcategorySelect } from "@/features/categories/components/category-select";
@@ -11,6 +11,7 @@ import { AccountSelect, AccountBalanceHint } from "@/components/ui/account-selec
 import { Plus, Pencil } from "lucide-react";
 import { BalanceAdjustForm } from "@/features/accounts/components/balance-adjust-dialog";
 import { InterestForm } from "@/features/accounts/components/interest-dialog";
+import { CardCreditForm } from "@/features/cards/components/card-credit-dialog";
 import { PaymentForm } from "@/features/cards/components/payment-form-dialog";
 import { PurchaseForm } from "@/features/cards/components/purchase-form-dialog";
 import { createTransactionAction, updateTransactionAction } from "../actions";
@@ -23,24 +24,50 @@ import { forget, recallId, remember } from "@/lib/utils/form-memory";
 
 const NONE = "NONE";
 
-type MovementKind = "TRANSACTION" | "CARD_PURCHASE" | "YIELD" | "INTEREST" | "RECONCILE" | "CARD_PAYMENT";
+type PlainType = Extract<TransactionType, "EXPENSE" | "INCOME" | "TRANSFER">;
+type MovementKind = PlainType | "CARD_PURCHASE" | "CARD_PAYMENT" | "CARD_CREDIT" | "INTEREST" | "YIELD" | "RECONCILE";
 
-const KIND_LABEL: Record<MovementKind, string> = {
-  TRANSACTION: "Movimentações Bancárias",
-  // The Cards page's purchase form, so a card purchase doesn't need a trip to /cards (the useful
-  // half of audit F1, without a floating button). It has its own card picker.
-  CARD_PURCHASE: "Compra no cartão",
-  YIELD: "Informar Rendimento",
-  INTEREST: "Lançar Juros",
-  RECONCILE: "Ajustar Saldo",
-  CARD_PAYMENT: "Pagar Fatura",
+const PLAIN_LABEL: Record<PlainType, string> = {
+  // Never a bare "Despesa": next to "Compra no cartão" it must be clear this one leaves an account.
+  EXPENSE: "Despesa (conta ou dinheiro)",
+  INCOME: "Receita",
+  TRANSFER: "Transferência entre contas",
 };
+const PLAIN_TYPES = Object.keys(PLAIN_LABEL) as PlainType[];
 
-/** Accounts each shortcut accepts — the same rule as the account card's menu: "Informar
- * Rendimento"/"Lançar Juros" are BANK-only, "Ajustar Saldo" is CASH + BANK, "Pagar Fatura" picks a card. */
+/** The single "Tipo de transação" picker (audit U4), grouped by where the money moves. */
+const KIND_GROUPS: { label: string; kinds: { kind: MovementKind; label: string }[] }[] = [
+  { label: "Movimentações bancárias", kinds: PLAIN_TYPES.map((kind) => ({ kind, label: PLAIN_LABEL[kind] })) },
+  {
+    label: "Cartão de crédito",
+    kinds: [
+      { kind: "CARD_PURCHASE", label: "Compra no cartão" },
+      { kind: "CARD_PAYMENT", label: "Pagar fatura" },
+      { kind: "CARD_CREDIT", label: "Lançar crédito no cartão" },
+    ],
+  },
+  {
+    label: "Juros e ajustes",
+    kinds: [
+      { kind: "INTEREST", label: "Lançar juros" },
+      { kind: "YIELD", label: "Informar rendimento" },
+      { kind: "RECONCILE", label: "Ajustar saldo" },
+    ],
+  },
+];
+
+const CARD_KINDS: MovementKind[] = ["CARD_PURCHASE", "CARD_PAYMENT", "CARD_CREDIT"];
+
+function isPlainType(kind: MovementKind): kind is PlainType {
+  return (PLAIN_TYPES as MovementKind[]).includes(kind);
+}
+
+/** Accounts each shortcut accepts — the same rules as the account card's and the invoice's menus.
+ * Interest takes a bank account or a card: registerInterest branches on the account's type. */
 function eligibleAccounts(kind: MovementKind, accounts: AccountDTO[]): AccountDTO[] {
+  if (CARD_KINDS.includes(kind)) return accounts.filter((a) => a.type === "CREDIT_CARD");
   if (kind === "RECONCILE") return accounts.filter((a) => a.type === "CASH" || a.type === "BANK");
-  if (kind === "CARD_PAYMENT" || kind === "CARD_PURCHASE") return accounts.filter((a) => a.type === "CREDIT_CARD");
+  if (kind === "INTEREST") return [...accounts.filter((a) => a.type === "BANK"), ...accounts.filter((a) => a.type === "CREDIT_CARD")];
   return accounts.filter((a) => a.type === "BANK");
 }
 
@@ -66,7 +93,7 @@ export function TransactionFormDialog({
   const isCardPaymentEdit = transaction?.type === "CREDIT_CARD_PAYMENT";
   const editedCard = isCardPaymentEdit ? accounts.find((a) => a.id === transaction?.destinationAccountId) : undefined;
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<MovementKind>("TRANSACTION");
+  const [kind, setKind] = useState<MovementKind>("EXPENSE");
   const [accountId, setAccountId] = useState("");
   const close = () => setOpen(false);
 
@@ -75,7 +102,7 @@ export function TransactionFormDialog({
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
-    if (next) setKind("TRANSACTION");
+    if (next) setKind("EXPENSE");
   }
 
   function handleKindChange(next: MovementKind) {
@@ -108,20 +135,27 @@ export function TransactionFormDialog({
             <Label>Tipo de transação</Label>
             <Select value={kind} onValueChange={(v) => handleKindChange(v as MovementKind)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {(Object.keys(KIND_LABEL) as MovementKind[])
-                  .filter((k) => k !== "CARD_PURCHASE" || eligibleAccounts(k, accounts).length > 0)
-                  .map((k) => <SelectItem key={k} value={k}>{KIND_LABEL[k]}</SelectItem>)}
+              {/* Taller than the default list: all nine options visible without scrolling. */}
+              <SelectContent className="max-h-[min(26rem,var(--radix-select-content-available-height))]">
+                {KIND_GROUPS.map((group) => {
+                  const kinds = group.kinds.filter((k) => isPlainType(k.kind) || eligibleAccounts(k.kind, accounts).length > 0);
+                  if (kinds.length === 0) return null;
+                  return (
+                    <SelectGroup key={group.label}>
+                      <SelectLabel>{group.label}</SelectLabel>
+                      {kinds.map((k) => <SelectItem key={k.kind} value={k.kind}>{k.label}</SelectItem>)}
+                    </SelectGroup>
+                  );
+                })}
               </SelectContent>
             </Select>
           </Field>
         )}
 
-        {kind !== "TRANSACTION" && kind !== "CARD_PURCHASE" && (
+        {!isPlainType(kind) && kind !== "CARD_PURCHASE" && (
           <Field>
-            <Label>{kind === "CARD_PAYMENT" ? "Cartão" : "Conta"}</Label>
+            <Label>{CARD_KINDS.includes(kind) ? "Cartão" : kind === "INTEREST" ? "Conta ou cartão" : "Conta"}</Label>
             <AccountSelect accounts={kindAccounts} value={accountId} onChange={setAccountId} />
-            {kindAccounts.length === 0 && <p className="mt-1 text-xs opacity-70">Nenhuma conta elegível.</p>}
           </Field>
         )}
 
@@ -134,7 +168,9 @@ export function TransactionFormDialog({
           />
         )}
         {isCardPaymentEdit && !editedCard && <p className="text-sm opacity-70">O cartão deste pagamento não está mais ativo.</p>}
-        {kind === "TRANSACTION" && !isCardPaymentEdit && <TransactionForm accounts={accounts} categories={initialCategories} transaction={transaction} onDone={close} />}
+        {isPlainType(kind) && !isCardPaymentEdit && (
+          <TransactionForm accounts={accounts} categories={initialCategories} transaction={transaction} createType={kind} onDone={close} />
+        )}
         {kind === "CARD_PURCHASE" && (
           <PurchaseForm cards={kindAccounts} cardTotals={cardTotals} categories={initialCategories} onDone={close} />
         )}
@@ -142,6 +178,7 @@ export function TransactionFormDialog({
         {kind === "YIELD" && selectedAccount && <BalanceAdjustForm key={selectedAccount.id} account={selectedAccount} mode="yield" onDone={close} />}
         {kind === "INTEREST" && selectedAccount && <InterestForm key={selectedAccount.id} account={selectedAccount} onDone={close} />}
         {kind === "RECONCILE" && selectedAccount && <BalanceAdjustForm key={selectedAccount.id} account={selectedAccount} mode="reconcile" onDone={close} />}
+        {kind === "CARD_CREDIT" && selectedAccount && <CardCreditForm key={selectedAccount.id} card={selectedAccount} onDone={close} />}
         {kind === "CARD_PAYMENT" && selectedAccount && (
           <PaymentForm
             key={selectedAccount.id}
@@ -162,11 +199,14 @@ function TransactionForm({
   accounts,
   categories: initialCategories,
   transaction,
+  createType,
   onDone,
 }: {
   accounts: AccountDTO[];
   categories: CategoryDTO[];
   transaction?: TransactionViewDTO;
+  /** Create mode: the type chosen in the dialog's picker. Ignored when editing (own "Tipo" field). */
+  createType: PlainType;
   onDone: () => void;
 }) {
   const isEdit = !!transaction;
@@ -176,7 +216,7 @@ function TransactionForm({
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState(initialCategories);
 
-  const [type, setType] = useState<TransactionType>((transaction?.type as TransactionType) ?? "EXPENSE");
+  const [type, setType] = useState<TransactionType>((transaction?.type as TransactionType) ?? createType);
   const [amount, setAmount] = useState(transaction ? String(transaction.amount) : "");
   const [date, setDate] = useState(transaction?.date ?? todayIso());
   const [description, setDescription] = useState(transaction?.description ?? "");
@@ -185,12 +225,14 @@ function TransactionForm({
   const [originAccountId, setOriginAccountId] = useState(
     transaction ? (transaction.originAccountId ?? NONE) : (recallId("account:EXPENSE", liquidIds) ?? NONE)
   );
-  const [destinationAccountId, setDestinationAccountId] = useState(transaction?.destinationAccountId ?? NONE);
+  const [destinationAccountId, setDestinationAccountId] = useState(
+    transaction ? (transaction.destinationAccountId ?? NONE) : createType === "INCOME" ? (recallId("account:INCOME", liquidIds) ?? NONE) : NONE
+  );
   const [categoryId, setCategoryId] = useState(
-    transaction ? (transaction.categoryId ?? NONE) : (recallCategory(initialCategories, "EXPENSE") ?? NONE)
+    transaction ? (transaction.categoryId ?? NONE) : createType === "TRANSFER" ? NONE : (recallCategory(initialCategories, createType) ?? NONE)
   );
   const [subcategoryId, setSubcategoryId] = useState(
-    transaction ? (transaction.subcategoryId ?? NONE) : (recallSubcategory(initialCategories, "EXPENSE") ?? NONE)
+    transaction ? (transaction.subcategoryId ?? NONE) : createType === "EXPENSE" ? (recallSubcategory(initialCategories, "EXPENSE") ?? NONE) : NONE
   );
 
   function changeType(next: TransactionType) {
@@ -205,6 +247,8 @@ function TransactionForm({
     if (next === "INCOME" && destinationAccountId === NONE) setDestinationAccountId(recallId("account:INCOME", liquidIds) ?? NONE);
   }
 
+  // Follow the dialog's picker without remounting, so what was already typed (value, date) stays.
+  if (!isEdit && createType !== type) changeType(createType);
 
   const liquidAccounts = accounts.filter((a) => a.type !== "CREDIT_CARD");
   const relevantCategories = useMemo(() => categories.filter((c) => c.type === type), [categories, type]);
@@ -248,18 +292,17 @@ function TransactionForm({
 
   return (
     <>
-        <Field>
-          <Label>Tipo</Label>
-          <Select value={type} onValueChange={(v) => changeType(v as TransactionType)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="EXPENSE">Despesa</SelectItem>
-              <SelectItem value="INCOME">Receita</SelectItem>
-              <SelectItem value="TRANSFER">Transferência</SelectItem>
-            </SelectContent>
-          </Select>
-          {!isEdit && <p className="mt-1 text-xs opacity-70">Pra pagar fatura de cartão, escolha &quot;Pagar Fatura&quot; no Tipo de transação acima.</p>}
-        </Field>
+        {isEdit && (
+          <Field>
+            <Label>Tipo</Label>
+            <Select value={type} onValueChange={(v) => changeType(v as TransactionType)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {PLAIN_TYPES.map((t) => <SelectItem key={t} value={t}>{PLAIN_LABEL[t]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
 
         <div className="grid grid-cols-2 gap-2">
           <Field>

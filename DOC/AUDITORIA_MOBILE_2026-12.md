@@ -233,7 +233,7 @@ padrão `h-11`; links de texto viram botões; `aria-label` em todo ícone.
 **Correção posterior (21/12/2026)**: em ícones colados as áreas de 44 px se sobrepunham (tocar no lápis
 abria a lixeira); esses grupos usam mais espaço e 36 px (`hit-snug`, `globals.css`).
 
-### U2 — Lançar um gasto é longo demais
+### U2 ✅ — Lançar um gasto é longo demais
 
 Hoje: Movimentações → Nova movimentação → valor → descrição → categoria (lista alfabética longa, sem
 busca nem recentes) → subcategoria → conta (vem vazia) → rolar → Salvar. São uns 8 toques mais uma
@@ -241,6 +241,8 @@ rolagem. E se foi no cartão é outra tela (Cartões → Nova movimentação →
 Movimentações só aceita Carteira e conta bancária. É o fluxo mais usado do app, feito em pé, no
 caixa.
 **Sugestão**: F1 + F2.
+✅ **Encerrado em 21/12/2026**: resolvido sem o F1 e o F2. A última conta e categoria já vêm preenchidas
+(U17), o "Salvar" fica sempre visível (U3) e a compra no cartão é lançada em Transações.
 
 ### U3 ✅ — "Salvar" some da tela nos diálogos
 
@@ -252,12 +254,15 @@ acabando em 740, tela de 760), sem nada indicando que tem mais embaixo.
 Cancelar/Salvar sempre visíveis (`sticky bottom-0` no `DialogActions`).
 **Revisto (21/12/2026)**: o dono preferiu o diálogo centralizado também no celular; ficou só o rodapé fixo.
 
-### U4 — Dois campos "Tipo" no mesmo formulário
+### U4 ✅ — Dois campos "Tipo" no mesmo formulário
 
 "Nova movimentação" tem um seletor de tipo (Movimentação / Informar Rendimento / Lançar Juros /
 Ajustar Saldo / Pagar Fatura) e logo abaixo outro (Despesa / Receita / Transferência).
 **Sugestão**: um controle só no topo, "Despesa | Receita | Transferência | Mais ▾", com rendimento,
 juros, ajuste e fatura dentro de "Mais".
+✅ **Feito em 21/12/2026**: um seletor só, em três grupos (Movimentações bancárias / Cartão de crédito /
+Juros e ajustes). "Despesa" virou "Despesa (conta ou dinheiro)", pra não confundir com cartão (pedido
+do dono). Entrou "Lançar crédito no cartão", e "Lançar juros" vale pra conta ou cartão.
 
 ### U5 ✅ — Nenhum retorno depois de salvar
 

@@ -906,3 +906,9 @@ B7–B12 e subir. Pontos que não saem do código:
   lápis (tocar em editar abria excluir) em Metas, Dívidas, Receita Programada, Orçamentos, Contas e
   Configurações. Grupos de ícones ganharam mais espaço no toque e área de 36px (`hit-snug`). Em Cartões, no tablet,
   os 5 ícones por compra não cabiam afastados: tela de toque usa o menu "⋯" do celular.
+- **Um seletor de tipo só (U4, 21/12/2026)**: "Nova transação" tinha dois campos de tipo. O dono topou
+  juntar, desde que os labels não deixassem "Despesa" parecer cartão: virou "Despesa (conta ou
+  dinheiro)", e "Movimentações bancárias" passou de opção a nome do grupo. Juros de conta e de cartão
+  viraram uma opção só; crédito no cartão entrou na lista. Na calculadora de juros, editar o valor à
+  mão limpa base e %. U2 encerrado: o que faltava já tinha sido resolvido por U3, U17 e pela compra no
+  cartão em Transações.

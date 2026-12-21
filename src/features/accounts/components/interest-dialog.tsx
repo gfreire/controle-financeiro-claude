@@ -55,6 +55,13 @@ export function InterestForm({ account, onDone }: { account: AccountDTO; onDone:
     }
   }
 
+  // A value typed by hand no longer comes from base × %, so the calculator's fields would be stale.
+  function handleAmountChange(value: string) {
+    setAmount(value);
+    setBase("");
+    setPercentage("");
+  }
+
   function handleSubmit() {
     setError(null);
     const parsed = registerInterestSchema.safeParse({ accountId: account.id, amount: Number(amount), date });
@@ -85,7 +92,7 @@ export function InterestForm({ account, onDone }: { account: AccountDTO; onDone:
         <div className="grid grid-cols-2 gap-2">
           <Field>
             <Label>Valor</Label>
-            <Input type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <Input type="number" step="0.01" min="0.01" value={amount} onChange={(e) => handleAmountChange(e.target.value)} />
           </Field>
           <Field>
             <Label>Data</Label>
@@ -112,7 +119,7 @@ export function InterestForm({ account, onDone }: { account: AccountDTO; onDone:
               onChange={(e) => { setPercentage(e.target.value); recalc(base, e.target.value); }}
             />
           </div>
-          <p className="mt-1 text-xs opacity-70">Preenche o valor com base × porcentagem — ainda editável.</p>
+          <p className="mt-1 text-xs opacity-70">Preenche o valor com base × porcentagem — se você editar o valor, estes campos são limpos.</p>
         </Field>
         <FieldError>{error}</FieldError>
         <DialogActions>

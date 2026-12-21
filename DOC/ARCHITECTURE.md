@@ -84,9 +84,9 @@ not to rediscover whether a feature exists.
   month (`getMonthMovements`): every `transactions` type + the card installments billed in the month,
   dated on the purchase date with the "parcela N/total" badge, like the dashboard Explorer (card rows
   edit/delete on /cards); create/edit/delete;
-  "Nova transação" opens with a type picker (Movimentações Bancárias / Compra no cartão [the Cards
-  `PurchaseForm`] / Informar Rendimento / Lançar Juros / Ajustar Saldo / Pagar Fatura + an
-  account/card picker for the last four);
+  "Nova transação" has a single grouped type picker (Despesa / Receita / Transferência · Compra no
+  cartão / Pagar fatura / Lançar crédito · Lançar juros [conta ou cartão] / Informar rendimento /
+  Ajustar saldo — see AI_CONTEXT.md);
   "Pagar Fatura" reuses the Cards `PaymentForm` (`registerCardPayment`), never the plain form. `CREDIT_CARD_PAYMENT` rows show a fixed "Pagamento de Cartão"
   label (also the `is_system` category they carry, migration `0031`). `RESERVE`/`REDEEM` rows
   are read-only ("Edite pela tela de Metas").
@@ -216,7 +216,7 @@ the dated reasoning is in `DOC/HISTORY.md`. Current state:
 - **The `is_system` category seed lives only in `seed.sql`**, not duplicated in `schema.sql`.
 - **The plain transaction form never offers `CREDIT_CARD_PAYMENT`** — it's created only
   through "Pagar fatura" (`PaymentForm` → `registerCardPayment`), reachable from `/cards` and
-  from `/transactions`' "Nova movimentação" picker.
+  from `/transactions`' "Nova transação" picker.
 - **`is_system` categories are never form-selectable** — `CategorySelect` filters
   `!c.isSystem`; each is applied only by its own dedicated flow. The filter dropdowns still
   list them.
@@ -247,7 +247,7 @@ the dated reasoning is in `DOC/HISTORY.md`. Current state:
   Submitting exactly `0` fails with a raw Postgres error. Probably align zod to `> 0`.
 - **Mobile audit (2026-12-20)** — 12 bugs, 22 usability issues and 14 feature ideas from a full
   phone-viewport test, each with file:line and a suggested fix: `DOC/AUDITORIA_MOBILE_2026-12.md`
-  (not auto-loaded; mark items ✅ there as they get fixed). B1–B12 fixed 2026-12-20; U1, U3, U5,
+  (not auto-loaded; mark items ✅ there as they get fixed). B1–B12 fixed 2026-12-20; U1, U2, U3, U4, U5,
   U6 (row layout only), U7, U8, U9, U10, U11, U12 (as a user-ordered menu), U13, U14, U15, U16, U17, U18,
   U19, U21, U22, F4 done 2026-12-21; U20 closed unchanged. F5 (due-date push reminders) is wanted but pending; F2 dropped by the owner.
 

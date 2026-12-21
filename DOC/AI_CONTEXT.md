@@ -124,7 +124,7 @@ installments it pays both show. Cartões stays the place to edit/delete a purcha
 **`CREDIT_CARD_PAYMENT` has exactly one flow**: "Pagar fatura" / `PaymentForm`
 (`cards.service.ts#registerCardPayment`), which creates the `transactions` row and the linked
 `card_payments` metadata row together. Reachable from the Cards page ("Fatura ▾" and "Nova
-movimentação") and from `/transactions`' "Nova movimentação" → "Pagar Fatura" — always the same
+movimentação") and from `/transactions`' "Nova transação" → "Pagar fatura" — always the same
 form, never the plain transaction form, which only offers `EXPENSE`/`INCOME`/`TRANSFER`. "Pagar fatura" suggests the statement balance due through
 today's real month (`getCardBalanceThroughMonth`), not the lifetime balance.
 
@@ -496,7 +496,8 @@ UI: "Lançar Juros" in the account card's menu (`type === "BANK"` only, same cri
 "Informar Rendimento"); and on the Cards page, "Pagar fatura" is now a "Fatura ▾" menu with
 "Pagar fatura" + "Lançar juros". Dialog: `src/features/accounts/components/interest-dialog.tsx`
 (`InterestDialog`, shared), with value, date, and an **optional `base × %` calculator** that
-fills the value once (one-directional, like `DebtTransactionDialog`'s).
+fills the value once (one-directional, like `DebtTransactionDialog`'s); typing the value by hand
+clears base and %, which would no longer match it.
 
 ## Rendimentos — "Informar Rendimento" (cofrinho check-in)
 
@@ -630,13 +631,19 @@ the remaining installments scheduled), a bank reimbursement, cashback.
 
 - **`/cards`** (`CardMovementDialog`): "Compra" (default — the purchase form) / "Informar Juros" /
   "Lançar Crédito" / "Pagar Fatura"; the last three add a card picker.
-- **`/transactions`** (`TransactionFormDialog`, create mode only): "Movimentações Bancárias" (default — the
-  INCOME/EXPENSE/TRANSFER form) / "Compra no cartão" (the Cards `PurchaseForm`, own card picker,
-  `cardTotals` from the page; hidden with no card — so a card purchase never needs a trip to /cards;
-  it lands in Cartões, not in this list, and its toast names the invoice) / "Informar Rendimento" / "Lançar Juros" (BANK accounts) /
-  "Ajustar Saldo" (CASH + BANK) / "Pagar Fatura" (`PaymentForm`, card picker; suggestion =
-  `getCardBalanceThroughMonth(card, todayMonth)` computed on the page, same as `/cards`); the last
-  four add an account/card picker.
+- **`/transactions`** ("Nova transação", `TransactionFormDialog`): **one** "Tipo de transação" picker
+  (audit U4 — there used to be a second "Tipo" field under it), in three groups:
+  - *Movimentações bancárias*: "Despesa (conta ou dinheiro)" (default) / "Receita" / "Transferência
+    entre contas" — the plain form; switching among them keeps what was typed. Never a bare
+    "Despesa": next to "Compra no cartão" it would read as including the card.
+  - *Cartão de crédito*: "Compra no cartão" (`PurchaseForm`, own card picker, `cardTotals` from the
+    page) / "Pagar fatura" (`PaymentForm`; suggestion = `getCardBalanceThroughMonth(card,
+    todayMonth)`, same as `/cards`) / "Lançar crédito no cartão" (`CardCreditForm`).
+  - *Juros e ajustes*: "Lançar juros" (BANK accounts **and** cards in one picker —
+    `registerInterest` branches on the type) / "Informar rendimento" (BANK) / "Ajustar saldo"
+    (CASH + BANK; a card has no balance adjustment).
+  An option with no eligible account/card is hidden. Editing a row shows a "Tipo" field with the three
+  plain types only.
 - Pure shortcuts: each option renders the same form body as the existing menu dialog
   (`PurchaseForm`, `InterestForm`, `CardCreditForm`, `PaymentForm`, `BalanceAdjustForm`) — every
   such dialog is a thin `Dialog` wrapper around an exported `XForm` with an `onDone` prop. No new
