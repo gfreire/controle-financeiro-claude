@@ -118,7 +118,9 @@ redundant next to the "parcela N/total" badge.
 
 **The "Transações" screen (`/transactions`; called "Movimentações" until 2026-12-21) lists everything of the month** (owner's call, 2026-12-21): every `transactions`
 type plus the card installments billed in the month's invoices, dated on the purchase date — the
-same card rows as the dashboard Explorer. A list, not a total, so a card payment and the
+same card rows as the dashboard Explorer — and the card credits/refunds landing on those invoices
+(`card_refunds` by `competence`, green, dated on the credit's real date; a standalone one can be deleted
+right there, a full refund can't). A list, not a total, so a card payment and the
 installments it pays both show. Cartões stays the place to edit/delete a purchase.
 
 **`CREDIT_CARD_PAYMENT` has exactly one flow**: "Pagar fatura" / `PaymentForm`
@@ -590,7 +592,7 @@ Blocks a second refund by checking the original is already categorized `Estorno`
 
 - **Dashboard signal**: `FinancialSummaryDTO.refundAmount` — the period's R$ total flowing
   through "Estorno" (both directions, so ~2× a single refund). Currently no UI consumer.
-- **Out of scope**: a refund doesn't appear as its own row in the Explorador de Lançamentos
+- **Out of scope**: a card refund doesn't appear as its own row in the dashboard/reports Explorer — it does in Transações
   (only the original's recategorization is visible). No undo path — to reverse, recategorize
   manually and delete the `card_refunds` / income transaction by hand.
 

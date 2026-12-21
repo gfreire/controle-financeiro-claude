@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/utils/date";
 import { textIncludes } from "@/lib/utils/normalize";
 import { EditableCategoryCell } from "./editable-category-cell";
 import { DeleteTransactionButton } from "@/features/transactions/components/delete-transaction-button";
+import { DeleteCardCreditButton } from "@/features/cards/components/delete-card-credit-button";
 import { TransactionFormDialog } from "@/features/transactions/components/transaction-form-dialog";
 import { RefundTransactionDialog } from "@/features/transactions/components/refund-transaction-dialog";
 import { AccountTypeIcon } from "@/components/ui/account-type-icon";
@@ -160,6 +161,7 @@ function ExplorerRow({
             <AccountLabel t={t} />
           </span>
           {t.source === "installment" && <Badge variant="neutral">{installmentBadgeLabel(t)}</Badge>}
+          {t.source === "credit" && <Badge variant="neutral">cartão</Badge>}
           {t.paidBeforeSystem && <Badge variant="outline">paga antes do sistema</Badge>}
           {t.type === "EXPENSE" && t.category === "Estorno" && <Badge variant="accent">estornado</Badge>}
         </p>
@@ -186,6 +188,10 @@ function ExplorerRow({
               <RefundTransactionDialog transactionId={t.id} description={t.description} amount={t.amount} />
             )}
             <DeleteTransactionButton transactionId={t.id} description={t.description} isCardPayment={t.type === "CREDIT_CARD_PAYMENT"} />
+          </div>
+        ) : t.source === "credit" && !t.purchaseId ? (
+          <div className="p-2.5">
+            <DeleteCardCreditButton creditId={t.id} description={t.description} />
           </div>
         ) : (
           <span className="text-xs opacity-40" title={isGoalMovement ? "Edite ou exclua pela tela de Metas" : "Edite ou exclua pela tela de Cartões"}>

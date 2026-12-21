@@ -122,8 +122,8 @@ export type TransactionViewDTO = {
   account: string;
   accountType: AccountType | null;
   amount: number;
-  source: "transaction" | "installment";
-  purchaseId?: string; // set only when source === "installment" — the category/subcategory live on card_purchases, not the installment row, so edits must target this id
+  source: "transaction" | "installment" | "credit"; // "credit" = a card_refunds row (Transações only) — read-only, deletable when standalone
+  purchaseId?: string; // on a "credit", set = full purchase refund (not deletable). On an "installment" — the category/subcategory live on card_purchases, not the installment row, so edits must target this id
   paidBeforeSystem?: boolean; // set only when source === "installment" — backfilled/retroactive purchase installment already paid outside the system, see AI_CONTEXT.md "Compras retroativas"
   /** Set only for a multi-installment card row — "parcela N/total", numbered over all the purchase's installments by competence. */
   installmentNumber?: number;

@@ -7,7 +7,7 @@ import { computeInvoicePaidAmount, isInvoiceFullyPaid } from "@/lib/utils/invoic
 import type { CardPurchaseInput, CardPaymentInput, CardCreditInput, UpdateCardPaymentInput } from "@/lib/validations/cards";
 import type { BalanceGuardOptions } from "@/lib/utils/negative-balance";
 import { assertMovementKeepsBalance } from "./balance-guard";
-import type { CardCreditDTO, CardInstallmentDTO, CardMonthlyEvolutionDTO, CardPurchaseDTO, CardSummaryDTO, PurchaseInstallmentScheduleDTO, PurchaseInstallmentScheduleResultDTO } from "@/types/dto";
+import type { CardCreditDTO, CardInstallmentDTO, CardMonthlyEvolutionDTO, CardPurchaseDTO, CardSummaryDTO, PurchaseInstallmentScheduleDTO, PurchaseInstallmentScheduleResultDTO, TransactionViewDTO } from "@/types/dto";
 
 async function getCardCycle(supabase: Awaited<ReturnType<typeof createClient>>, creditCardId: string) {
   const { data, error } = await supabase.from("credit_cards").select("closing_day, due_day").eq("account_id", creditCardId).single();
@@ -334,10 +334,67 @@ export async function getCardCredits(cardId: string, month: string): Promise<Car
       date: r.refund_date,
       competenceMonth: monthKey(r.competence),
       amount: Number(r.amount),
-      description: r.description || (r.card_purchase_id ? `Estorno — ${r.card_purchases?.description || "compra"}` : "Crédito no cartão"),
+      description: creditDescription(r),
       categoryName: r.categories?.name ?? "",
       purchaseId: r.card_purchase_id ?? undefined,
     }));
+}
+
+/**
+ * The same credits as list rows for Transações (every card at once), dated on the credit's real
+ * date and selected by the invoice they land on — like the card installments next to them.
+ */
+export async function getCardCreditRows(filters: {
+  periodStart: string;
+  periodEnd: string;
+  accounts?: string[];
+  categories?: string[];
+}): Promise<TransactionViewDTO[]> {
+  const supabase = await createClient();
+  const user = await getUser();
+  let query = supabase
+    .from("card_refunds")
+    .select("id, amount, refund_date, description, card_purchase_id, category_id, credit_card_id, categories(name), card_purchases(description), accounts(name)")
+    .eq("user_id", user.id)
+    .gte("competence", filters.periodStart)
+    .lte("competence", filters.periodEnd);
+  if (filters.accounts?.length) query = query.in("credit_card_id", filters.accounts);
+  if (filters.categories?.length) query = query.in("category_id", filters.categories);
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as unknown as Array<{
+    id: string;
+    amount: number;
+    refund_date: string;
+    description: string | null;
+    card_purchase_id: string | null;
+    category_id: string;
+    credit_card_id: string;
+    categories: { name: string } | null;
+    card_purchases: { description: string | null } | null;
+    accounts: { name: string } | null;
+  }>;
+  return rows.map((r) => ({
+    id: r.id,
+    date: r.refund_date,
+    description: creditDescription(r),
+    type: "INCOME" as const,
+    categoryId: r.category_id,
+    category: r.categories?.name ?? "",
+    subcategoryId: null,
+    subcategory: "",
+    accountId: r.credit_card_id,
+    account: r.accounts?.name ?? "",
+    accountType: "CREDIT_CARD" as const,
+    amount: Number(r.amount),
+    source: "credit" as const,
+    purchaseId: r.card_purchase_id ?? undefined,
+  }));
+}
+
+function creditDescription(r: { description: string | null; card_purchase_id: string | null; card_purchases: { description: string | null } | null }): string {
+  return r.description || (r.card_purchase_id ? `Estorno — ${r.card_purchases?.description || "compra"}` : "Crédito no cartão");
 }
 
 export async function getCardPurchases(cardId: string): Promise<CardPurchaseDTO[]> {

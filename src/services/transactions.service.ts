@@ -6,6 +6,7 @@ import type { TransactionRow, AccountType } from "@/types/database";
 import type { BalanceGuardOptions } from "@/lib/utils/negative-balance";
 import { assertMovementKeepsBalance } from "./balance-guard";
 import { getCardInstallmentRows } from "./dashboard.service";
+import { getCardCreditRows } from "./cards.service";
 
 export type TransactionFilters = {
   periodStart?: string;
@@ -207,11 +208,11 @@ export async function refundTransaction(transactionId: string, refundDate: strin
 }
 
 /**
- * Movimentações' list (owner's call, 2026-12-21: "exibir tudo nela, como no dashboard"): every
+ * Transações' list (owner's call, 2026-12-21: "exibir tudo nela, como no dashboard"): every
  * `transactions` row of the period, of every type, plus the card installments billed in the
- * period's invoices — dated on the purchase date, exactly like the dashboard Explorer. Card rows
- * are EXPENSE, so a type filter other than EXPENSE drops them; an account filter keeps only the
- * chosen cards' rows. Newest first.
+ * period's invoices — dated on the purchase date, exactly like the dashboard Explorer. Card
+ * credits and refunds landing on those invoices are listed too (INCOME, green). A type filter keeps
+ * only the matching side; an account filter keeps only the chosen cards' rows. Newest first.
  */
 export async function getMonthMovements(filters: TransactionFilters & { periodStart: string; periodEnd: string }): Promise<TransactionViewDTO[]> {
   const uuid = /^[0-9a-f-]{36}$/i;
@@ -220,7 +221,9 @@ export async function getMonthMovements(filters: TransactionFilters & { periodSt
     return kept?.length ? kept : undefined;
   };
   const withCards = !filters.type || filters.type === "EXPENSE";
-  const [rows, cardRows] = await Promise.all([
+  // A credit has no subcategory, so a subcategory filter drops it.
+  const withCredits = (!filters.type || filters.type === "INCOME") && !clean(filters.subcategoryIds);
+  const [rows, cardRows, creditRows] = await Promise.all([
     getTransactions(filters),
     withCards
       ? getCardInstallmentRows({
@@ -231,8 +234,16 @@ export async function getMonthMovements(filters: TransactionFilters & { periodSt
           subcategories: clean(filters.subcategoryIds),
         })
       : Promise.resolve([] as TransactionViewDTO[]),
+    withCredits
+      ? getCardCreditRows({
+          periodStart: filters.periodStart,
+          periodEnd: filters.periodEnd,
+          accounts: clean(filters.accountIds),
+          categories: clean(filters.categoryIds),
+        })
+      : Promise.resolve([] as TransactionViewDTO[]),
   ]);
-  return [...rows, ...cardRows].sort((a, b) => b.date.localeCompare(a.date));
+  return [...rows, ...cardRows, ...creditRows].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export async function getTransactions(filters: TransactionFilters = {}): Promise<TransactionViewDTO[]> {

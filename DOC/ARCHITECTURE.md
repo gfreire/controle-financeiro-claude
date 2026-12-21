@@ -82,7 +82,8 @@ not to rediscover whether a feature exists.
   sub-line.
 - **Transactions** (`/transactions`, UI label "Transações" — was "Movimentações"; button "Nova transação") — month-scoped like Cards/Dashboard; lists **everything** of the
   month (`getMonthMovements`): every `transactions` type + the card installments billed in the month,
-  dated on the purchase date with the "parcela N/total" badge, like the dashboard Explorer (card rows
+  dated on the purchase date with the "parcela N/total" badge, like the dashboard Explorer, + card
+  credits/refunds of those invoices in green (standalone ones deletable there; purchases
   edit/delete on /cards); create/edit/delete;
   "Nova transação" has a single grouped type picker (Despesa / Receita / Transferência · Compra no
   cartão / Pagar fatura / Lançar crédito · Lançar juros [conta ou cartão] / Informar rendimento /
@@ -678,7 +679,8 @@ createTransaction(data, opts?) / updateTransaction(id, data, opts?) / deleteTran
   -- opts = BalanceGuardOptions { confirmNegative } (see AI_CONTEXT "Saldo negativo exige confirmação");
   -- deleteTransaction of a CREDIT_CARD_PAYMENT also deletes its card_payments row
 getMonthMovements(filters) → TransactionViewDTO[]
-  -- Movimentações' list: getTransactions (every type) + dashboard.service#getCardInstallmentRows
+  -- Transações' list: getTransactions (every type) + dashboard.service#getCardInstallmentRows +
+  -- cards.service#getCardCreditRows (type unset or INCOME, no subcategory filter)
   -- for the same period/accounts/categories (card rows only when type is unset or EXPENSE), date desc
 refundTransaction(transactionId, refundDate)
   -- full refund of an off-card expense: reclassify the original to Estorno (EXPENSE), create
@@ -786,6 +788,8 @@ deleteCardCredit(id)   -- only a standalone credit (card_purchase_id NULL); a fu
 getCardCredits(cardId, month) → CardCreditDTO[]
   -- every card_refunds (standalone + full refunds) with competence = `month` — listed in green
   -- on /cards. Presentation only.
+getCardCreditRows({ periodStart, periodEnd, accounts?, categories? }) → TransactionViewDTO[]
+  -- the same credits, every card at once, as `source: "credit"` rows for getMonthMovements
 getDefaultCardsMonth() → string
   -- month /cards opens on with no ?month=. Next month when getCardBalanceThroughMonth(card,
   -- todayMonth) === 0 for EVERY card AND next month has installments; else today's month.
@@ -1080,7 +1084,8 @@ type TransactionViewDTO = {
   accountId: string | null; account: string
   accountType: AccountType | null   // drives the account-type icon
   amount: number
-  source: "transaction" | "installment"   // "installment" rows come from card_purchases —
+  source: "transaction" | "installment" | "credit"   // "credit" = a card_refunds row (Transações only;
+                     //   purchaseId set = full refund, not deletable). "installment" rows come from card_purchases —
                      //   amount/date/count edit + delete stay Cards-page-only; category can be
                      //   inline-edited from either place via purchaseId
   purchaseId?: string          // set only for source === "installment" — the id inline edits must target

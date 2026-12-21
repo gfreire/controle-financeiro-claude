@@ -82,10 +82,12 @@ export function EditableCategoryCell({
   const subcategories = selectedCategory?.subcategories ?? [];
 
   function commit(nextCategoryId: string, nextSubcategoryId: string) {
+    const source = row.source;
+    if (source === "credit") return; // a card credit's category is always is_system — never editable
     startTransition(async () => {
       await inlineEditTransaction({
         id: row.id,
-        source: row.source,
+        source,
         purchaseId: row.purchaseId,
         categoryId: nextCategoryId === UNCATEGORIZED ? null : nextCategoryId,
         subcategoryId: nextSubcategoryId === UNCATEGORIZED ? null : nextSubcategoryId,
