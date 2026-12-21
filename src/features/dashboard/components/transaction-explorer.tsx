@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Card, CardTitle } from "@/components/ui/card";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/currency";
@@ -72,135 +72,128 @@ export function TransactionExplorer({
   installmentDate?: "purchase" | "due";
 }) {
   const [search, setSearch] = useState("");
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const filtered = search ? transactions.filter((t) => textIncludes(`${t.description} ${t.category} ${t.account} ${t.destinationAccount ?? ""}`, search)) : transactions;
+  const visible = filtered.slice(0, limit);
+  const remaining = filtered.length - visible.length;
 
   return (
     <Card elevation="sm" className="gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <CardTitle>Movimentações ({filtered.length})</CardTitle>
-        <Input placeholder="Buscar..." value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 w-40" />
+        <Input
+          placeholder="Buscar..."
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setLimit(PAGE_SIZE);
+          }}
+          className="h-8 w-40"
+        />
       </div>
 
-      {/* Mobile: a 6-column table (data/descrição/categoria/conta/valor/ações) never fits a
-          phone screen — it forced a horizontal scroll inside a page that already scrolls
-          vertically, which testing found most people never discover. Below `sm:` each row
-          becomes a stacked card instead, mirroring the pattern already proven on the Cards
-          page's installment list (line 1: data/descrição, valor, ações · line 2: categoria). */}
-      <div className="flex flex-col divide-y divide-text/[0.08] sm:hidden">
-        {filtered.map((t) => {
-          // RESERVE/REDEEM (aporte/resgate de Meta) são geridos só pela tela de Metas — read-only aqui.
-          const isGoalMovement = t.type === "RESERVE" || t.type === "REDEEM";
-          const amount = amountDisplay(t);
-          const actions =
-            t.source === "transaction" && !isGoalMovement ? (
-              <div className="flex shrink-0 items-center gap-1">
-                {accounts && !isExemptRow(t) && (
-                  <TransactionFormDialog accounts={accounts} categories={categories} transaction={t} />
-                )}
-                {t.type === "EXPENSE" && t.category !== "Estorno" && !isExemptRow(t) && (
-                  <RefundTransactionDialog transactionId={t.id} description={t.description} amount={t.amount} />
-                )}
-                <DeleteTransactionButton transactionId={t.id} description={t.description} isCardPayment={t.type === "CREDIT_CARD_PAYMENT"} />
-              </div>
-            ) : (
-              <span className="shrink-0 self-center text-xs opacity-40" title={isGoalMovement ? "Edite ou exclua pela tela de Metas" : "Edite ou exclua pela tela de Cartões"}>—</span>
-            );
-          return (
-            <div key={`${t.source}-${t.id}`} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
-              <div className="flex items-start justify-between gap-2">
-                {/* Two levels (auditoria U6): the whole description on top, date · account · badges
-                    below — the date no longer eats the start of the description. */}
-                <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 text-sm">
-                    {displayDescription(t) || <span className="opacity-40">Sem descrição</span>}
-                  </p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-text/70">
-                    <span className="tabular-nums">{rowDateLabel(t, installmentDate)}</span>
-                    {t.account && <span aria-hidden>·</span>}
-                    <AccountLabel t={t} />
-                    {t.source === "installment" && <Badge variant="neutral">{installmentBadgeLabel(t)}</Badge>}
-                    {t.paidBeforeSystem && <Badge variant="outline">paga antes do sistema</Badge>}
-                    {t.type === "EXPENSE" && t.category === "Estorno" && <Badge variant="accent">estornado</Badge>}
-                  </p>
-                </div>
-                <span className={`shrink-0 whitespace-nowrap text-sm font-medium tabular-nums ${amount.className}`}>
-                  {amount.sign}
-                  {formatCurrency(t.amount)}
-                </span>
-                {actions}
-              </div>
-              <EditableCategoryCell row={t} categories={categories} layout="row" />
-            </div>
-          );
-        })}
+      {/* One list for every width (auditoria U18 — there used to be a mobile card list AND a
+          desktop table in the HTML, one hidden, doubling every select and button). Each row is a
+          CSS grid: below `sm:` a two-level card (description + amount + actions on top, the
+          category selects below, via `order`); from `sm:` up the same elements line up as table
+          columns under the header. Only the date/account text is repeated (tiny spans). */}
+      <div role="table" aria-label="Movimentações" className="flex flex-col divide-y divide-text/[0.08]">
+        <div role="row" className={`hidden pb-2 text-xs font-medium uppercase tracking-wide text-text/70 sm:grid ${ROW_GRID}`}>
+          <span role="columnheader">Data</span>
+          <span role="columnheader">Descrição</span>
+          <span role="columnheader">Categoria</span>
+          <span role="columnheader">Conta</span>
+          <span role="columnheader" className="text-right">Valor</span>
+          <span role="columnheader"><span className="sr-only">Ações</span></span>
+        </div>
+        {visible.map((t) => (
+          <ExplorerRow key={`${t.source}-${t.id}`} t={t} categories={categories} accounts={accounts} installmentDate={installmentDate} />
+        ))}
         {filtered.length === 0 && <p className="py-8 text-center text-sm opacity-70">Nenhum lançamento encontrado.</p>}
       </div>
 
-      {/* Tablet/desktop: the original table, with room for every column on one line. */}
-      <div className="hidden sm:block">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Data</TableHead>
-              <TableHead>Descrição</TableHead>
-              <TableHead>Categoria</TableHead>
-              <TableHead>Conta</TableHead>
-              <TableHead className="text-right">Valor</TableHead>
-              <TableHead className="w-8" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.map((t) => (
-              <TableRow key={`${t.source}-${t.id}`}>
-                <TableCell className="whitespace-nowrap text-xs opacity-70">{rowDateLabel(t, installmentDate)}</TableCell>
-                <TableCell className="max-w-[220px] truncate">
-                  {displayDescription(t) || <span className="opacity-40">Sem descrição</span>}
-                  {t.source === "installment" && (
-                    <Badge variant="neutral" className="ml-2">{installmentBadgeLabel(t)}</Badge>
-                  )}
-                  {t.paidBeforeSystem && (
-                    <Badge variant="outline" className="ml-2">paga antes do sistema</Badge>
-                  )}
-                  {t.type === "EXPENSE" && t.category === "Estorno" && (
-                    <Badge variant="accent" className="ml-2">estornado</Badge>
-                  )}
-                </TableCell>
-                <TableCell><EditableCategoryCell row={t} categories={categories} /></TableCell>
-                <TableCell className="whitespace-nowrap text-xs opacity-70">
-                  <AccountLabel t={t} />
-                </TableCell>
-                <TableCell className={`whitespace-nowrap text-right tabular-nums font-medium ${amountDisplay(t).className}`}>
-                  {amountDisplay(t).sign}
-                  {formatCurrency(t.amount)}
-                </TableCell>
-                <TableCell>
-                  {t.source === "transaction" && t.type !== "RESERVE" && t.type !== "REDEEM" ? (
-                    <div className="flex items-center gap-1">
-                      {accounts && !isExemptRow(t) && (
-                        <TransactionFormDialog accounts={accounts} categories={categories} transaction={t} />
-                      )}
-                      {t.type === "EXPENSE" && t.category !== "Estorno" && !isExemptRow(t) && (
-                        <RefundTransactionDialog transactionId={t.id} description={t.description} amount={t.amount} />
-                      )}
-                      <DeleteTransactionButton transactionId={t.id} description={t.description} isCardPayment={t.type === "CREDIT_CARD_PAYMENT"} />
-                    </div>
-                  ) : (
-                    <span className="text-xs opacity-40" title={t.type === "RESERVE" || t.type === "REDEEM" ? "Edite ou exclua pela tela de Metas" : "Edite ou exclua pela tela de Cartões"}>—</span>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-            {filtered.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="py-8 text-center text-sm opacity-70">
-                  Nenhum lançamento encontrado.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      {remaining > 0 && (
+        <Button variant="secondary" className="self-center" onClick={() => setLimit((n) => n + PAGE_SIZE)}>
+          Carregar mais ({Math.min(remaining, PAGE_SIZE)} de {remaining} restantes)
+        </Button>
+      )}
     </Card>
+  );
+}
+
+/** Rows shown at first and per "Carregar mais" (auditoria U14). */
+const PAGE_SIZE = 30;
+
+/** Desktop column template, shared by the header and every row so they line up. */
+const ROW_GRID =
+  "sm:grid-cols-[5.5rem_minmax(0,2fr)_minmax(9rem,1.4fr)_minmax(0,1fr)_7.5rem_6.5rem] sm:items-center sm:gap-x-3";
+
+function ExplorerRow({
+  t,
+  categories,
+  accounts,
+  installmentDate,
+}: {
+  t: TransactionViewDTO;
+  categories: CategoryDTO[];
+  accounts?: AccountDTO[];
+  installmentDate: "purchase" | "due";
+}) {
+  // RESERVE/REDEEM (aporte/resgate de Meta) são geridos só pela tela de Metas — read-only aqui.
+  const isGoalMovement = t.type === "RESERVE" || t.type === "REDEEM";
+  const amount = amountDisplay(t);
+  const dateLabel = rowDateLabel(t, installmentDate);
+
+  return (
+    <div role="row" className={`grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 gap-y-2 py-3 first:pt-0 last:pb-0 sm:first:pt-3 ${ROW_GRID}`}>
+      <span role="cell" className="hidden whitespace-nowrap text-xs tabular-nums text-text/70 sm:block">
+        {dateLabel}
+      </span>
+
+      <div role="cell" className="order-1 min-w-0 sm:order-none">
+        <p className="line-clamp-2 text-sm sm:line-clamp-1">
+          {displayDescription(t) || <span className="opacity-40">Sem descrição</span>}
+        </p>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text/70">
+          <span className="tabular-nums sm:hidden">{dateLabel}</span>
+          <span className="sm:hidden">
+            <AccountLabel t={t} />
+          </span>
+          {t.source === "installment" && <Badge variant="neutral">{installmentBadgeLabel(t)}</Badge>}
+          {t.paidBeforeSystem && <Badge variant="outline">paga antes do sistema</Badge>}
+          {t.type === "EXPENSE" && t.category === "Estorno" && <Badge variant="accent">estornado</Badge>}
+        </p>
+      </div>
+
+      <div role="cell" className="order-4 col-span-3 sm:order-none sm:col-span-1">
+        <EditableCategoryCell row={t} categories={categories} layout="responsive" />
+      </div>
+
+      <span role="cell" className="hidden text-xs text-text/70 sm:block">
+        <AccountLabel t={t} />
+      </span>
+
+      <span role="cell" className={`order-2 whitespace-nowrap text-right text-sm font-medium tabular-nums sm:order-none ${amount.className}`}>
+        {amount.sign}
+        {formatCurrency(t.amount)}
+      </span>
+
+      <div role="cell" className="order-3 flex items-start justify-end sm:order-none sm:items-center">
+        {t.source === "transaction" && !isGoalMovement ? (
+          <div className="flex shrink-0 items-center gap-1">
+            {accounts && !isExemptRow(t) && <TransactionFormDialog accounts={accounts} categories={categories} transaction={t} />}
+            {t.type === "EXPENSE" && t.category !== "Estorno" && !isExemptRow(t) && (
+              <RefundTransactionDialog transactionId={t.id} description={t.description} amount={t.amount} />
+            )}
+            <DeleteTransactionButton transactionId={t.id} description={t.description} isCardPayment={t.type === "CREDIT_CARD_PAYMENT"} />
+          </div>
+        ) : (
+          <span className="text-xs opacity-40" title={isGoalMovement ? "Edite ou exclua pela tela de Metas" : "Edite ou exclua pela tela de Cartões"}>
+            —
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 

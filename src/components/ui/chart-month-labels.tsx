@@ -48,7 +48,7 @@ export function MonthLabelsOverlay<T>({
         const ls = lines(d);
         const firstLineY = plot.y - (ls.length - 1) * lineGap - 11;
         return (
-          <text key={month} x={cx} textAnchor="middle" fontSize={fontSize} fontWeight={600}>
+          <text key={month} x={cx} textAnchor="middle" fontSize={fontSize} fontWeight={600} className="chart-value-label">
             {ls.map((l, i) => (
               <tspan key={l.key} x={cx} y={i === 0 ? firstLineY : undefined} dy={i === 0 ? undefined : lineGap} fill={l.color}>
                 {bareValue(l.value)}

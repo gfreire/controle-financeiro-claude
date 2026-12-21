@@ -188,6 +188,7 @@ export function AccountsOverviewCharts({
           Total em contas
         </CardTitleWithHelp>
         <DonutWithTotal
+          collapseSingle
           data={balanceData}
           total={pieTotal}
           centerLabel={formatCurrency(netTotal)}

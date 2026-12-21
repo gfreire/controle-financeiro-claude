@@ -76,7 +76,8 @@ not to rediscover whether a feature exists.
   expenses / `INSTALLMENT_PLAN` competence (a documented break from "Money Reality Rules" —
   see `AI_CONTEXT.md`). Budgets/fixed-expenses panel scoped to the viewed month. Transaction
   Explorer with inline category edit + a full-edit dialog (`source: "transaction"` rows only)
-  + delete + account-type icon per row; below `sm:` it renders a stacked card list. A "Metas"
+  + delete + account-type icon per row; one responsive grid list (a card per row below `sm:`, table
+  columns above), 30 rows at a time with "Carregar mais". A "Metas"
   block of compact donuts + a "Guardado (metas)" evolution bar + a "guardado em metas" Saldo
   sub-line.
 - **Transactions** (`/transactions`) — month-scoped like Cards/Dashboard; create/edit/delete;
@@ -157,7 +158,13 @@ not to rediscover whether a feature exists.
   (`components/providers/toast.tsx` — `showToast()`, a card purchase's toast names the invoice
   month with a "Ver" link); the transaction and card-purchase create forms pre-fill the last
   account/card and EXPENSE/INCOME category (`lib/utils/form-memory.ts`, localStorage, ids
-  validated against the current lists).
+  validated against the current lists). The `MonthPicker` (16px on phones) also changes month on a
+  horizontal swipe anywhere on the page. A donut with a single slice collapses to just the figure
+  (`SingleValueSummary`; `DonutWithTotal collapseSingle`, Dívidas). **"Ocultar valores"** (F4): the
+  header eye (`components/layout/hide-values-toggle.tsx`, localStorage `hide-values`) paints every
+  BRL amount on the page as a bar via the CSS Custom Highlight API — never rewrites text (that broke
+  hydration) — and hides chart value labels/Y ticks by CSS; an inline script in the root layout sets
+  `data-hide-values` before paint and `<main data-app-main>` stays hidden until the first pass.
 - **PWA / instalável** — `src/app/manifest.ts` (`MetadataRoute.Manifest`, served at
   `/manifest.webmanifest`, `start_url: /dashboard`, `display: standalone`, steel-blue
   `#2c455d` theme), `public/sw.js` (never caches app routes — this app is always-online and
@@ -230,7 +237,8 @@ the dated reasoning is in `DOC/HISTORY.md`. Current state:
 - **Mobile audit (2026-12-20)** — 12 bugs, 22 usability issues and 14 feature ideas from a full
   phone-viewport test, each with file:line and a suggested fix: `DOC/AUDITORIA_MOBILE_2026-12.md`
   (not auto-loaded; mark items ✅ there as they get fixed). B1–B12 fixed 2026-12-20; U1, U3, U5,
-  U6 (row layout only), U9, U10, U11, U13, U15, U17, U19, U21, U22 done 2026-12-21.
+  U6 (row layout only), U8, U9, U10, U11, U13, U14, U15, U16, U17, U18, U19, U21, U22, F4 done
+  2026-12-21. F5 (due-date push reminders) is wanted but pending; F2 dropped by the owner.
 
 ## Migrations changelog (`supabase/migrations/`)
 
@@ -369,8 +377,9 @@ src
  │  │   components/ui/chart-month-labels.tsx, reused by the Cards page's card-evolution-chart];
  │  │   category-pie [expense + income donuts,
  │  │   additive multi-select]; expense-source-toggle; goals-overview.tsx; budgets-panel
- │  │   [shares BudgetTree read-only]; transaction-explorer [table above sm:, stacked cards
- │  │   below]; editable-category-cell)
+ │  │   [shares BudgetTree read-only]; transaction-explorer [ONE responsive grid
+ │  │   list — card below sm:, columns above — + "Carregar mais" by 30]; editable-category-cell
+ │  │   [layout "responsive"])
  │  ├ transactions/components (transaction-form-dialog, delete-transaction-button,
  │  │   refund-transaction-dialog.tsx, month-nav, transaction-filters.tsx)
  │  ├ accounts/components (account-form-dialog [no institution for CASH],

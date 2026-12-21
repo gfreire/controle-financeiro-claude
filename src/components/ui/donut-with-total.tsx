@@ -3,6 +3,7 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { formatCurrency } from "@/lib/utils/currency";
 import { chartTooltipStyle } from "@/components/ui/chart-tooltip";
+import { SingleValueSummary } from "@/components/ui/single-value-summary";
 
 export type DonutEntry = { id: string; name: string; value: number; color: string };
 
@@ -14,6 +15,7 @@ export function DonutWithTotal({
   centerSubLabel,
   emptyMessage,
   negativeEntries,
+  collapseSingle = false,
 }: {
   data: DonutEntry[];
   total: number;
@@ -25,9 +27,16 @@ export function DonutWithTotal({
    * but that the center label still counts — so the legend adds up to what the middle says.
    */
   negativeEntries?: { id: string; name: string; value: number }[];
+  /** With exactly one slice (and no negative rows), show just the figure instead of a 100% ring
+   *  (auditoria U8). Off where the ring itself carries meaning (a goal's progress). */
+  collapseSingle?: boolean;
 }) {
   if (data.length === 0 || total <= 0) {
     return <p className="flex-1 text-sm opacity-70">{emptyMessage}</p>;
+  }
+  if (collapseSingle && data.length === 1 && !negativeEntries?.length) {
+    const [only] = data;
+    return <SingleValueSummary name={only.name} color={only.color} value={only.value} label={centerLabel} subLabel={centerSubLabel} />;
   }
 
   return (

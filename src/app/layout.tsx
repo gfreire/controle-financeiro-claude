@@ -43,13 +43,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}>
+    <html lang="pt-BR" suppressHydrationWarning className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}>
       <head>
         {/* Chrome fires `beforeinstallprompt` before React hydrates — stash it so the
             in-app "Instalar app" banner can still use it. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
+              "try{if(localStorage.getItem('hide-values')==='1')document.documentElement.setAttribute('data-hide-values','')}catch(e){}" +
               "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e;window.dispatchEvent(new Event('installpromptready'))});",
           }}
         />

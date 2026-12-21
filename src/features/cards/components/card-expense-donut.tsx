@@ -40,6 +40,7 @@ export function CardExpenseDonut({ cardEntries }: { cardEntries: { account: Acco
         Gastos do mês por cartão
       </CardTitleWithHelp>
       <DonutWithTotal
+        collapseSingle
         data={data}
         total={total}
         centerLabel={formatCurrency(total)}

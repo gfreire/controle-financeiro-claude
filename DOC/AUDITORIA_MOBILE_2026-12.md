@@ -49,6 +49,8 @@ mar/2027).
 **21/12/2026**: U1, U3, U5, U6 (só o layout da linha — o detalhe em bottom sheet e o arrastar pra
 excluir ficaram de fora), U9, U10, U11, U13, U15, U17, U19, U21, U22 ✅. U20 em discussão com o dono
 (manter o "Isento este mês" no topo, já que quando usado o resto do formulário não importa).
+U8, U14, U16, U18 e F4 ✅ (21/12/2026). F2 descartado pelo dono. F5 pendente (depois do e-mail de
+recuperação de senha no Supabase).
 
 | ID | Sev. | Onde | Resumo |
 |---|---|---|---|
@@ -278,12 +280,13 @@ parecido.
 **Sugestão**: no celular, um botão "Filtros (2)" que abre um sheet, e os filtros ativos como chips
 com "×".
 
-### U8 — Páginas longas e gráficos que não dizem nada
+### U8 ✅ — Páginas longas e gráficos que não dizem nada
 
 Donut de 100% com um item só (~370 px de altura cada) em Dívidas, Contas em Atraso e Parcelamento;
 donut enorme de Metas pra uma meta só; o relatório "Todo o período" tem 13.269 px de altura.
 **Sugestão**: com uma fatia só, mostrar só o número; donuts menores no celular (ou lado a lado, ou
 carrossel); seções recolhíveis.
+**Feito (21/12/2026)**: donut com uma fatia só vira só o valor (Contas, gastos por cartão, Dívidas/Contas em Atraso/Parcelamento). O donut de Metas continua, porque ali o anel mostra o progresso. Seções recolhíveis e donuts menores ficaram de fora.
 
 ### U9 ✅ — Texto pequeno e contraste baixo
 
@@ -325,10 +328,11 @@ parecendo um lançamento perdido de outro mês.
 parcela. Um prefixo "compra" chegou a ser colocado e saiu no mesmo dia a pedido do dono. Nos
 relatórios a data é o vencimento, com "venc.".
 
-### U14 — Relatório sem paginação
+### U14 ✅ — Relatório sem paginação
 
 "Todo o período" carrega todas as linhas do Explorador de uma vez.
 **Sugestão**: "Carregar mais" de 30 em 30, ou agrupar por mês com cabeçalho fixo.
+**Feito (21/12/2026)**: "Carregar mais" de 30 em 30 no Explorador — vale pra relatórios, Dashboard e Movimentações (o dono pediu nos três).
 
 ### U15 ✅ — Teclado dos campos de valor
 
@@ -338,23 +342,25 @@ no iPhone depende do idioma; precisa testar no aparelho.
 **Sugestão**: `type="text" inputMode="decimal"` + `parseCurrencyInput` (já existe,
 `src/lib/utils/currency.ts:21`), de preferência com máscara de moeda (digita "1250" → "12,50").
 
-### U16 — Seletor de mês
+### U16 ✅ — Seletor de mês
 
 O campo de mês tem fonte de 13 px (no iPhone, campo abaixo de 16 px dá zoom na página ao tocar) e as
 setas ‹ › têm 28×28.
 **Sugestão**: 16 px no celular, setas com 44×44, e deslizar pro lado pra trocar de mês.
+**Feito (21/12/2026)**: campo de mês com 16 px no celular, setas maiores e deslizar pro lado em qualquer parte da tela troca o mês.
 
 ### U17 ✅ — Nada é lembrado
 
 A conta vem vazia e a categoria também, toda vez.
 **Sugestão**: lembrar a última conta/cartão e a última categoria por tipo; permitir uma conta padrão.
 
-### U18 — Listas renderizadas duas vezes
+### U18 ✅ — Listas renderizadas duas vezes
 
 Movimentações de agosto: 1.096 nós de DOM pra 12 linhas, 25 comboboxes (11 escondidos), 24 botões de
 excluir (12 escondidos). A versão desktop e a mobile vão juntas no HTML e uma fica escondida. Pesa
 em celular simples.
 **Sugestão**: um layout só, que se adapta por CSS.
+**Feito (21/12/2026)**: uma lista só, em grid responsivo (cartão no celular, colunas de tabela a partir de `sm:`). Agosto: 605 nós e 11 comboboxes, antes 1.096 e 25.
 
 ### U19 ✅ — Parcelamento atrasado parece pequeno no Dashboard
 
@@ -397,22 +403,25 @@ gasto comum em até 4 toques. Usa o que já existe (`createTransaction` / `creat
 
 Última conta e categoria pré-selecionadas; sugerir a categoria pela descrição, com base no histórico
 da própria pessoa ("ifood" → Alimentação/Delivery).
+**Decisão do dono (21/12/2026)**: a parte "lembrar" já foi feita no U17. Sugerir categoria pela descrição não vale a pena: ele quase nunca preenche descrição (a subcategoria já diz o que é — "Combustível", "Delivery"), e a descrição é o último campo do formulário. Não fazer.
 
 ### F3 — Atalhos do app instalado
 
 `shortcuts` no `src/app/manifest.ts`: "Novo gasto", "Pagar fatura", "Ver mês". Toque longo no ícone
 abre direto. Custo quase zero.
 
-### F4 — Ocultar valores
+### F4 ✅ — Ocultar valores
 
 Olhinho no cabeçalho que troca os valores por "R$ •••", pra abrir o app no ônibus ou no trabalho.
 Padrão nos apps de banco.
+**Feito (21/12/2026)**: olho no cabeçalho cobre os valores com uma tarja (CSS Custom Highlight API, sem mexer no texto da página); números dos gráficos somem. Preferência por aparelho.
 
 ### F5 — Lembretes de vencimento
 
 Push "Aluguel vence amanhã · R$ 1.200" para fatura, despesas programadas e parcelamentos. Funciona
 no PWA instalado no Android e no iPhone (iOS 16.4+). Precisa de envio agendado no servidor (cron do
 Supabase + Edge Function).
+**Pendente — o dono quer fazer.** Depende antes de resolver o e-mail de "Esqueci minha senha" no Supabase (modelo do link de recuperação, ver B3).
 
 ### F6 — Busca global
 

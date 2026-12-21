@@ -253,3 +253,19 @@ h1, h2, h3, h4, h5, h6 {
     }
   }
 }
+
+/* "Ocultar valores" (auditoria F4, components/layout/hide-values-toggle.tsx): keep the page hidden
+   until the first masking pass, so real values never flash on load. SVG text can't take a
+   ::highlight, so chart amounts (Y axis ticks, the values above the bars) are simply hidden. */
+html[data-hide-values]:not([data-values-masked]) main[data-app-main] {
+  visibility: hidden;
+}
+html[data-hide-values] .recharts-yAxis .recharts-cartesian-axis-tick-value,
+html[data-hide-values] .chart-value-label,
+html[data-hide-values] .recharts-label-list {
+  visibility: hidden;
+}
+::highlight(hidden-value) {
+  color: transparent;
+  background-color: rgb(127 127 127 / 0.45); /* literal: currentColor is the transparent text here */
+}

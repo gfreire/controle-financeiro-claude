@@ -7,6 +7,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { HelpHint } from "@/components/ui/help-hint";
 import { formatCurrency } from "@/lib/utils/currency";
 import { chartTooltipStyle } from "@/components/ui/chart-tooltip";
+import { SingleValueSummary } from "@/components/ui/single-value-summary";
 import type { DebtDTO } from "@/types/dto";
 
 const PAYABLE_SHADES = [
@@ -49,7 +50,7 @@ function DebtPie({
   const chartData = isEmpty ? [{ id: "__empty__", name: "", value: 1 }] : data;
 
   return (
-    <Card elevation="sm" className="min-h-[260px]">
+    <Card elevation="sm" className="sm:min-h-[260px]">
       <div className="flex items-center gap-2">
         {hasHidden && (
           <button
@@ -67,6 +68,10 @@ function DebtPie({
           <p>Clique numa dívida (fatia ou legenda) pra tirá-la do gráfico e do total — é só um recorte visual, não apaga nada.</p>
         </HelpHint>
       </div>
+      {debts.length === 1 ? (
+        // One debt: a 100% ring says nothing (auditoria U8) — just the figure.
+        <SingleValueSummary name={debts[0].agent} color={shades[0]} value={debts[0].remainingBalance} />
+      ) : (
       <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[1fr_auto]">
         <div className="relative h-48 w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -125,6 +130,7 @@ function DebtPie({
           })}
         </ul>
       </div>
+      )}
     </Card>
   );
 }

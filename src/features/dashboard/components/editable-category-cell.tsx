@@ -12,6 +12,12 @@ const UNCATEGORIZED = "UNCATEGORIZED";
 // a card_purchases row directly) reuse this without fabricating unrelated DTO fields like date/account.
 type EditableCategoryRow = Pick<TransactionViewDTO, "id" | "source" | "type" | "categoryId" | "subcategoryId" | "purchaseId">;
 
+const LAYOUT_CLASS = {
+  row: "grid grid-cols-2 gap-1",
+  stack: "flex flex-col gap-1 min-w-[9rem]",
+  responsive: "grid grid-cols-2 gap-1 sm:flex sm:flex-col",
+} as const;
+
 export function EditableCategoryCell({
   row,
   categories: initialCategories,
@@ -19,8 +25,9 @@ export function EditableCategoryCell({
 }: {
   row: EditableCategoryRow;
   categories: CategoryDTO[];
-  /** "row" places category/subcategory side by side (2-col grid) instead of stacked — used by the Cards page's mobile-only line 2. */
-  layout?: "stack" | "row";
+  /** "row" places category/subcategory side by side (2-col grid) instead of stacked — used by the Cards page's mobile-only line 2.
+   *  "responsive" is "row" below `sm:` and "stack" from `sm:` up — the Explorer's single responsive list. */
+  layout?: "stack" | "row" | "responsive";
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -88,7 +95,7 @@ export function EditableCategoryCell({
   }
 
   return (
-    <div className={layout === "row" ? "grid grid-cols-2 gap-1" : "flex flex-col gap-1 min-w-[9rem]"}>
+    <div className={LAYOUT_CLASS[layout]}>
       <CategorySelect
         categories={categories}
         type={row.type}

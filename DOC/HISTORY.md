@@ -851,3 +851,24 @@ B7–B12 e subir. Pontos que não saem do código:
 - U13, ajuste no mesmo dia: o dono não gostou do prefixo "compra" na data das parcelas de cartão
   ("só a parte da parcela que colocamos já fica o suficiente"). Saiu; o "venc." dos relatórios
   ficou, porque ali a data é o vencimento da fatura e não a compra.
+
+## 2026-12-21 — Auditoria mobile, segunda leva: U8, U14, U16, U18, F4 (sem migration)
+
+- **U18**: o Explorador renderizava uma lista de cartões (celular) e uma tabela (desktop) ao mesmo
+  tempo, uma escondida — selects e botões em dobro. Virou uma lista só em CSS grid; o dono: "se
+  possível deixar só em um com layout responsivo seria muito melhor".
+- **U14**: "Carregar mais" de 30 em 30. O dono pediu também no Dashboard e em Movimentações, então
+  fica no próprio Explorador (os três usam ele).
+- **U16**: além de 16 px e setas maiores, deslizar pro lado troca o mês. O gesto é ignorado perto da
+  borda da tela (voltar do iOS), dentro de diálogos/campos e em áreas que rolam pro lado (gráficos
+  dos relatórios).
+- **U8**: só a parte "uma fatia só → só o número", que foi o que o dono pediu. Metas mantém o anel
+  (é o progresso da meta).
+- **F4**: a primeira versão trocava o texto dos valores na página por "R$ •••" (MutationObserver).
+  Quebrou a hidratação do React no primeiro carregamento (o conteúdo é transmitido aos poucos e era
+  mascarado antes de hidratar). Trocado pela CSS Custom Highlight API, que pinta uma tarja por cima
+  sem tocar no DOM. O dono não usa, mas pediu pensando em outras pessoas.
+- **F2**: descartado. O dono quase não preenche descrição — a subcategoria já diz o que é
+  ("Combustível", "Delivery"); a descrição é opcional e o último campo.
+- **F5** (lembretes de vencimento): o dono quer, mas fica pendente até resolver o e-mail de
+  recuperação de senha no Supabase.
