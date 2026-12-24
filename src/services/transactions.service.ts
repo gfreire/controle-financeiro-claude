@@ -32,8 +32,9 @@ export async function createTransaction(input: TransactionInput, options?: Balan
   const supabase = await createClient();
   const user = await getUser();
 
+  const sides = sidesAndCategoryForType(input);
   await assertMovementKeepsBalance(
-    { added: [{ origin_account_id: input.originAccountId ?? null, destination_account_id: input.destinationAccountId ?? null, amount: input.amount }] },
+    { added: [{ origin_account_id: sides.origin_account_id, destination_account_id: sides.destination_account_id, amount: input.amount }] },
     options
   );
 
@@ -42,13 +43,10 @@ export async function createTransaction(input: TransactionInput, options?: Balan
     .insert({
       user_id: user.id,
       type: input.type,
-      origin_account_id: input.originAccountId ?? null,
-      destination_account_id: input.destinationAccountId ?? null,
       amount: input.amount,
       date: input.date,
       description: resolveDescription(input.type, input.description),
-      category_id: input.categoryId ?? null,
-      subcategory_id: input.subcategoryId ?? null,
+      ...sides,
       fixed_expense_id: input.fixedExpenseId ?? null,
       recurring_income_id: input.recurringIncomeId ?? null,
     })
@@ -59,13 +57,21 @@ export async function createTransaction(input: TransactionInput, options?: Balan
 }
 
 /**
- * When an edit carries `type` (the full-edit dialog always does), the row must be rewritten to the
- * shape that type requires — an omitted field means "none", not "keep". Otherwise switching
+ * The sides/category a row of this `type` may have — used by every create and by an edit that carries
+ * `type` (the full-edit dialog always does). A side the type doesn't use is dropped even when the
+ * caller sent it: the create form once sent its hidden, pre-filled origin on an INCOME, which was
+ * saved as in and out of the same account. On an edit an omitted field means "none", not "keep";
+ * otherwise switching
  * INCOME → EXPENSE kept the old destination_account_id, and getAccountBalance (which sums both
  * sides regardless of type) cancelled the expense out; likewise an INCOME category stayed on an
  * EXPENSE row.
  */
-function sidesAndCategoryForType(input: Partial<TransactionInput>): Record<string, unknown> {
+function sidesAndCategoryForType(input: Partial<TransactionInput>): {
+  origin_account_id: string | null;
+  destination_account_id: string | null;
+  category_id?: string | null;
+  subcategory_id?: string | null;
+} {
   const origin = input.originAccountId ?? null;
   const destination = input.destinationAccountId ?? null;
   switch (input.type) {

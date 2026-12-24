@@ -98,9 +98,10 @@ One table, `origin_account_id` + `destination_account_id`:
 - `RESERVE` / `REDEEM`: Meta aporte/resgate (see "Metas"). Move CASH/BANK balances like
   `TRANSFER`, never counted as INCOME/EXPENSE.
 
-**A full edit that carries `type` rewrites the row to that type's shape**
+**Every create, and a full edit that carries `type`, writes the row in that type's shape**
 (`transactions.service.ts#sidesAndCategoryForType`): an omitted side/category means "none", not
 "keep" — INCOME clears `origin_account_id`/subcategory, EXPENSE clears `destination_account_id`.
+The form also sends only the fields its type shows — hidden ones may hold a pre-filled account.
 Without it, switching INCOME → EXPENSE kept the old destination and `getAccountBalance` (which
 sums both sides regardless of type) cancelled the expense out. Partial edits without `type`
 (the Explorer's inline edit) stay partial.

@@ -256,13 +256,16 @@ function TransactionForm({
 
   function handleSubmit() {
     setError(null);
+    // Only the fields this type shows are sent: a hidden one may still hold a pre-filled or earlier pick.
+    const usesOrigin = type !== "INCOME";
+    const usesDestination = type !== "EXPENSE";
     const parsed = transactionSchema.safeParse({
       type,
       amount: Number(amount),
       date,
       description: description || undefined,
-      originAccountId: originAccountId === NONE ? undefined : originAccountId,
-      destinationAccountId: destinationAccountId === NONE ? undefined : destinationAccountId,
+      originAccountId: usesOrigin && originAccountId !== NONE ? originAccountId : undefined,
+      destinationAccountId: usesDestination && destinationAccountId !== NONE ? destinationAccountId : undefined,
       categoryId: type === "INCOME" || type === "EXPENSE" ? (categoryId === NONE ? undefined : categoryId) : undefined,
       subcategoryId: type === "EXPENSE" ? (subcategoryId === NONE ? undefined : subcategoryId) : undefined,
     });
